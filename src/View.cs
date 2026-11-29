@@ -156,7 +156,7 @@ namespace Musikbox {
      else if(item.Text=="Cover online suchen…"||item.Text=="Titel entfernen"||item.Text=="Titel löschen (Datenträger)…")item.Enabled=Songs.SelectedRows.Count>0;
    };
    ModernTheme.Apply(songMenu);
-   Songs.MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Right||!CanDrop())return;var hit=Songs.HitTest(e.X,e.Y);if(hit.Type==DataGridViewHitTestType.ColumnHeader)return;if(hit.RowIndex<0){Songs.ClearSelection();return;}var selected=Songs.SelectedRows.Cast<DataGridViewRow>().ToList();bool keep=Songs.Rows[hit.RowIndex].Selected;if(!keep)Songs.ClearSelection();Songs.CurrentCell=Songs.Rows[hit.RowIndex].Cells[0];if(keep)foreach(var row in selected)row.Selected=true;Songs.Rows[hit.RowIndex].Selected=true;};Songs.ContextMenuStrip=songMenu;
+   Songs.MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Right||!CanDrop())return;var hit=Songs.HitTest(e.X,e.Y);if(hit.Type==DataGridViewHitTestType.ColumnHeader)return;if(hit.RowIndex<0){Songs.ClearSelection();return;}var selected=Songs.SelectedRows.Cast<DataGridViewRow>().ToList();bool keep=Songs.Rows[hit.RowIndex].Selected;if(!keep)Songs.ClearSelection();if(hit.ColumnIndex>=0)Songs.CurrentCell=Songs.Rows[hit.RowIndex].Cells[hit.ColumnIndex];if(keep)foreach(var row in selected)row.Selected=true;Songs.Rows[hit.RowIndex].Selected=true;};Songs.ContextMenuStrip=songMenu;
   }
   void EditSelectedCell(int column){if(!CanDrop()||Songs.CurrentRow==null)return;Songs.CurrentCell=Songs.CurrentRow.Cells[column];Songs.BeginEdit(true);}
   public string Ask(string title,string initial) {

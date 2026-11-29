@@ -1,7 +1,7 @@
 using System;using System.Linq;using System.Windows.Forms;
 namespace Musikbox {public static class TagColumns {
  public static void Standard(DataGridView grid){
-  foreach(var field in TagSchema.Fields){if(!grid.Columns.Contains(field.Column))grid.Columns.Add(field.Column,field.Name);var column=grid.Columns[field.Column];column.HeaderText=field.Name;column.HeaderCell.ToolTipText=field.Format;column.ReadOnly=!field.Writable;column.SortMode=DataGridViewColumnSortMode.Automatic;}
+  foreach(var field in TagSchema.Fields){if(!grid.Columns.Contains(field.Column))grid.Columns.Add(field.Column,field.Name);var column=grid.Columns[field.Column];column.HeaderText=field.Name;column.HeaderCell.ToolTipText=field.Format;column.ReadOnly=!field.Writable&&field.Column!="Quelle";column.SortMode=DataGridViewColumnSortMode.Automatic;}
   foreach(DataGridViewColumn column in grid.Columns)column.Visible=TagSchema.Fields.Any(f=>f.Column==column.Name&&f.DefaultVisible);
   for(int i=0;i<TagSchema.Fields.Length;i++)grid.Columns[TagSchema.Fields[i].Column].DisplayIndex=i;
   foreach(var field in TagSchema.Fields.Reverse())grid.Columns[field.Column].DisplayIndex=0;

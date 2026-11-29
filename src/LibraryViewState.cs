@@ -73,12 +73,13 @@ namespace Musikbox {
    }
    var row=v.Songs.Rows.Cast<DataGridViewRow>().FirstOrDefault(r=>Object.ReferenceEquals(r.Tag,song));
    if(row==null)return;
+   int horizontal=v.Songs.HorizontalScrollingOffset;var currentColumn=v.Songs.CurrentCell?.OwningColumn;
    bool before=refresh;refresh=true;try{
     v.Songs.ClearSelection();row.Selected=true;
-    var column=v.Songs.Columns.Cast<DataGridViewColumn>().Where(x=>x.Visible).OrderBy(x=>x.DisplayIndex).FirstOrDefault();
+    var column=currentColumn!=null&&currentColumn.Visible?currentColumn:v.Songs.Columns.Cast<DataGridViewColumn>().Where(x=>x.Visible).OrderBy(x=>x.DisplayIndex).FirstOrDefault();
     if(column!=null)v.Songs.CurrentCell=row.Cells[column.Index];
     if(v.Songs.Visible&&!row.Displayed)try{v.Songs.FirstDisplayedScrollingRowIndex=row.Index;}catch(InvalidOperationException){}
-    titleViewState=LibraryViewState.Capture(v.Songs,titleViewState);
+    v.Songs.HorizontalScrollingOffset=horizontal;titleViewState=LibraryViewState.Capture(v.Songs,titleViewState);
    }finally{refresh=before;}
   }
   void RestoreActiveLibraryView(){bool before=refresh;refresh=true;try{if(v.LibraryMode=="Titel")titleViewState.Restore(v.Songs,EditedPath);else if(groupViewStates.TryGetValue(v.LibraryMode,out var state))state.Restore(v.Groups,null,false);else v.RestoreGroupSort();}finally{refresh=before;}}

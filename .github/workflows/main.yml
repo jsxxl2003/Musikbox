@@ -1,7 +1,7 @@
 name: Musikbox-Werkstatt Windows Build
 on:
   push:
-    branches: [main, entwicklung/tag-dateiname-einzeln-0657]
+    branches: [main, entwicklung/dateiname-bildlauf-0658]
   workflow_dispatch:
 concurrency:
   group: musikbox-${{ github.ref }}
@@ -102,7 +102,7 @@ jobs:
       - name: Programm mit Sherpa-Sprachmodell ausliefern
         uses: actions/upload-artifact@v4
         with:
-          name: MW-065-7-Programm
+          name: MW-065-8-Programm
           path: build-output/
           if-no-files-found: error
       - name: Sherpa-Modell auch im vorhandenen Werkzeugpaket bereitstellen
@@ -111,10 +111,10 @@ jobs:
       - name: Vollstaendiges Paket und Entpackpruefung
         shell: pwsh
         run: ./Bauen.ps1 -WerkzeugePfad "$env:RUNNER_TEMP/MW-Werkzeuge" -PublishOrdner "$env:GITHUB_WORKSPACE/build-output" -Pruefprotokolle "$env:GITHUB_WORKSPACE/qs-output" -Ausgabeordner "$env:RUNNER_TEMP/Paket"
-      - name: Komplettpaket MW-065-7
+      - name: Komplettpaket MW-065-8
         uses: actions/upload-artifact@v4
         with:
-          name: MW-065-7
+          name: MW-065-8
           path: ${{ runner.temp }}/Paket/MW/
           include-hidden-files: true
           compression-level: 6

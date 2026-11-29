@@ -1,10 +1,10 @@
-# Musikbox-Werkstatt Studio v0.65.7
+# Musikbox-Werkstatt Studio v0.65.8
 
 C# / .NET 8 / Windows Forms, portable Windows x64. Grundlage: GitHub `jsxxl2003/Musikbox`, `main`, Ausgangscommit `0e4bff9`. Das bestehende Anthrazit-Lila-Studio und die gemeinsame Titelliste bleiben erhalten.
 
 ## Start und Paket
 
-Das GitHub-Actions-Artefakt `MW-065-7` (Download `MW-065-7.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
+Das GitHub-Actions-Artefakt `MW-065-8` (Download `MW-065-8.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
 
 ## Nachkorrektur vom 08.11.2026
 
@@ -88,3 +88,11 @@ Tag → Dateiname: Bei mehreren markierten Titeln sind gemeinsame Metadaten-Eing
 Dateiname → Tag: Gemeinsame Eingaben und Auswahllisten fuer mehrere Titel bleiben erhalten, einschliesslich Album Interpret „Various Artists“ und Genre. Der Richtungswechsel uebernimmt ausstehende Eingaben noch in der bisherigen Richtung. Bestehende Rueckgaengig-Sicherungen bleiben aktiv; die Vorgaengerversion wird nicht geloescht.
 
 Windows-QS erweitert: zwei verschiedene Interpreten/Titel umbenennen, echte MP3-Tags erneut lesen, unmarkierte Datei und Mehrfachauswahl erhalten, zurueckschalten und Various Artists/Genre gemeinsam speichern. Ausfuehrungsstatus steht im zugehoerigen Actions-Lauf; lokal ist keine .NET-/Windows-Laufzeit vorhanden.
+
+## Nachkorrektur v0.65.8 – Dateiname bearbeiten und Ansicht erhalten
+
+Ausgangsstand: vollstaendig unter Windows gepruefte v0.65.7, GitHub-Commit 1f668d5aa6e4e5542e016a00568938e16d49ebab. Dateiname ist in der Titeltabelle direkt per Doppelklick oder F2 bearbeitbar. Bestaetigen benennt nur diese Datei um und aktualisiert Dateiname und Pfad; Original-Tags und Audiodaten werden nicht umgeschrieben. Fehlende Dateiendung wird ergaenzt, abweichende Dateiendung, ungueltiger Name und vorhandene Zieldatei werden abgefangen. Escape verwirft die Eingabe. Bestehende Datei-Ruecknahme wird weiterverwendet.
+
+Horizontaler Bildlauf bleibt bei Links-/Rechtsklick, Sortierung und nach der Dateiumbenennung erhalten. Aktive Zelle bleibt in der angeklickten Spalte statt auf die erste Spalte zu springen. Eine verschobene Dateiname-Spalte behaelt ihren DisplayIndex. Richtungsabhaengige Mehrfachbearbeitung aus v0.65.7 bleibt bestehen.
+
+Windows-QS prueft echte Mausnachrichten fuer Sortieren/Zeilenauswahl/Rechtsklick, beide Sortierrichtungen, direkten Dateinamen-Edit, Bytegleichheit der umbenannten MP3, Pfadaktualisierung, Kollisionsschutz, Escape/Cancel und erhaltenen Bildlauf. Ausfuehrungsstatus: zugehoeriger Actions-Lauf und QS-Protokolle; lokale Umgebung ohne Windows/.NET.

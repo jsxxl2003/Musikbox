@@ -1,0 +1,33 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Windows.Forms;
+namespace Musikbox {
+ public static class FileRename {
+  public static TagChange Plan(Song song,string filename){
+   string source=Path.GetFullPath(song.Source),extension=Path.GetExtension(source);
+   TagFormat.FileName(filename);
+   if(Path.GetExtension(filename).Length==0)filename+=extension;
+   if(!String.Equals(Path.GetExtension(filename),extension,StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Bitte die Dateiendung "+extension+" beibehalten.");
+   TagFormat.FileName(filename);
+   var change=new TagChange{Song=song,Source=source,Target=Path.Combine(Path.GetDirectoryName(source),filename),Description=Path.GetFileName(source)+" → "+filename};
+   TagConversion.Validate(new[]{change});return change;
+  }
+ }
+ public partial class Controller {
+  void ValidateFilenameCell(object sender,DataGridViewCellValidatingEventArgs e){
+   if(refresh||e.RowIndex<0||e.ColumnIndex<0||v.Songs.Columns[e.ColumnIndex].Name!="Quelle")return;
+   var row=v.Songs.Rows[e.RowIndex];if(!(row.Tag is Song song))return;
+   try{FileRename.Plan(song,Convert.ToString(e.FormattedValue));row.ErrorText="";}
+   catch(Exception ex){e.Cancel=true;row.ErrorText=ex.Message;v.Status.Text=ex.Message;}
+  }
+  void RenameFilenameCell(Song song,string filename){
+   try{
+    var change=FileRename.Plan(song,filename);
+    if(String.Equals(change.Source,change.Target,StringComparison.OrdinalIgnoreCase))return;
+    // Let DataGridView finish the edit before disabling or rebuilding its rows.
+    v.BeginInvoke((Action)(()=>{if(!v.IsDisposed&&!busy)SaveFileChanges(new List<TagChange>{change},"Dateiname");}));
+   }catch(Exception ex){v.Status.Text=ex.Message;}
+  }
+ }
+}

@@ -7,7 +7,11 @@ namespace Musikbox {
   protected override void OnParentChanged(EventArgs e){base.OnParentChanged(e);StudioScrollbars.EnsureFrame(this);}
   protected override void SetVisibleCore(bool value){desiredVisible=value;if(Parent is StudioScrollFrame frame&&!frame.SynchronizingVisibility){frame.SetContentVisible(value);return;}base.SetVisibleCore(value);}
   DataGridViewRow deferredClick;Point pressed;bool rubberSelecting;Point rubberStart;
-  protected override void OnMouseDown(MouseEventArgs e){
+  void PreserveHorizontalPosition(Action action){int offset=HorizontalScrollingOffset;try{action();}finally{if(!IsDisposed&&HorizontalScrollingOffset!=offset)HorizontalScrollingOffset=offset;}}
+  public override void Sort(DataGridViewColumn column,System.ComponentModel.ListSortDirection direction){PreserveHorizontalPosition(()=>base.Sort(column,direction));}
+  protected override void OnMouseDown(MouseEventArgs e){PreserveHorizontalPosition(()=>HandleMouseDown(e));}
+  protected override void OnMouseDoubleClick(MouseEventArgs e){PreserveHorizontalPosition(()=>base.OnMouseDoubleClick(e));}
+  void HandleMouseDown(MouseEventArgs e){
    var hit=HitTest(e.X,e.Y);
    if(rubberSelecting){rubberSelecting=false;Capture=false;}
    if(e.Button==MouseButtons.Right&&hit.RowIndex>=0){
@@ -39,6 +43,7 @@ namespace Musikbox {
    }
    var size=SystemInformation.DragSize;if(!new Rectangle(pressed.X-size.Width/2,pressed.Y-size.Height/2,size.Width,size.Height).Contains(e.Location))deferredClick=null;base.OnMouseMove(e);}
   protected override void OnRowPostPaint(DataGridViewRowPostPaintEventArgs e){base.OnRowPostPaint(e);if(!RowHeadersVisible)return;using(var brush=new SolidBrush(ModernTheme.Navy))e.Graphics.FillRectangle(brush,0,e.RowBounds.Top,RowHeadersWidth,e.RowBounds.Height);}
-  protected override void OnMouseUp(MouseEventArgs e){if(rubberSelecting){rubberSelecting=false;Capture=false;base.OnMouseUp(e);return;}base.OnMouseUp(e);var row=deferredClick;deferredClick=null;if(e.Button==MouseButtons.Left&&row!=null&&row.DataGridView==this){ClearSelection();row.Selected=true;}}
+  protected override void OnMouseUp(MouseEventArgs e){PreserveHorizontalPosition(()=>HandleMouseUp(e));}
+  void HandleMouseUp(MouseEventArgs e){if(rubberSelecting){rubberSelecting=false;Capture=false;base.OnMouseUp(e);return;}base.OnMouseUp(e);var row=deferredClick;deferredClick=null;if(e.Button==MouseButtons.Left&&row!=null&&row.DataGridView==this){ClearSelection();row.Selected=true;}}
  }
 }
