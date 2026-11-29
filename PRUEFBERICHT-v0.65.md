@@ -12,3 +12,7 @@ Ausgangsstand und Datei-Hash: siehe Projektakte v0.65. Dieser Bericht wird mit d
 | Build / Paket | Release, self-contained Windows-x64-Publish, Defender-Scan, SHA256-Liste sowie Paket-/Entpackpruefung sind Auslieferungsschritte. Ein fehlgeschlagener Schritt verhindert das jeweilige Artefakt. |
 
 Die Tabellen beschreiben die ausgefuehrten Pruefprogramme; als bestanden gelten sie nur bei erfolgreichem zugehoerigem Actions-Lauf und dessen Protokollen. Es wurden keine lokalen Testvideos erzeugt. Live-Downloads externer Plattformen, die sichtbare Ziel-PC-Bedienung und physische Audiogeraete sind damit nicht als abgenommen bezeichnet.
+
+## Nachkorrektur v0.65.1 – Richtungsabhaengige Tag-Ansichten
+
+Aktuelle Nutzervorgabe ersetzt die fruehere feste Sieben-Felder-Startansicht: Tag → Dateiname startet mit Interpret und Titel; Dateiname → Tag mit Interpret, Titel, Album, Album Interpret, CD-Nummer, Genre, Track und Jahr. Jede Richtung speichert ihr eigenes Muster; eigene gespeicherte Aenderungen gehen den Standards vor. Die letzte Richtung und bei Dateiname → Dateiname auch das Eingabemuster werden gespeichert. Speichern der Einstellungen funktioniert auch ohne ausgewaehlte Titel. Der Button heisst „Tags auswählen“. Die Beschriftung „Album Interpret“ hat einen ausdruecklichen Zeilenumbruch zwischen den beiden ganzen Woertern. Windows-QS prueft Umschalten, Speichern, erneutes Oeffnen und die Beschriftungen; die Dateipruefungen pruefen die unabhaengigen gespeicherten Muster. Der zugehoerige Actions-Lauf und Logs liefern den Ausfuehrungsstatus.

@@ -10,3 +10,7 @@ Stand: 29.11.2026. Grundlage: vom Nutzer erneut hochgeladene `MW-mp3gain(1).zip`
 - Windows-Build, bestehende Regressionen und zusaetzliche v0.65-Pruefungen ueber GitHub Actions. Anwendung, Werkzeuge, vollstaendige Quellen und Bericht gemeinsam als kurzes Paket `MW-065`.
 
 Vorherige Entscheidungen und historische Nachweise: `PROJEKTAKTE-v0.64.md`. Ziel-PC-/Hardwarepruefungen bleiben von automatisierten Runnerpruefungen getrennt.
+
+## Nachkorrektur v0.65.1 – Richtungsabhaengige Tag-Ansichten
+
+Aktuelle Nutzervorgabe ersetzt die fruehere feste Sieben-Felder-Startansicht: Tag → Dateiname startet mit Interpret und Titel; Dateiname → Tag mit Interpret, Titel, Album, Album Interpret, CD-Nummer, Genre, Track und Jahr. Jede Richtung speichert ihr eigenes Muster; eigene gespeicherte Aenderungen gehen den Standards vor. Die letzte Richtung und bei Dateiname → Dateiname auch das Eingabemuster werden gespeichert. Speichern der Einstellungen funktioniert auch ohne ausgewaehlte Titel. Der Button heisst „Tags auswählen“. Die Beschriftung „Album Interpret“ hat einen ausdruecklichen Zeilenumbruch zwischen den beiden ganzen Woertern. Windows-QS prueft Umschalten, Speichern, erneutes Oeffnen und die Beschriftungen; die Dateipruefungen pruefen die unabhaengigen gespeicherten Muster. Der zugehoerige Actions-Lauf und Logs liefern den Ausfuehrungsstatus.

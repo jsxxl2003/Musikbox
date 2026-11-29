@@ -1,10 +1,10 @@
-# Musikbox-Werkstatt Studio v0.65
+# Musikbox-Werkstatt Studio v0.65.1
 
 C# / .NET 8 / Windows Forms, portable Windows x64. Grundlage: GitHub `jsxxl2003/Musikbox`, `main`, Ausgangscommit `0e4bff9`. Das bestehende Anthrazit-Lila-Studio und die gemeinsame Titelliste bleiben erhalten.
 
 ## Start und Paket
 
-Das GitHub-Actions-Artefakt `MW-065` (Download `MW-065.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
+Das GitHub-Actions-Artefakt `MW-065-1` (Download `MW-065-1.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
 
 ## Nachkorrektur vom 08.11.2026
 
@@ -50,3 +50,7 @@ Das vereinbarte Rechtsklick-Kontextmenue zur Metadaten-Feldauswahl bleibt erhalt
 ## v0.65 – Metadaten und Bibliotheksanschluss
 
 Album-Interpret (`%albumartist%`) und CD-Nummer (`%discnumber%`, auch Nummer/Gesamtzahl) sind in der vorhandenen Feldauswahl, im Tag-Editor und als Spalten verfuegbar. Die bisherigen sieben Startfelder bleiben bestehen. Originalalbum und physischer Ordner werden getrennt behandelt. Video-Audio-Import uebernimmt den geoeffneten Bibliotheksordner und fuegt fertige Dateien zur vorhandenen Sammlung hinzu. Details und Pruefgrenzen: `Dokumentation/PROJEKTAKTE-v0.65.md` und `Dokumentation/PRUEFBERICHT-v0.65.md`.
+
+## Nachkorrektur v0.65.1 – Richtungsabhaengige Tag-Ansichten
+
+Aktuelle Nutzervorgabe ersetzt die fruehere feste Sieben-Felder-Startansicht: Tag → Dateiname startet mit Interpret und Titel; Dateiname → Tag mit Interpret, Titel, Album, Album Interpret, CD-Nummer, Genre, Track und Jahr. Jede Richtung speichert ihr eigenes Muster; eigene gespeicherte Aenderungen gehen den Standards vor. Die letzte Richtung und bei Dateiname → Dateiname auch das Eingabemuster werden gespeichert. Speichern der Einstellungen funktioniert auch ohne ausgewaehlte Titel. Der Button heisst „Tags auswählen“. Die Beschriftung „Album Interpret“ hat einen ausdruecklichen Zeilenumbruch zwischen den beiden ganzen Woertern. Windows-QS prueft Umschalten, Speichern, erneutes Oeffnen und die Beschriftungen; die Dateipruefungen pruefen die unabhaengigen gespeicherten Muster. Der zugehoerige Actions-Lauf und Logs liefern den Ausfuehrungsstatus.

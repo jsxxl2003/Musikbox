@@ -10,7 +10,13 @@ namespace Musikbox {
  }
  public static class OutputFormatSettings {
  public static readonly string[] Available={"artist","title","album","albumartist","discnumber","genre","track","year","_directory","acoustid_id","ordner"};
- public static string Pattern{get{return StudioPreferences.Get("Tag-Ausgabeformat","%artist% - %title%");}set{StudioPreferences.Set("Tag-Ausgabeformat",value);}}
+ public const string FilenamePattern="%artist% - %title%";
+ public const string TagPattern="%artist% - %title% - %album% - %albumartist% - %discnumber% - %genre% - %track% - %year%";
+ public static int ActiveMode{get{int mode;return Int32.TryParse(StudioPreferences.Get("Tag-Richtung","0"),out mode)&&mode>=0&&mode<=2?mode:0;}set{if(value<0||value>2)throw new ArgumentOutOfRangeException(nameof(value));StudioPreferences.Set("Tag-Richtung",value.ToString());}}
+ public static string ForMode(int mode){if(mode<0||mode>2)throw new ArgumentOutOfRangeException(nameof(mode));return StudioPreferences.Get("Tag-Ausgabeformat-"+mode,mode==1?TagPattern:FilenamePattern);}
+ public static void SaveForMode(int mode,string pattern){if(mode<0||mode>2)throw new ArgumentOutOfRangeException(nameof(mode));StudioPreferences.Set("Tag-Ausgabeformat-"+mode,pattern);}
+ public static string InputPattern{get{return StudioPreferences.Get("Tag-Eingabeformat-2",FilenamePattern);}set{StudioPreferences.Set("Tag-Eingabeformat-2",value);}}
+ public static string Pattern{get{return ForMode(ActiveMode);}set{SaveForMode(ActiveMode,value);}}
  public static string[] Keys(string pattern){return Regex.Matches(pattern??"",@"%([^%]+)%").Cast<Match>().Select(m=>m.Groups[1].Value.ToLowerInvariant()).Where(Available.Contains).Distinct().ToArray();}
  }
 }
