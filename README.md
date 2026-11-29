@@ -1,10 +1,10 @@
-# Musikbox-Werkstatt Studio v0.65.1
+# Musikbox-Werkstatt Studio v0.65.2
 
 C# / .NET 8 / Windows Forms, portable Windows x64. Grundlage: GitHub `jsxxl2003/Musikbox`, `main`, Ausgangscommit `0e4bff9`. Das bestehende Anthrazit-Lila-Studio und die gemeinsame Titelliste bleiben erhalten.
 
 ## Start und Paket
 
-Das GitHub-Actions-Artefakt `MW-065-1` (Download `MW-065-1.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
+Das GitHub-Actions-Artefakt `MW-065-2` (Download `MW-065-2.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
 
 ## Nachkorrektur vom 08.11.2026
 
@@ -54,3 +54,9 @@ Album-Interpret (`%albumartist%`) und CD-Nummer (`%discnumber%`, auch Nummer/Ges
 ## Nachkorrektur v0.65.1 – Richtungsabhaengige Tag-Ansichten
 
 Aktuelle Nutzervorgabe ersetzt die fruehere feste Sieben-Felder-Startansicht: Tag → Dateiname startet mit Interpret und Titel; Dateiname → Tag mit Interpret, Titel, Album, Album Interpret, CD-Nummer, Genre, Track und Jahr. Jede Richtung speichert ihr eigenes Muster; eigene gespeicherte Aenderungen gehen den Standards vor. Die letzte Richtung und bei Dateiname → Dateiname auch das Eingabemuster werden gespeichert. Speichern der Einstellungen funktioniert auch ohne ausgewaehlte Titel. Der Button heisst „Tags auswählen“. Die Beschriftung „Album Interpret“ hat einen ausdruecklichen Zeilenumbruch zwischen den beiden ganzen Woertern. Windows-QS prueft Umschalten, Speichern, erneutes Oeffnen und die Beschriftungen; die Dateipruefungen pruefen die unabhaengigen gespeicherten Muster. Der zugehoerige Actions-Lauf und Logs liefern den Ausfuehrungsstatus.
+
+## Nachkorrektur v0.65.2 – Metadaten nach Download und Umbenennen
+
+Eine Aktualisierung der rechten Metadatenleiste uebernimmt jetzt ausstehende Eingaben der vorherigen Auswahl, bevor sie die Felder neu befuellt. Aufgeschobene Auswahlereignisse werden waehrend Dateivorgaengen nicht verarbeitet. Beim ausdruecklichen Speichern eines umbenannten Dateinamens werden vorgemerkte Tag-Aenderungen mitgeschrieben und durch erneutes Oeffnen der Datei bestaetigt. Die rechte Speichertaste erhaelt anschliessend die Titelauswahl und aktualisiert gegebenenfalls das Playercover.
+
+Windows-QS prueft einen vollstaendigen Ablauf mit einer frisch angelegten MP3 ohne Interpret: zur Bibliothek hinzufuegen, Datei umbenennen, Interpret/Titel rechts eingeben, dazwischen Listenaktualisierungen ausloesen, echte Speichertaste betaetigen, MP3 separat erneut oeffnen und den TPE1-Frame sowie Album/Genre pruefen. Danach wird die Datei erneut in die Anwendung eingelesen. Eine Windows-Explorer-Abnahme auf Jens PC wird dadurch nicht behauptet. Ausfuehrungsstatus: zugehoeriger Actions-Lauf und aktuelle QS-Protokolle.

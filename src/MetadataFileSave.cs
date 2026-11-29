@@ -31,7 +31,7 @@ namespace Musikbox {
     sideCommitting=true;try{SetBusy(true);started=true;}finally{sideCommitting=false;}
     v.Status.Text="Metadaten werden in "+written+" Dateien gespeichert …";
     var action=await Task.Run(()=>FileTagAction.Apply(plan,backupRoot));fileActions[action.Id]=action;InvalidateArtwork();
-    v.TagEditor.ShowSelection(selected,Current==null?"":Current.Theme);Changed("Dateiaktion:"+action.Id,true);PopulateLibrary();saved=true;
+    v.TagEditor.ShowSelection(selected,Current==null?"":Current.Theme);Changed("Dateiaktion:"+action.Id,true);PopulateLibrary();PreserveEditedSongInLibrary(selected[0]);if(playerSong!=null&&selected.Contains(playerSong))RefreshPlayerArtwork();saved=true;
    }catch(Exception ex){AppMessage.Show(v,ex.Message,"Metadaten konnten nicht gespeichert werden");}
    finally{if(started){SetBusy(false);if(!saved){for(int i=0;i<fields.Length;i++){fields[i].Text=texts[i];flags[i].Checked=checkedFields[i];}}}}
    if(saved)v.Status.Text="Metadaten in "+written+" Dateien gespeichert";
