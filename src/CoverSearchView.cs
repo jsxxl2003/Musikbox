@@ -39,7 +39,7 @@ namespace Musikbox {
   void ClearPreview(){SelectedArtwork=null;Apply.Enabled=false;AcceptButton=Find;DisposePreview();}
   void DisposePreview(){if(PreviewImage.Image!=null){PreviewImage.Image.Dispose();PreviewImage.Image=null;}}
   void ConfirmArtwork(){if(Apply.Enabled&&!String.IsNullOrEmpty(SelectedArtwork)){DialogResult=DialogResult.OK;Close();}}
-  protected override bool ProcessCmdKey(ref Message msg,Keys keyData){if(keyData==(Keys.Control|Keys.V)&&!(ActiveControl is TextBoxBase)){PasteArtwork();return true;}if(keyData==Keys.Enter&&Apply.Enabled){ConfirmArtwork();return true;}return base.ProcessCmdKey(ref msg,keyData);}
+  protected override bool ProcessCmdKey(ref Message msg,Keys keyData){if(keyData==(Keys.Control|Keys.V)&&(!(ActiveControl is TextBoxBase)||Clipboard.ContainsImage()||Clipboard.ContainsData("PNG"))){PasteArtwork();return true;}if(keyData==Keys.Enter&&Apply.Enabled){ConfirmArtwork();return true;}return base.ProcessCmdKey(ref msg,keyData);}
   void PasteArtwork(){
    try{
     using(var image=Clipboard.ContainsImage()?Clipboard.GetImage():null){if(image!=null){ImportPastedImage(image);return;}}
