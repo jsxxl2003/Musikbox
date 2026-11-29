@@ -134,3 +134,7 @@ Vorher-Sicherung lokal, Zuruecklesen nach jedem begonnenen Sync-Versuch, Verglei
 ## Favoritentest 0.4 – ausdrueckliche Freigabe temporaerer Sync-Zaehler
 
 Jens 0.3-Bericht vom 22:33 zeigt keinen ATC-Versuch: vorab wegen vorhandener play_count_recent/skip_count_recent gestoppt. Stern fehlte deshalb erwartungsgemaess. 0.4 behaelt die Sperre standardmaessig bei und bietet ein explizites, standardmaessig deaktiviertes Kaestchen zur Freigabe des normalen vollstaendigen Resets dieser temporaeren PC-Sync-Zaehler. Gesamte Abspiel-/Skipzahlen bleiben unveraendert verlangt. Nachkontrolle akzeptiert nur alle Recent-Zaehler unveraendert oder global vollstaendig 0 mit exakt gleichen Track-IDs; teilweise Resets/Inkremente werden abgewiesen. Kein stillschweigendes Umgehen der Datenbewahrung. Signatur/ATC-/Favoritenpfad unveraendert und auf Jens Geraet noch ungetestet.
+
+## Favoritentest 0.5 – Zaehlerhuerde entfaellt auf Nutzervorgabe
+
+Jen erklaert Abspielzahlen ausdruecklich fuer ihren Favoritenwunsch als unwichtig. Der 0.4-Bericht um 22:40 blieb vor der Uebertragung an derselben Sperre stehen (Freigabe nicht aktiv). 0.5 entfernt das zusaetzliche Freigabekaestchen und startet den Einzeltitelversuch aus der Oberflaeche immer mit zugelassenem temporaerem PC-Sync-Zaehlerreset. Keine erneute Nachfrage. Musikdaten-/Fremdfavoriten-/Gesamtstatistik-Nachkontrolle und begrenzter Einzeltitel-ATC-Pfad bleiben bestehen.

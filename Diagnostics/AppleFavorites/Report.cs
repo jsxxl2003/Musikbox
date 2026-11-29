@@ -6,7 +6,7 @@ using System.IO.Compression;
 namespace AppleFavorites;
 internal sealed class Snapshot
 {
-    public string Version { get; set; } = "0.4.0";
+    public string Version { get; set; } = "0.5.0";
     public string Device { get; set; }
     public DateTime Utc { get; set; } = DateTime.UtcNow;
     public Dictionary<string, string> DatabaseInfo { get; set; } = new();

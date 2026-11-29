@@ -25,7 +25,7 @@ internal static class Program
         string work = Path.Combine(folder, "Lokale-Datenbankkopien");
         try
         {
-            Log("Apple-Favoriten-Test 0.4.0. Musikbibliothek nur lesen; Schreibprobe ausschließlich in separater Testdatei.");
+            Log("Apple-Favoriten-Test 0.5.0. Musikbibliothek nur lesen; Schreibprobe ausschließlich in separater Testdatei.");
             using var reader = new DeviceReader(Log);
             reader.Connect();
             string db = reader.Capture(work);
@@ -53,7 +53,7 @@ internal static class Program
             }
             File.WriteAllText(Path.Combine(folder, "Vergleich.txt"), comparison, Encoding.UTF8);
             File.WriteAllText(baseline, JsonSerializer.Serialize(snapshot, Report.Json), Encoding.UTF8);
-            File.WriteAllText(Path.Combine(folder, "Bericht.txt"), "LESEZUGRIFF ERFOLGREICH – SCHREIBVORPRÜFUNG SIEHE Schreibpruefung.txt\r\nApple-Favoriten-Test 0.4.0\r\n" +
+            File.WriteAllText(Path.Combine(folder, "Bericht.txt"), "LESEZUGRIFF ERFOLGREICH – SCHREIBVORPRÜFUNG SIEHE Schreibpruefung.txt\r\nApple-Favoriten-Test 0.5.0\r\n" +
                 "Die USB-Musikdatenbank wurde zweimal identisch gelesen und lokal mit SQLite geprüft. Keine Musikdatei und kein Stern wurde verändert.\r\n" +
                 "Mögliche Statusfelder (noch kein bestätigter Favoritenbefund):\r\n" + (candidates.Count == 0 ? "Keine anhand ihres Namens erkennbaren Felder." : string.Join("\r\n", candidates)) + "\r\n\r\n" +
                 "Der ZIP-Bericht enthält Datenbankschema, ausgewählte Musiktitel-/Interpretenkennungen und mögliche Statusfelder. Keine Musikdateien und keine vollständige Datenbank. Keine automatische Übertragung.\r\n" +
@@ -79,7 +79,6 @@ internal static class Program
 internal sealed class ProbeForm : Form
 {
     readonly Button run = new() { Text = "Teststern setzen", AutoSize = true, Padding = new Padding(14, 8, 14, 8) };
-    readonly CheckBox allow = new() { Text = "Kurzfristige PC-Sync-Zähler dürfen zurückgesetzt werden. Gesamt-Abspielzahlen bleiben erhalten.", AutoSize = false, Height = 52, Dock = DockStyle.Top };
     readonly Button clear = new() { Text = "Teststern entfernen", AutoSize = true, Padding = new Padding(14, 8, 14, 8) };
     readonly Button open = new() { Text = "Ergebnisordner öffnen", AutoSize = true, Padding = new Padding(10), Enabled = false };
     readonly Button cancel = new() { Text = "Abbrechen", AutoSize = true, Padding = new Padding(10), Enabled = false };
@@ -91,7 +90,7 @@ internal sealed class ProbeForm : Form
     bool cancelled;
     public ProbeForm()
     {
-        Text = "Musikbox-Werkstatt · Apple-Favoriten-Test 0.4";
+        Text = "Musikbox-Werkstatt · Apple-Favoriten-Test 0.5";
         Size = new Size(900, 620); MinimumSize = new Size(780, 540); StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(24, 23, 38); ForeColor = Color.White; Font = new Font("Segoe UI", 11);
         Padding = new Padding(18);
@@ -100,7 +99,7 @@ internal sealed class ProbeForm : Form
         buttons.Controls.AddRange(new Control[] { run, clear, cancel, open });
         foreach (var b in new[] { run, clear, cancel, open }) { b.BackColor = Color.FromArgb(125, 42, 205); b.ForeColor = Color.White; b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; }
         log.BackColor = Color.FromArgb(34, 32, 50); log.ForeColor = Color.White; log.BorderStyle = BorderStyle.FixedSingle;
-        Controls.Add(log); Controls.Add(status); Controls.Add(buttons); Controls.Add(allow); Controls.Add(hint);
+        Controls.Add(log); Controls.Add(status); Controls.Add(buttons); Controls.Add(hint);
         run.Click += async (_, _) => await Run(2);
         clear.Click += async (_, _) => await Run(1);
         cancel.Click += (_, _) => { cancelled = true; Stop(); };
@@ -110,7 +109,7 @@ internal sealed class ProbeForm : Form
     void Stop() { try { if (worker != null && !worker.HasExited) worker.Kill(true); } catch { } }
     async Task Run(int desired)
     {
-        run.Enabled = false; clear.Enabled = false; allow.Enabled = false; open.Enabled = false; cancel.Enabled = true; cancelled = false;
+        run.Enabled = false; clear.Enabled = false; open.Enabled = false; cancel.Enabled = true; cancelled = false;
         try
         {
             root = Path.Combine(AppContext.BaseDirectory, "Ergebnisse");
@@ -118,7 +117,7 @@ internal sealed class ProbeForm : Form
             folder = Path.Combine(root, DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss-fff"));
             Directory.CreateDirectory(folder);
             var info = new ProcessStartInfo(Environment.ProcessPath) { UseShellExecute = false, CreateNoWindow = true };
-            info.ArgumentList.Add("--favorite"); info.ArgumentList.Add(folder); info.ArgumentList.Add(desired.ToString()); info.ArgumentList.Add(allow.Checked ? "allow-recent-reset" : "preserve-recent");
+            info.ArgumentList.Add("--favorite"); info.ArgumentList.Add(folder); info.ArgumentList.Add(desired.ToString()); info.ArgumentList.Add("allow-recent-reset");
             worker = Process.Start(info);
             var watch = Stopwatch.StartNew();
             status.Text = "Prüfung läuft…";
@@ -147,6 +146,6 @@ internal sealed class ProbeForm : Form
             open.Enabled = true;
         }
         catch (Exception e) { status.Text = "Prüfung konnte nicht starten: " + e.Message; }
-        finally { Stop(); worker?.Dispose(); worker = null; run.Enabled = true; clear.Enabled = true; allow.Enabled = true; cancel.Enabled = false; }
+        finally { Stop(); worker?.Dispose(); worker = null; run.Enabled = true; clear.Enabled = true; cancel.Enabled = false; }
     }
 }

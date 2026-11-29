@@ -1,12 +1,10 @@
-Apple-Favoritentest 0.4 – Musikbox-Werkstatt
+Apple-Favoritentest 0.5 – Musikbox-Werkstatt
 
 1. ZIP vollständig in einen neuen Ordner entpacken.
 2. iPhone per USB anschließen, entsperren. Musik-App und CopyTrans schließen.
 3. Apple-Favoriten-Test.exe starten. Der einzige Testtitel ist:
    Amber Phoenix – Wildfire Heart.
-4. Falls du den normalen PC-Sync-Zählerreset zulassen möchtest, das Kästchen
-   „Kurzfristige PC-Sync-Zähler dürfen zurückgesetzt werden“ aktivieren.
-   Dann „Teststern setzen“ anklicken und das Ergebnis abwarten.
+4. „Teststern setzen“ anklicken und das Ergebnis abwarten.
 5. Apple Music auf dem iPhone neu öffnen und nachsehen, ob der Titel einen Stern hat.
 6. Über „Ergebnisordner öffnen“ die neue Ergebnis-ZIP im Chat zurückgeben.
    Bitte dazuschreiben, ob der Stern in Apple Music sichtbar ist.
@@ -26,11 +24,9 @@ Der zurückgelesene Zustand wird auf fremde Änderungen überprüft. Die Ergebni
 enthält keine Rohdatenbank, keine MP3s und keine Signatursitzungsschlüssel.
 Keine automatische Übertragung und keine automatische Wiederholung bei Fehlern.
 
-Der Sync-Dienst kann regulär kurzfristige Wiedergabe-/Überspringzähler leeren.
-Ohne ausdrückliches Häkchen startet der Versuch nur, wenn diese bei allen Titeln 0 sind.
-Mit Häkchen darf der normale vollständige Reset dieser temporären Zähler stattfinden.
-Die Gesamt-Abspiel-/Überspringzahlen sowie alle anderen Metadaten bleiben geprüft.
-Falls das den Versuch blockiert, den Bericht zurückgeben; keine Daten löschen.
+Der Nutzer hat kurzfristige PC-Sync-Zähler ausdrücklich als unwichtig bezeichnet.
+Diese blockieren den Versuch deshalb nicht mehr; kein zusätzliches Kästchen nötig.
+Die Nachkontrolle schützt weiterhin Musikdaten, fremde Favoriten und Gesamtstatistik.
 
 Bei Abbruch/Zeitüberschreitung kann eine bereits gesendete Operation angekommen
 sein. Ergebnis auf dem iPhone prüfen und den Bericht zurückgeben. Kein Erfolg
