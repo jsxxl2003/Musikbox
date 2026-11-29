@@ -141,6 +141,7 @@ namespace Musikbox {
    Folders.MouseDown+=(sender,e)=>{if(e.Button!=MouseButtons.Right||!CanDrop())return;int index=Folders.IndexFromPoint(e.Location);if(index>=0)Folders.SelectedIndex=index;};
    ModernTheme.Apply(folderMenu);Folders.ContextMenuStrip=folderMenu;
    var songMenu=new ContextMenuStrip();
+   var undoItem=ContextCommand("Rückgängig","Rückgängig");songMenu.Items.Add(undoItem);songMenu.Items.Add(new ToolStripSeparator());
    songMenu.Items.Add(ImportContextMenu());
    songMenu.Items.Add(ContextCommand("Cover online suchen…","Cover online suchen"));
    songMenu.Items.Add(new ToolStripSeparator());
@@ -148,6 +149,7 @@ namespace Musikbox {
    songMenu.Items.Add(ContextCommand("Titel löschen (Datenträger)…","Titel löschen"));
    StudioContextMenus.AppendEditingCommands(songMenu);
    songMenu.Opening+=(sender,e)=>{
+    undoItem.Enabled=commands.ContainsKey("Rückgängig")&&commands["Rückgängig"].Enabled;
     e.Cancel=!CanDrop();
     foreach(ToolStripItem item in songMenu.Items)
      if(item.Text=="Import")item.Enabled=true;

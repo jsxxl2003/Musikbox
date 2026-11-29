@@ -1,10 +1,10 @@
-# Musikbox-Werkstatt Studio v0.65.5
+# Musikbox-Werkstatt Studio v0.65.7
 
 C# / .NET 8 / Windows Forms, portable Windows x64. Grundlage: GitHub `jsxxl2003/Musikbox`, `main`, Ausgangscommit `0e4bff9`. Das bestehende Anthrazit-Lila-Studio und die gemeinsame Titelliste bleiben erhalten.
 
 ## Start und Paket
 
-Das GitHub-Actions-Artefakt `MW-065-5` (Download `MW-065-5.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
+Das GitHub-Actions-Artefakt `MW-065-7` (Download `MW-065-7.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
 
 ## Nachkorrektur vom 08.11.2026
 
@@ -75,8 +75,16 @@ Im Cover-Suchfenster koennen kopierte Bilder per Rechtsklick „Bild einfügen�
 
 Weitere Nutzermeldung: Eine Originaldatei war nach dem Ziehen zur Shazam-Erkennung nicht mehr am bisherigen Ort. Quellcodepruefung: Der bestehende ausgehende Dateidrag verwendet ausschliesslich Copy, nie Move, und hat keinen Loesch-/Verschiebepfad. Eine automatische Pruefung sichert diese Effektvorgabe ab. Das gemeldete reale Verschwinden ist damit nicht reproduziert oder als behoben bezeichnet; Quellfenster und konkreter Browser/Erkennungsdienst sind noch zu klaeren.
 
-## Nachkorrektur v0.65.5 – Auswahl vorhandener Metadatenwerte
+## Nachkorrektur v0.65.6 – Auswahl vorhandener Metadatenwerte
 
 Album, Album Interpret und Genre behalten ihre frei bearbeitbaren Textfelder und erhalten einen Auswahlpfeil im bestehenden Feld. Die dunkle Auswahlliste bietet alphabetisch geordnete, nichtleere Werte aus der gesamten geladenen Bibliothek ohne Dopplungen an. Alt+Pfeil abwaerts/F4 oeffnet die Auswahl ebenfalls. Oeffnen oder Abbrechen allein aendert keine Daten; die bewusste Auswahl markiert das betreffende Feld zur Speicherung. Neue freie Eingaben bleiben moeglich und werden nach dem Speichern ebenfalls angeboten.
 
 Die Auswahllisten funktionieren fuer eine einzelne oder mehrere markierte Dateien. Beim Speichern wird die Mehrfachauswahl erhalten. Windows-QS prueft echte Auswahllisten mit vorhandenen Werten, mehrere unterschiedliche Titel, Schreiben der Auswahl in die Original-MP3s, unveraenderte nicht markierte Dateien und einen neuen frei eingegebenen Genre-Wert.
+
+## Nachkorrektur v0.65.7 – Mehrfachauswahl je Richtung
+
+Tag → Dateiname: Bei mehreren markierten Titeln sind gemeinsame Metadaten-Eingaben gesperrt. Speichern im rechten Bereich benennt die markierten Dateien mit dem gewaehlten Muster anhand ihrer jeweils eigenen Tags um. Einzelne Titel bleiben bearbeitbar. Der vorhandene Umbenennungsweg in der Werkzeugleiste verwendet ebenfalls die eigenen Tags je Datei.
+
+Dateiname → Tag: Gemeinsame Eingaben und Auswahllisten fuer mehrere Titel bleiben erhalten, einschliesslich Album Interpret „Various Artists“ und Genre. Der Richtungswechsel uebernimmt ausstehende Eingaben noch in der bisherigen Richtung. Bestehende Rueckgaengig-Sicherungen bleiben aktiv; die Vorgaengerversion wird nicht geloescht.
+
+Windows-QS erweitert: zwei verschiedene Interpreten/Titel umbenennen, echte MP3-Tags erneut lesen, unmarkierte Datei und Mehrfachauswahl erhalten, zurueckschalten und Various Artists/Genre gemeinsam speichern. Ausfuehrungsstatus steht im zugehoerigen Actions-Lauf; lokal ist keine .NET-/Windows-Laufzeit vorhanden.

@@ -59,7 +59,7 @@ namespace Musikbox {
    if(songs.Count==0){AppMessage.Show(v,"Bitte mindestens einen Titel markieren.");return;}
    if(AppMessage.Show(v,"Eingebettete Single-Cover aus "+songs.Count+" markierten Dateien dauerhaft entfernen? Ordnercover bleiben erhalten.","Single-Cover entfernen",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
    int changed=0;var errors=new List<string>();
-   foreach(var song in songs){try{using(var file=TagLib.File.Create(song.Source)){if(file.Tag.Pictures.Length==0)continue;file.Tag.Pictures=Array.Empty<TagLib.IPicture>();file.Save();}using(var check=TagLib.File.Create(song.Source)){if(check.Tag.Pictures.Length!=0)throw new IOException("Cover konnte nicht vollständig entfernt werden.");}changed++;}catch(Exception ex){errors.Add(Path.GetFileName(song.Source)+": "+ex.Message);}}
+   foreach(var song in songs){try{using(MediaFileAccess.Enter())using(var file=TagLib.File.Create(song.Source)){if(file.Tag.Pictures.Length==0)continue;file.Tag.Pictures=Array.Empty<TagLib.IPicture>();file.Save();}using(MediaFileAccess.Enter())using(var check=TagLib.File.Create(song.Source)){if(check.Tag.Pictures.Length!=0)throw new IOException("Cover konnte nicht vollständig entfernt werden.");}changed++;}catch(Exception ex){errors.Add(Path.GetFileName(song.Source)+": "+ex.Message);}}
    InvalidateArtwork();SyncSideTags(false);RefreshPlayerArtwork();
    AppMessage.Show(v,changed+" Dateien: Cover entfernt."+(errors.Count>0?"\r\nFehler ("+errors.Count+"):\r\n"+String.Join("\r\n",errors.Take(10)):""),"Single-Cover entfernen");
   }

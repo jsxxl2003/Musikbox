@@ -49,7 +49,7 @@ namespace Musikbox {
    var result=new[]{"—","—","—","—","—",path??"",""};
    try{var file=new FileInfo(path);result[5]=file.FullName;result[4]=file.Extension.TrimStart('.').ToUpperInvariant();if(!file.Exists)return result;
     result[1]=file.LastWriteTime.ToString("dd.MM.yyyy HH:mm");result[2]=file.CreationTime.ToString("dd.MM.yyyy HH:mm");result[3]=(file.Length/1048576.0).ToString("N2")+" MB";
-    using(var audio=TagLib.File.Create(file.FullName)){result[0]=audio.Properties.AudioBitrate.ToString();result[6]=TagSchema.Types(audio);}
+    using(MediaFileAccess.Enter())using(var audio=TagLib.File.Create(file.FullName)){result[0]=audio.Properties.AudioBitrate.ToString();result[6]=TagSchema.Types(audio);}
    }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}catch(TagLib.UnsupportedFormatException){}catch(TagLib.CorruptFileException){}
    return result;
   }

@@ -8,7 +8,7 @@ namespace Musikbox {
     foreach(var pair in edits){if(!new[]{"artist","title","album","year","genre","comment","track","acoustid_id","albumartist","discnumber"}.Contains(pair.Key.ToLowerInvariant()))throw new ArgumentException("Unbekanntes Metadatenfeld: "+pair.Key);if(pair.Key.Equals("discnumber",StringComparison.OrdinalIgnoreCase))MediaMetadata.ParseDisc(pair.Value);fields[pair.Key]=(pair.Value??"").Trim();}
     // An explicit save also promotes displayed filename-derived identity into real tags.
     // Existing nonempty tags and an explicitly requested empty value remain authoritative.
-    using(var file=TagLib.File.Create(path)){
+    using(MediaFileAccess.Enter())using(var file=TagLib.File.Create(path)){
      if(!fields.ContainsKey("artist")&&!String.IsNullOrWhiteSpace(song.Artist)&&file.Tag.Performers.All(String.IsNullOrWhiteSpace))fields["artist"]=song.Artist.Trim();
      if(!fields.ContainsKey("title")&&!String.IsNullOrWhiteSpace(song.Title)&&String.IsNullOrWhiteSpace(file.Tag.Title))fields["title"]=song.Title.Trim();
     }
@@ -21,6 +21,7 @@ namespace Musikbox {
 
   async void SaveSideTagsToFiles(){
    if(busy)return;var selected=sideSelection.ToList();if(selected.Count==0){AppMessage.Show(v,"Bitte zuerst Titel markieren.");return;}
+   if(OutputFormatSettings.ActiveMode==0&&selected.Count>1){try{var renamePlan=TagConversion.Plan(selected,0,OutputFormatSettings.Pattern,OutputFormatSettings.Pattern,"");SaveFileChanges(renamePlan,"Tag → Dateiname");}catch(Exception ex){AppMessage.Show(v,ex.Message,"Dateien konnten nicht umbenannt werden");}return;}
    var fields=new[]{v.TagEditor.Artist,v.TagEditor.Title,v.TagEditor.Album,v.TagEditor.Year,v.TagEditor.Genre,v.TagEditor.Comment,v.TagEditor.AlbumArtist,v.TagEditor.DiscNumber};
    var flags=new[]{v.TagEditor.ChangeArtist,v.TagEditor.ChangeTitle,v.TagEditor.ChangeAlbum,v.TagEditor.ChangeYear,v.TagEditor.ChangeGenre,v.TagEditor.ChangeComment,v.TagEditor.ChangeAlbumArtist,v.TagEditor.ChangeDiscNumber};
    var texts=fields.Select(x=>x.Text).ToArray();var checkedFields=flags.Select(x=>x.Checked).ToArray();string[] names={"artist","title","album","year","genre","comment","albumartist","discnumber"};
