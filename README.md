@@ -1,10 +1,10 @@
-# Musikbox-Werkstatt Studio v0.65.8
+# Musikbox-Werkstatt Studio v0.65.9
 
 C# / .NET 8 / Windows Forms, portable Windows x64. Grundlage: GitHub `jsxxl2003/Musikbox`, `main`, Ausgangscommit `0e4bff9`. Das bestehende Anthrazit-Lila-Studio und die gemeinsame Titelliste bleiben erhalten.
 
 ## Start und Paket
 
-Das GitHub-Actions-Artefakt `MW-065-8` (Download `MW-065-8.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
+Das GitHub-Actions-Artefakt `MW-065-9` (Download `MW-065-9.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
 
 ## Nachkorrektur vom 08.11.2026
 
@@ -96,3 +96,7 @@ Ausgangsstand: vollstaendig unter Windows gepruefte v0.65.7, GitHub-Commit 1f668
 Horizontaler Bildlauf bleibt bei Links-/Rechtsklick, Sortierung und nach der Dateiumbenennung erhalten. Aktive Zelle bleibt in der angeklickten Spalte statt auf die erste Spalte zu springen. Eine verschobene Dateiname-Spalte behaelt ihren DisplayIndex. Richtungsabhaengige Mehrfachbearbeitung aus v0.65.7 bleibt bestehen.
 
 Windows-QS prueft echte Mausnachrichten fuer Sortieren/Zeilenauswahl/Rechtsklick, beide Sortierrichtungen, direkten Dateinamen-Edit, Bytegleichheit der umbenannten MP3, Pfadaktualisierung, Kollisionsschutz, Escape/Cancel und erhaltenen Bildlauf. Ausfuehrungsstatus: zugehoeriger Actions-Lauf und QS-Protokolle; lokale Umgebung ohne Windows/.NET.
+
+## Nachkorrektur v0.65.9 – Dateiname ohne Endung markieren
+
+Beim Start der Dateinamenbearbeitung wird nur der Name vor der letzten Dateiendung markiert. Die Endung (z. B. .mp3) bleibt im Eingabefeld unmarkiert erhalten. Die einmalige Korrektur nach der WinForms-Editorinitialisierung ist an die konkrete Bearbeitung gebunden; andere Spalten und spaetere Eingaben bleiben unbeeinflusst. Windows-QS prueft die tatsaechliche Auswahl nach Doppelklick und erneutem Bearbeitungsstart sowie das Ersetzen der Auswahl mit erhaltener .mp3-Endung. Grundlage: gepruefte v0.65.8, GitHub eec6bed0521cb5e63a364341f15b5184ae73116b.

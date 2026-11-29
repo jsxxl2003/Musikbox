@@ -6,6 +6,17 @@ namespace Musikbox {
   protected override CreateParams CreateParams{get{var p=base.CreateParams;p.Style&=~StudioScrollbars.NativeStyles;return p;}}
   protected override void OnParentChanged(EventArgs e){base.OnParentChanged(e);StudioScrollbars.EnsureFrame(this);}
   protected override void SetVisibleCore(bool value){desiredVisible=value;if(Parent is StudioScrollFrame frame&&!frame.SynchronizingVisibility){frame.SetContentVisible(value);return;}base.SetVisibleCore(value);}
+  int filenameEditGeneration;
+  protected override void OnEditingControlShowing(DataGridViewEditingControlShowingEventArgs e){
+   base.OnEditingControlShowing(e);int generation=++filenameEditGeneration;var cell=CurrentCell;
+   if(cell?.OwningColumn.Name!="Quelle"||!(e.Control is TextBox editor))return;
+   string filename=editor.Text;int length=filename.Length-System.IO.Path.GetExtension(filename).Length;
+   editor.Select(0,length);
+   // WinForms selects the complete cell after creating its editor. Adjust once
+   // after initialization, and never touch a later edit or changed text.
+   BeginInvoke((Action)(()=>{if(!IsDisposed&&generation==filenameEditGeneration&&CurrentCell==cell&&IsCurrentCellInEditMode&&EditingControl==editor&&editor.Text==filename)editor.Select(0,length);}));
+  }
+  protected override void OnCellEndEdit(DataGridViewCellEventArgs e){filenameEditGeneration++;base.OnCellEndEdit(e);}
   DataGridViewRow deferredClick;Point pressed;bool rubberSelecting;Point rubberStart;
   void PreserveHorizontalPosition(Action action){int offset=HorizontalScrollingOffset;try{action();}finally{if(!IsDisposed&&HorizontalScrollingOffset!=offset)HorizontalScrollingOffset=offset;}}
   public override void Sort(DataGridViewColumn column,System.ComponentModel.ListSortDirection direction){PreserveHorizontalPosition(()=>base.Sort(column,direction));}
