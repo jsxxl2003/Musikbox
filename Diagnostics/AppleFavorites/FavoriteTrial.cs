@@ -32,10 +32,13 @@ internal sealed class TrialPlan
     }
     internal static SqliteConnection Open(string path)
     {var db=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=path,Mode=SqliteOpenMode.ReadWrite,Pooling=false}.ToString());db.Open();return db;}
-    public XElement Operations() => Pl.D(("revision",Pl.N(Anchor+1L)),("timestamp",new XElement("date",DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"))),
-        ("operations",new XElement("array",
-            Pl.D(("operation",Pl.S("update_db_info")),("pid",Pl.N(Database)),("db_info",Pl.D(("primary_container_pid",Pl.N(Container))))),
-            Pl.D(("operation",Pl.S("update_track")),("pid",Pl.N(Sync)),("item",Pl.D()),("item_stats",Pl.D(("liked_state",Pl.N(Desired)),("liked_state_changed",Pl.N(1)),("liked_state_changed_date",new XElement("date",DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"))))))));
+    public XElement Operations()
+    {
+        var dbInfo = Pl.D(("operation",Pl.S("update_db_info")), ("pid",Pl.N(Database)), ("db_info",Pl.D(("primary_container_pid",Pl.N(Container)))));
+        var stats = Pl.D(("liked_state",Pl.N(Desired)), ("liked_state_changed",Pl.N(1)), ("liked_state_changed_date",new XElement("date",DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"))));
+        var track = Pl.D(("operation",Pl.S("update_track")), ("pid",Pl.N(Sync)), ("item",Pl.D()), ("item_stats",stats));
+        return Pl.D(("revision",Pl.N(Anchor+1L)), ("timestamp",new XElement("date",DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"))), ("operations",new XElement("array",dbInfo,track)));
+    }
     public static string[] Fingerprint(string path,long target)
     {
         using var db=Open(path);var tables=new List<string>();
