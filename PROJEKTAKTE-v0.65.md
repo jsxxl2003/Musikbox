@@ -106,3 +106,11 @@ Der USB-Export verwendet die tatsaechlichen Quellordner der aktuellen Titelauswa
 Die bisherige Windows-/Datei-/MP3Gain-Pruefkette wird erneut ausgefuehrt. Die reale CopyTrans-Installation und iPhone-Verbindung auf Jens PC sind hier nicht verfuegbar und damit nicht als End-to-End-abgenommen bezeichnet. Basis v0.65.13, GitHub fd36d9c3decf9aaf706e8fbb354493dc91fdb35a.
 
 Weiter offener separater Wunsch: Favoritenstern in der Werkstatt mit Uebernahme als echter Apple-Music-Favorit fuer eigene, mit CopyTrans uebertragene MP3s. CopyTrans dokumentiert Wertungen; eine verifizierte Uebertragung des Apple-Favoritenstatus ist bislang nicht belegt. Nicht als implementiert oder automatisch kompatibel darstellen.
+
+## Apple-Favoriten – separater Leseversuch 0.1 (29.11.2026)
+
+Basis bleibt v0.65.14 (GitHub 84589f7134b66a2b73ca6461155fd834fe20bc92). Nutzer hat vier/fuenf eigene MP3-Titel auf dem iPhone neu favorisiert. Favoriten sollen ausschliesslich in der Werkstatt bearbeitet werden und als echte Apple-Music-Favoriten erscheinen; CopyTrans bleibt nur Transport. Keine Gleichsetzung mit 1–5-Sterne-Wertungen.
+
+Separates Windows-x64-Diagnoseprogramm unter Diagnostics/AppleFavorites, eigener Actions-Workflow apple-favorites.yml. Liest per bestehender Apple-USB-Verbindung ausschliesslich MediaLibrary.sqlitedb und gegebenenfalls WAL, zwei identische Lesevorgaenge und lokale SQLite-Konsistenzpruefung. Kein Schreibzugriff auf iPhone-Dateien, kein Favoritenwechsel. Keine Integration in die Haupt-App, keine neue Studio-Version. Zeitlimit und Abbruch beenden den separaten Leseprozess.
+
+Ergebnis-ZIP enthaelt Schema, ausgewaehlte Musikidentitaeten und benannte Statuskandidaten, keine Rohdatenbank/MP3s; keine automatische Uebertragung. Zweite Messung vergleicht den letzten erfolgreichen Stand desselben Geraets. Lesbarkeit auf aktuellem iOS, Interpretation der Kandidaten und insbesondere Schreibbarkeit echter Apple-Favoriten bleiben bis zum Geraeteversuch offen. Automatisierte Windows-Pruefung: SQLite/WAL, gezielte Statusaenderung, Wertung bleibt getrennt, Geraetetrennung, JSON-Roundtrip, ZIP-Ausschluss Rohdatenbank, Laden der echten nativen USB-Bibliotheken ohne iPhone.

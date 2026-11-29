@@ -1,0 +1,54 @@
+name: Apple-Favoriten USB-Diagnose
+on:
+  push:
+    branches: [entwicklung/apple-favoriten-diagnose]
+    paths: ['Diagnostics/AppleFavorites/**', '.github/workflows/apple-favorites.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Windows x64 bauen
+        shell: pwsh
+        run: |
+          dotnet publish Diagnostics/AppleFavorites/AppleFavorites.csproj -c Release -r win-x64 --self-contained true -p:NuGetAudit=false -o probe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem probe -Recurse -File -Filter *.exe | Where-Object Name -ne 'Apple-Favoriten-Test.exe' | Remove-Item
+          if (Test-Path probe/runtimes) { Remove-Item probe/runtimes -Recurse -Force }
+      - name: Datenbank, WAL, Vergleich und native Bibliotheken prüfen
+        shell: pwsh
+        run: |
+          $p = Start-Process ./probe/Apple-Favoriten-Test.exe -ArgumentList '--selftest', "$PWD/Pruefergebnis.txt" -Wait -PassThru
+          Get-Content Pruefergebnis.txt
+          if ($p.ExitCode) { exit $p.ExitCode }
+      - name: Vollständiges Diagnosepaket
+        shell: pwsh
+        run: |
+          Copy-Item Diagnostics/AppleFavorites/LIES-MICH.txt probe/
+          Copy-Item Pruefergebnis.txt probe/
+          New-Item -ItemType Directory probe/Quellcode | Out-Null
+          Copy-Item Diagnostics/AppleFavorites/*.cs,Diagnostics/AppleFavorites/*.csproj probe/Quellcode/
+          Copy-Item Diagnostics/AppleFavorites/DRITTKOMPONENTEN.txt probe/
+          Copy-Item Diagnostics/AppleFavorites/*LICENSE.txt,Diagnostics/AppleFavorites/LGPL-2.1.txt probe/
+          $pkg = Join-Path $env:USERPROFILE '.nuget/packages/imobiledevice-net/1.3.17'
+          New-Item -ItemType Directory probe/Lizenzen | Out-Null
+          Get-ChildItem $pkg -Recurse -File | Where-Object { $_.Name -match 'license|copying|notice' -and $_.Extension -ne '.dll' } | ForEach-Object { Copy-Item $_.FullName probe/Lizenzen/ -Force }
+          if (Test-Path "$pkg/gitinfo") { Copy-Item "$pkg/gitinfo" probe/Lizenzen/ -Recurse }
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: Apple-Favoriten-Test-01
+          path: probe/
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Diagnose-Prueffehler
+          path: Pruefergebnis.txt
