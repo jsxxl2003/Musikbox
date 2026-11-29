@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Drawing.Imaging;
 using System.Drawing;
 using System.Linq;
 using System.Threading;
@@ -27,6 +29,8 @@ namespace Musikbox {
    Mode.Items.AddRange(new object[]{"Interpret und/oder Titel","Nur Interpret","Nur Titel","Freie Namenssuche"});top.Controls.Add(new Label{Text="Suchart",AutoSize=true,Anchor=AnchorStyles.Left},0,2);top.Controls.Add(Mode,1,2);top.Controls.Add(new Label{Text="Freier Name",AutoSize=true,Anchor=AnchorStyles.Left},2,2);top.Controls.Add(FreeName,3,2);Mode.SelectedIndexChanged+=(s,e)=>{ArtistName.Enabled=SearchMode==CoverNameMode.Automatic||SearchMode==CoverNameMode.Artist;TitleName.Enabled=SearchMode==CoverNameMode.Automatic||SearchMode==CoverNameMode.Title;FreeName.Enabled=SearchMode==CoverNameMode.FreeName;};Mode.SelectedIndex=0;
    var buttons=new FlowLayoutPanel{Dock=DockStyle.Fill,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=false};var browser=new StudioActionButton{Text="Bildersuche im Browser",Width=220,Height=38};var local=new StudioActionButton{Text="Bilddatei auswählen",Width=190,Height=38};buttons.Controls.Add(Find);buttons.Controls.Add(local);top.Controls.Add(buttons,0,3);top.SetColumnSpan(buttons,4);Find.Click+=(s,e)=>Search();browser.Click+=(s,e)=>{try{string url=CoverSearch.BrowserUrl(ArtistName.Text,TitleName.Text,SearchMode,FreeName.Text);State.Text=url;State.Text="Bildersuche geöffnet. Ein passendes Bild speichern und hier über ‚Bilddatei auswählen‘ laden.";}catch(Exception ex){State.Text=ex.Message;}};
    local.Click+=(s,e)=>{using(var d=new AppOpenFileDialog{Filter="Coverbild|*.jpg;*.jpeg;*.png",Title="Ein eigenes oder gespeichertes Coverbild auswählen"})if(d.ShowDialog(this)==DialogResult.OK)try{string path=CoverSearch.ImportImage(d.FileName);CancelRequests();Results.DataSource=null;Display(path);State.Text="Bilddatei geladen. Bitte prüfen und den Vorschlag ausdrücklich auswählen.";}catch(Exception ex){State.Text=ex.Message;}};
+   var pasteMenu=new ContextMenuStrip{ShowImageMargin=false};pasteMenu.Items.Add("Bild einfügen",null,(s,e)=>PasteArtwork());ModernTheme.StyleMenu(pasteMenu);PreviewImage.ContextMenuStrip=pasteMenu;Results.ContextMenuStrip=pasteMenu;
+   FormClosed+=(s,e)=>pasteMenu.Dispose();
    var split=new SplitContainer{Dock=DockStyle.Fill,Width=1000,SplitterDistance=520};split.Panel1.Controls.Add(Results);split.Panel2.Controls.Add(PreviewImage);
    var bottom=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(8)};bottom.Controls.Add(Apply);var close=new StudioActionButton{Text="Schließen",Width=130,Height=38,DialogResult=DialogResult.Cancel};bottom.Controls.Add(close);Apply.Click+=(s,e)=>ConfirmArtwork();
    Controls.Add(split);Controls.Add(State);Controls.Add(bottom);Controls.Add(top);AcceptButton=Find;CancelButton=close;Results.SelectedIndexChanged+=(s,e)=>{if(!loadingResults)Preview();};FormClosing+=(s,e)=>{closing=true;CancelRequests();};FormClosed+=(s,e)=>{DisposePreview();if(DialogResult!=DialogResult.OK)SelectedArtwork=null;};Results.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter&&Apply.Enabled){ConfirmArtwork();e.Handled=true;e.SuppressKeyPress=true;}};Action changed=()=>{CancelRequests();loadingResults=true;Results.DataSource=null;loadingResults=false;ClearPreview();State.Text="Suchnamen geändert. Mit Suchen neue Vorschläge laden.";};ArtistName.TextChanged+=(s,e)=>changed();TitleName.TextChanged+=(s,e)=>changed();FreeName.TextChanged+=(s,e)=>changed();Mode.SelectedIndexChanged+=(s,e)=>changed();ModernTheme.Apply(this);if(autoStart)Shown+=(s,e)=>Search();
@@ -35,7 +39,21 @@ namespace Musikbox {
   void ClearPreview(){SelectedArtwork=null;Apply.Enabled=false;AcceptButton=Find;DisposePreview();}
   void DisposePreview(){if(PreviewImage.Image!=null){PreviewImage.Image.Dispose();PreviewImage.Image=null;}}
   void ConfirmArtwork(){if(Apply.Enabled&&!String.IsNullOrEmpty(SelectedArtwork)){DialogResult=DialogResult.OK;Close();}}
-  protected override bool ProcessCmdKey(ref Message msg,Keys keyData){if(keyData==Keys.Enter&&Apply.Enabled){ConfirmArtwork();return true;}return base.ProcessCmdKey(ref msg,keyData);}
+  protected override bool ProcessCmdKey(ref Message msg,Keys keyData){if(keyData==(Keys.Control|Keys.V)&&!(ActiveControl is TextBoxBase)){PasteArtwork();return true;}if(keyData==Keys.Enter&&Apply.Enabled){ConfirmArtwork();return true;}return base.ProcessCmdKey(ref msg,keyData);}
+  void PasteArtwork(){
+   try{
+    using(var image=Clipboard.ContainsImage()?Clipboard.GetImage():null){if(image!=null){ImportPastedImage(image);return;}}
+    var data=Clipboard.GetDataObject();object png=data?.GetData("PNG",false);
+    if(png is byte[] bytes){using(var stream=new MemoryStream(bytes))using(var image=Image.FromStream(stream)){ImportPastedImage(image);return;}}
+    if(png is Stream source){long previous=source.CanSeek?source.Position:0;try{if(source.CanSeek)source.Position=0;using(var image=Image.FromStream(source)){ImportPastedImage(image);return;}}finally{if(source.CanSeek)source.Position=previous;}}
+    State.Text="Kein Bild in der Zwischenablage. Im Browser auf das Bild rechtsklicken und Bild kopieren wählen.";
+   }catch(Exception ex){State.Text="Bild konnte nicht eingefügt werden: "+ex.Message;}
+  }
+  void ImportPastedImage(Image image){
+   if(image.Width>8000||image.Height>8000)throw new InvalidOperationException("Coverbild ist zu groß.");
+   string path;using(var bytes=new MemoryStream()){using(var copy=new Bitmap(image))copy.Save(bytes,ImageFormat.Png);if(bytes.Length>8*1024*1024)throw new InvalidOperationException("Das Bild darf höchstens 8 MB groß sein.");path=CoverSearch.SaveImage(bytes.ToArray());}
+   CancelRequests();loadingResults=true;try{Results.DataSource=null;}finally{loadingResults=false;}Display(path);State.Text="Bild aus der Zwischenablage eingefügt. Mit Cover übernehmen bestätigen.";
+  }
   void Display(string path){using(var image=Image.FromFile(path)){var previous=PreviewImage.Image;PreviewImage.Image=new Bitmap(image);if(previous!=null)previous.Dispose();}SelectedArtwork=path;Apply.Enabled=true;AcceptButton=Apply;}
   async void Search(){CancelRequests();ClearPreview();loadingResults=true;Results.DataSource=null;loadingResults=false;var source=request=new CancellationTokenSource();State.Text="Suche nach Namen im Internet …";
    try{string a=ArtistName.Text,t=TitleName.Text,n=FreeName.Text;var mode=SearchMode;var matches=await Task.Run(()=>lookup(a,t,mode,n,source.Token));if(closing||source!=request||source.IsCancellationRequested)return;loadingResults=true;try{Results.DataSource=matches;Results.SelectedIndex=-1;}finally{loadingResults=false;}State.Text=matches.Count==0?"Keine Veröffentlichung zu diesen Namen gefunden. Bitte nur Interpret, nur Titel oder die freie Namenssuche versuchen. Alternativ: Bildersuche im Browser.":matches.Count+" Veröffentlichungen gefunden. Einen Eintrag auswählen, um dessen Cover zu laden. Nicht jede Ausgabe besitzt ein Cover.";

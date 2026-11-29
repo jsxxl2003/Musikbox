@@ -30,3 +30,9 @@ Nutzertest: Der angezeigte Interpret war aus dem Dateinamen abgeleitet. Ohne Tex
 Ein ausdruecklicher Speicherklick schreibt nun auch angezeigte Interpret-/Titelwerte, wenn die entsprechenden wirklichen Datei-Tags leer sind. Bereits vorhandene nichtleere Tags werden ohne ausdrueckliche Aenderung nicht ueberschrieben. Ausdrueckliches Leeren bleibt moeglich. Der Tag-Leser unterscheidet rohe Datei-Tags von der Anzeige-Ableitung; auch Ruecknahmeaktionen erhalten damit die wirklichen Vorwerte.
 
 Windows-QS prueft MP3s mit Dateinamen „Vada Hollis - Better in the Rearview …“ und leeren Interpret-/Titel-Tags: Speichern ohne Neueingabe, danach nur Titel kuerzen und erneut speichern; zusaetzlich nur Titel kuerzen ohne ersten Speicherklick. Alle Tags werden durch separates Oeffnen der MP3 kontrolliert. Der vorherige Test mit neu eingegebenem Interpreten deckte diesen Fall nicht ab. Eine persoenliche Windows-Explorer-Abnahme bleibt davon getrennt.
+
+## Nachkorrektur v0.65.4 – Kopierte Browser-Cover einfuegen
+
+Im Cover-Suchfenster koennen kopierte Bilder per Rechtsklick „Bild einfügen“ auf Vorschau/Ergebnisflaeche sowie per Strg+V ausserhalb der Textfelder eingefuegt werden. Standard-Bildformate und Browser-PNG-Daten werden verarbeitet. Das Bild erscheint als Vorschau; erst „Cover übernehmen“ bestaetigt die Auswahl, Abbruch uebernimmt nichts. Reiner Text wird nicht als Bild verarbeitet. Windows-QS prueft echte Windows-Zwischenablage, Vorschau, Bestaetigung, Abbruch und PNG-Daten.
+
+Weitere Nutzermeldung: Eine Originaldatei war nach dem Ziehen zur Shazam-Erkennung nicht mehr am bisherigen Ort. Quellcodepruefung: Der bestehende ausgehende Dateidrag verwendet ausschliesslich Copy, nie Move, und hat keinen Loesch-/Verschiebepfad. Eine automatische Pruefung sichert diese Effektvorgabe ab. Das gemeldete reale Verschwinden ist damit nicht reproduziert oder als behoben bezeichnet; Quellfenster und konkreter Browser/Erkennungsdienst sind noch zu klaeren.

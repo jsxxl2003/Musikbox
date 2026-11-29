@@ -62,12 +62,13 @@ namespace Musikbox {
    ResumeLayout(true);LayoutStudio();
   }
   public event Action<string[]> TagPathsDropped;
+  public static DragDropEffects ExternalDragEffects{get{return DragDropEffects.Copy;}}
   void InstallLibraryDragging(){foreach(var grid in new[]{Songs,Groups}){Point start=Point.Empty;bool pending=false;
    grid.MouseDown+=(s,e)=>{pending=e.Button==MouseButtons.Left&&grid.HitTest(e.X,e.Y).RowIndex>=0;start=e.Location;};
    grid.MouseUp+=(s,e)=>pending=false;
    grid.MouseMove+=(s,e)=>{if(!pending||e.Button!=MouseButtons.Left)return;var size=SystemInformation.DragSize;if(new Rectangle(start.X-size.Width/2,start.Y-size.Height/2,size.Width,size.Height).Contains(e.Location))return;pending=false;
     var paths=grid==Songs?Songs.SelectedRows.Cast<DataGridViewRow>().Select(x=>x.Tag as Song).Where(x=>x!=null).Select(x=>x.Source).ToArray():Groups.SelectedRows.Cast<DataGridViewRow>().Where(x=>x.Cells.Count>2).Select(x=>Convert.ToString(x.Cells[2].Value)).Where(Directory.Exists).ToArray();
-    paths=paths.Where(x=>File.Exists(x)||Directory.Exists(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();if(paths.Length>0)grid.DoDragDrop(new DataObject(DataFormats.FileDrop,paths),DragDropEffects.Copy);
+    paths=paths.Where(x=>File.Exists(x)||Directory.Exists(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();if(paths.Length>0)grid.DoDragDrop(new DataObject(DataFormats.FileDrop,paths),ExternalDragEffects);
    };
   }Groups.MultiSelect=true;Groups.AllowUserToOrderColumns=true;}
   bool groupColumnsLoading;string groupSort="Name";ListSortDirection groupDirection=ListSortDirection.Ascending;
