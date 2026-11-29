@@ -10,7 +10,7 @@ namespace Musikbox {
   protected override void OnEditingControlShowing(DataGridViewEditingControlShowingEventArgs e){
    base.OnEditingControlShowing(e);int generation=++filenameEditGeneration;var cell=CurrentCell;
    if(cell?.OwningColumn.Name!="Quelle"||!(e.Control is TextBox editor))return;
-   string filename=editor.Text;int length=filename.Length-System.IO.Path.GetExtension(filename).Length;
+   string filename=editor.Text;int length=filename.Length;
    editor.Select(0,length);
    // WinForms selects the complete cell after creating its editor. Adjust once
    // after initialization, and never touch a later edit or changed text.

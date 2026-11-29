@@ -8,7 +8,7 @@ using System.Windows.Forms;
 namespace Musikbox {
  public partial class MainView {
   bool audioExpanded,coverExpanded;
-  bool studioInstalled,restoringStudio,studioBatch,settingsPage;
+  bool studioInstalled,restoringStudio,studioBatch,settingsPage,studioColumnsReady;
   public void BeginLibraryUpdate(){studioBatch=true;(StudioScrollbars.Surface(Songs) as StudioScrollFrame)?.SuspendUpdates();(StudioScrollbars.Surface(Groups) as StudioScrollFrame)?.SuspendUpdates();Songs.SuspendLayout();}
   public void EndLibraryUpdate(){Songs.ResumeLayout();studioBatch=false;RefreshStudioLibrary();RefreshStudioNow();(StudioScrollbars.Surface(Songs) as StudioScrollFrame)?.ResumeUpdates();(StudioScrollbars.Surface(Groups) as StudioScrollFrame)?.ResumeUpdates();}
  Panel studioLibrary,studioCenter,studioRight;StudioScrollPanel studioNavigation;Label studioSummary;readonly Dictionary<string,Button> studioNav=new Dictionary<string,Button>();
@@ -57,7 +57,7 @@ namespace Musikbox {
    Songs.CellPainting+=(s,e)=>{if(e.ColumnIndex==-1){Color back=e.RowIndex<0?StudioDrawing.Hex("#242237"):e.RowIndex>=0&&Songs.Rows[e.RowIndex].Selected?ModernTheme.Selection:ModernTheme.Navy;using(var brush=new SolidBrush(back))e.Graphics.FillRectangle(brush,e.CellBounds);string mark=e.RowIndex<0||Songs.Rows[e.RowIndex].Selected?"✓":"▫";using(var font=StudioDrawing.Font(14*StudioScale))TextRenderer.DrawText(e.Graphics,mark,font,e.CellBounds,ModernTheme.Ink,TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.PreserveGraphicsClipping);e.Handled=true;}};
 
    FormClosed+=(s,e)=>{SaveStudioColumns();studioTips.Dispose();};Songs.ColumnWidthChanged+=(s,e)=>{if(!restoringStudio&&IsHandleCreated)SaveStudioColumns();};Songs.ColumnDisplayIndexChanged+=(s,e)=>{if(!restoringStudio&&IsHandleCreated)SaveStudioColumns();};Songs.ColumnStateChanged+=(s,e)=>{if(e.StateChanged==DataGridViewElementStates.Visible&&!restoringStudio&&IsHandleCreated)SaveStudioColumns();};
-   ConfigureGroupColumns();InstallLibraryDragging();SetReferenceColumns();LoadStudioColumns();restoringStudio=true;try{TagColumns.Standard(Songs);}finally{restoringStudio=false;}Resize+=(s,e)=>LayoutStudio();Shown+=(s,e)=>{WindowState=FormWindowState.Maximized;StyleStudioGrid(Songs);StyleStudioGrid(Groups);TrackColumns.Load(Songs);LayoutStudio();SelectStudioPage("Bibliothek");};
+   ConfigureGroupColumns();InstallLibraryDragging();restoringStudio=true;try{SetReferenceColumns();TagColumns.Standard(Songs);LoadStudioColumns();}finally{restoringStudio=false;studioColumnsReady=true;}Resize+=(s,e)=>LayoutStudio();Shown+=(s,e)=>{WindowState=FormWindowState.Maximized;StyleStudioGrid(Songs);StyleStudioGrid(Groups);TrackColumns.Load(Songs);LayoutStudio();SelectStudioPage("Bibliothek");};
    var projectMenu=new ContextMenuStrip();projectMenu.Opening+=(s,e)=>{projectMenu.Items.Clear();foreach(var item in menus){var root=new ToolStripMenuItem(item.Key);foreach(ToolStripItem source in item.Value.DropDownItems){var command=source as ToolStripMenuItem;if(command==null)continue;var original=command;var clone=new ToolStripMenuItem(original.Text){Enabled=original.Enabled};clone.Click+=(a,b)=>original.PerformClick();root.DropDownItems.Add(clone);}projectMenu.Items.Add(root);}};logo.ContextMenuStrip=disc.ContextMenuStrip=projectMenu;
    ResumeLayout(true);LayoutStudio();
   }
@@ -159,7 +159,10 @@ namespace Musikbox {
   }
   void UpdateStudioPanes(){if(nowCard==null)return;SongPane.Visible=!SongPane.IsHidden&&LibraryMode=="Titel";TagPane.Visible=!TagPane.IsHidden;PlayerPane.Visible=!PlayerPane.IsHidden;foreach(var item in paneItems)item.Value.Checked=!item.Key.IsHidden;}
   void RestoreStudioLayout(){foreach(var pane in Panes){pane.DockBack();pane.ShowPane();}LayoutStudio();}
-  void SaveStudioColumns(){try{Directory.CreateDirectory(PortablePaths.Data);File.WriteAllLines(Path.Combine(PortablePaths.Data,"Spalten-Studio.tsv"),Songs.Columns.Cast<DataGridViewColumn>().Select(c=>c.Name+"\t"+c.DisplayIndex+"\t"+c.Width+"\t"+c.Visible));}catch{}}
-  void LoadStudioColumns(){try{string path=Path.Combine(PortablePaths.Data,"Spalten-Studio.tsv");if(!File.Exists(path))return;restoringStudio=true;foreach(string line in File.ReadAllLines(path).OrderBy(x=>Int32.Parse(x.Split('\t')[1]))){var a=line.Split('\t');if(a.Length!=4||!Songs.Columns.Contains(a[0]))continue;var c=Songs.Columns[a[0]];int index,width;if(Int32.TryParse(a[1],out index))c.DisplayIndex=Math.Max(0,Math.Min(Songs.Columns.Count-1,index));if(Int32.TryParse(a[2],out width))c.Width=Math.Max(42,Math.Min(1000,width));bool visible;if(Boolean.TryParse(a[3],out visible))c.Visible=visible;}}catch{}finally{restoringStudio=false;}}
+  string StudioColumnsFile{get{return customLayoutFile?layoutFile+".Spalten.tsv":Path.Combine(PortablePaths.Data,"Spalten-Studio.tsv");}}
+  string SharedStudioColumnsFile{get{return customLayoutFile?null:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Musikbox-Werkstatt","Spalten-Studio.tsv");}}
+  void SaveStudioColumns(){if(!studioColumnsReady||restoringStudio)return;try{StudioColumnLayout.Save(Songs,StudioColumnsFile,SharedStudioColumnsFile);}catch(IOException){}catch(UnauthorizedAccessException){}}
+  void LoadStudioColumns(){bool before=restoringStudio;restoringStudio=true;try{StudioColumnLayout.Load(Songs,StudioColumnsFile,SharedStudioColumnsFile);}finally{restoringStudio=before;}}
+
  }
 }

@@ -78,3 +78,17 @@ Nutzertest v0.65.10: Alle Dateien markiert, Dateinamen bereits richtig, rechte E
 Ausdruecklich bearbeitete Tabellen-/Seitenwerte haben Vorrang vor abgeleiteten Werten. Album, Album Interpret, Genre, Jahr und Track bleiben unveraendert, soweit nicht bewusst bearbeitet oder durch ein explizites Eingabemuster gesetzt. Oben werden weiterhin nur Einstellungen gespeichert; erst rechts werden Musikdateien geschrieben und durch separates erneutes Lesen verifiziert. Dateinamenentwuerfe, .mp3-Markierung und Bildlauf bleiben erhalten.
 
 Windows-QS bildet jetzt zusaetzlich genau den gemeldeten Fall ab: mehrere unterschiedliche Dateien mit sauberen Dateinamen, schmutzigen echten Tags und keinerlei Aenderungsflags; oberer Button ohne Dateiaenderung, anschliessend rechter Button mit korrigierten Standard-Titel-/Interpreten-Tags. Keine manuelle Titelkorrektur vor diesem Regressionstest. Ausfuehrungsstatus steht im zugehoerigen Actions-Lauf. Basis v0.65.10, GitHub 72c682c68b68b400be86f837d649d61552891910.
+
+## Nachkorrektur v0.65.12 – Dateiname ohne Dateiendung
+
+Vom Nutzer bestaetigte v0.65.11 als Grundlage. Die Dateiname-Spalte zeigt und bearbeitet ausschliesslich den Namen ohne die letzte Dateiendung. Die wirkliche Dateiendung wird intern aus der Originaldatei beibehalten und beim endgueltigen rechten Speichern automatisch angehaengt. Punkte innerhalb des Namens bleiben erlaubt. Ein eingefuegter kompletter Dateiname mit derselben Endung wird ohne doppelte Endung verarbeitet; die Endung verschwindet auch dann aus der Anzeige. Pfad und Dateisystem behalten den vollstaendigen Dateinamen. Dateiname → Tag verwendet weiterhin die wirklichen vollstaendigen Pfade.
+
+Vorhandene Windows-QS prueft endungslose Anzeige aller Zeilen, endungslosen Editor, vollstaendige Namensmarkierung, Umbenennen mit einem Punkt im Namen, erhaltene .mp3-Datei und Daten, Kollisionsschutz sowie endgueltiges Speichern und Dateiname-zu-Tag-Regression. Ausfuehrungsstatus: zugehoeriger Actions-Lauf.
+
+## Zusaetzlicher Auftrag v0.65.12 – Spaltenanordnung dauerhaft erhalten
+
+Sichtbarkeit, DisplayIndex und Breite der Titellistenspalten werden automatisch gespeichert und beim Neustart nach der Standardkonfiguration geladen. Ursache des bisherigen Verlusts: TagColumns.Standard lief nach LoadStudioColumns und ueberschrieb die gespeicherte Auswahl/Reihenfolge erneut. Initialisierungsereignisse duerfen noch keine gespeicherte Anordnung ueberschreiben.
+
+Die normale Anwendung schreibt die Spalteneinstellungen sowohl portabel in Daten/Spalten-Studio.tsv als auch benutzerbezogen unter LocalApplicationData/Musikbox-Werkstatt. Die neueste gueltige gespeicherte Anordnung gilt; dadurch uebernehmen neue Versionsordner die persoenliche Auswahl desselben Windows-Benutzers. Bekannte alte TSV-Dateien werden weiter gelesen. Defekte Zeilen werden uebersprungen, neue Spalten bleiben bei vorhandener persoenlicher Auswahl zunaechst ausgeblendet. Ausdruecklich benannte Fensterlayouts haben ihre eigenen Spalteneinstellungen.
+
+Windows-QS prueft automatische Speicherung, Schliessen und echtes neues Hauptfenster mit nur Dateiname/Interpret/Titel in geaenderter Reihenfolge und eigenen Breiten, Uebernahme in einen frischen Versionsordner, zusaetzliche neue Spalte und Rueckgriff auf gueltige Einstellungen bei beschaedigter lokaler Datei. Dieser Auftrag wird zusammen mit der endungslosen Dateinamenanzeige in v0.65.12 ausgeliefert.

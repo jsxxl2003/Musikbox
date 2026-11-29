@@ -15,7 +15,7 @@ namespace Musikbox {
   public WindowMagnet Magnets {get;private set;}
   readonly ToolStripMenuItem magnetic=new ToolStripMenuItem("Magnetisch andocken"){CheckOnClick=true,Checked=true};
   public WorkspacePane FolderPane,SongPane,TagPane,ArtworkPane,PlayerPane;
-  readonly string layoutFile;
+  readonly string layoutFile;readonly bool customLayoutFile;
   readonly System.Collections.Generic.Dictionary<WorkspacePane,ToolStripMenuItem> paneItems=new System.Collections.Generic.Dictionary<WorkspacePane,ToolStripMenuItem>();
   public SplitContainer FolderCoverSplit=new SplitContainer{Width=300,Height=400,Dock=DockStyle.Fill,Orientation=Orientation.Horizontal,FixedPanel=FixedPanel.Panel1,SplitterWidth=8,SplitterDistance=120,Panel1MinSize=70,Panel2MinSize=100};
   public Func<bool> CanDrop=()=>true;
@@ -39,7 +39,7 @@ namespace Musikbox {
   public ProgressBar Progress=new StudioProgressBar{Visible=false,Dock=DockStyle.Bottom,Height=8};
   public ToolStripButton Cancel=new ToolStripButton("Abbrechen"){Enabled=false};
   public MainView(string layoutFile=null) {
-   this.layoutFile=layoutFile??Path.Combine(PortablePaths.Data,"Fensterlayout.json");
+   customLayoutFile=layoutFile!=null;this.layoutFile=layoutFile??Path.Combine(PortablePaths.Data,"Fensterlayout.json");
    Text=AppIdentity.WindowTitle;Width=1250;Height=780;MinimumSize=new Size(960,600);StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);
    Songs.EnableHeadersVisualStyles=false;Songs.ColumnHeadersDefaultCellStyle.BackColor=Color.FromArgb(235,240,245);Songs.ColumnHeadersDefaultCellStyle.ForeColor=Color.FromArgb(40,55,70);Songs.DefaultCellStyle.SelectionBackColor=Color.FromArgb(217,238,239);Songs.DefaultCellStyle.SelectionForeColor=Color.FromArgb(20,55,65);Songs.AlternatingRowsDefaultCellStyle.BackColor=Color.FromArgb(248,250,252);Songs.GridColor=Color.FromArgb(235,239,244);Songs.RowTemplate.Height=28;
    BackColor=ModernTheme.Navy;
