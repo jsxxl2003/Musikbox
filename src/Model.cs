@@ -11,6 +11,7 @@ namespace Musikbox {
   [DataMember] public string Artist;
   [DataMember] public string Title;
   [DataMember] public string Album;
+  [DataMember] public string AlbumArtist="",DiscNumber="";
   [DataMember] public bool AlbumOverride;
   [DataMember] public string Artwork;
   [DataMember] public string Year="",Genre="",Comment="";

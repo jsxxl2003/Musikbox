@@ -26,7 +26,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force qs-output | Out-Null
-          foreach ($test in @('v061/Regression61.csproj','v064/Voice64.csproj','v064/TagEditing.csproj')) {
+          foreach ($test in @('v061/Regression61.csproj','v064/Voice64.csproj','v064/TagEditing.csproj','v064/Metadata65.csproj')) {
             $name = [IO.Path]::GetFileNameWithoutExtension($test)
             dotnet run --project $test -c Release -p:NuGetAudit=false 2>&1 | Tee-Object "qs-output/$name.txt"
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -56,13 +56,16 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $cache = Join-Path $env:RUNNER_TEMP 'MW-Werkzeuge'
-          $required = @('yt-dlp/yt-dlp.exe','yt-dlp/deno.exe','ffmpeg/ffmpeg.exe','ffmpeg/ffprobe.exe')
+          $required = @('yt-dlp/yt-dlp.exe','yt-dlp/deno.exe','ffmpeg/ffmpeg.exe','ffmpeg/ffprobe.exe','mp3gain/mp3gain.exe','freac/freaccmd.exe','fpcalc/fpcalc.exe','whisper/whisper-cli.exe','whisper/whisper-cli-compatible.exe','whisper/ggml-base.bin')
           $missing = @($required | Where-Object { -not (Test-Path (Join-Path $cache $_) -PathType Leaf) })
           if ($missing.Count -gt 0) { ./Werkzeuge.ps1 -Ziel $cache }
+          New-Item -ItemType Directory -Force (Join-Path $cache 'mp3gain') | Out-Null
+          Copy-Item (Join-Path $env:GITHUB_WORKSPACE 'tools/mp3gain/*') (Join-Path $cache 'mp3gain') -Force
           $target = Join-Path $env:GITHUB_WORKSPACE 'build-output/Werkzeuge'
           New-Item -ItemType Directory -Force $target | Out-Null
-          foreach ($folder in @('yt-dlp','ffmpeg')) {
-            Copy-Item (Join-Path $cache $folder) $target -Recurse -Force
+          foreach ($folder in @(Get-ChildItem $cache -Directory | Select-Object -ExpandProperty Name)) {
+            New-Item -ItemType Directory -Force (Join-Path $target $folder) | Out-Null
+            Copy-Item (Join-Path $cache "$folder/*") (Join-Path $target $folder) -Recurse -Force
           }
           foreach ($file in $required) {
             if (-not (Test-Path (Join-Path $target $file) -PathType Leaf)) { throw "Portable Werkzeugdatei fehlt: $file" }
@@ -99,22 +102,19 @@ jobs:
       - name: Programm mit Sherpa-Sprachmodell ausliefern
         uses: actions/upload-artifact@v4
         with:
-          name: MW-064-Programm
+          name: MW-065-Programm
           path: build-output/
           if-no-files-found: error
       - name: Sherpa-Modell auch im vorhandenen Werkzeugpaket bereitstellen
-        if: steps.tools.outputs.cache-matched-key != ''
         shell: pwsh
         run: ./Sherpa-Modell.ps1 -Ziel "$env:RUNNER_TEMP/MW-Werkzeuge"
       - name: Vollstaendiges Paket und Entpackpruefung
-        if: steps.tools.outputs.cache-matched-key != ''
         shell: pwsh
         run: ./Bauen.ps1 -WerkzeugePfad "$env:RUNNER_TEMP/MW-Werkzeuge" -PublishOrdner "$env:GITHUB_WORKSPACE/build-output" -Pruefprotokolle "$env:GITHUB_WORKSPACE/qs-output" -Ausgabeordner "$env:RUNNER_TEMP/Paket"
-      - name: Komplettpaket MW-064
-        if: steps.tools.outputs.cache-matched-key != ''
+      - name: Komplettpaket MW-065
         uses: actions/upload-artifact@v4
         with:
-          name: MW-064
+          name: MW-065
           path: ${{ runner.temp }}/Paket/MW/
           include-hidden-files: true
           compression-level: 6

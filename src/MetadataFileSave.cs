@@ -5,7 +5,7 @@ namespace Musikbox {
    var result=new List<TagChange>();var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
    foreach(var song in selection){string path=Path.GetFullPath(song.Source);if(!seen.Add(path))continue;
     var fields=song.PendingTags==null?new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase):new Dictionary<string,string>(song.PendingTags,StringComparer.OrdinalIgnoreCase);
-    foreach(var pair in edits){if(!new[]{"artist","title","album","year","genre","comment","track","acoustid_id"}.Contains(pair.Key.ToLowerInvariant()))throw new ArgumentException("Unbekanntes Metadatenfeld: "+pair.Key);fields[pair.Key]=(pair.Value??"").Trim();}
+    foreach(var pair in edits){if(!new[]{"artist","title","album","year","genre","comment","track","acoustid_id","albumartist","discnumber"}.Contains(pair.Key.ToLowerInvariant()))throw new ArgumentException("Unbekanntes Metadatenfeld: "+pair.Key);if(pair.Key.Equals("discnumber",StringComparison.OrdinalIgnoreCase))MediaMetadata.ParseDisc(pair.Value);fields[pair.Key]=(pair.Value??"").Trim();}
     result.Add(new TagChange{Song=song,Source=path,Target=path,Fields=fields,ArtworkPath=String.IsNullOrEmpty(song.Artwork)?null:song.Artwork,Description="Metadaten in Originaldatei speichern"});
    }return result;
   }
@@ -15,9 +15,9 @@ namespace Musikbox {
 
   async void SaveSideTagsToFiles(){
    if(busy)return;var selected=sideSelection.ToList();if(selected.Count==0){AppMessage.Show(v,"Bitte zuerst Titel markieren.");return;}
-   var fields=new[]{v.TagEditor.Artist,v.TagEditor.Title,v.TagEditor.Album,v.TagEditor.Year,v.TagEditor.Genre,v.TagEditor.Comment};
-   var flags=new[]{v.TagEditor.ChangeArtist,v.TagEditor.ChangeTitle,v.TagEditor.ChangeAlbum,v.TagEditor.ChangeYear,v.TagEditor.ChangeGenre,v.TagEditor.ChangeComment};
-   var texts=fields.Select(x=>x.Text).ToArray();var checkedFields=flags.Select(x=>x.Checked).ToArray();string[] names={"artist","title","album","year","genre","comment"};
+   var fields=new[]{v.TagEditor.Artist,v.TagEditor.Title,v.TagEditor.Album,v.TagEditor.Year,v.TagEditor.Genre,v.TagEditor.Comment,v.TagEditor.AlbumArtist,v.TagEditor.DiscNumber};
+   var flags=new[]{v.TagEditor.ChangeArtist,v.TagEditor.ChangeTitle,v.TagEditor.ChangeAlbum,v.TagEditor.ChangeYear,v.TagEditor.ChangeGenre,v.TagEditor.ChangeComment,v.TagEditor.ChangeAlbumArtist,v.TagEditor.ChangeDiscNumber};
+   var texts=fields.Select(x=>x.Text).ToArray();var checkedFields=flags.Select(x=>x.Checked).ToArray();string[] names={"artist","title","album","year","genre","comment","albumartist","discnumber"};
    var edits=new Dictionary<string,string>();for(int i=0;i<names.Length;i++)if(checkedFields[i])edits[names[i]]=texts[i];if(v.TagEditor.ChangeTrack.Checked)edits["track"]=v.TagEditor.Track.Text;if(v.TagEditor.ChangeAcoustid.Checked)edits["acoustid_id"]=v.TagEditor.Acoustid.Text;
    if(edits.Any(x=>(x.Key=="artist"||x.Key=="title"||x.Key=="album")&&String.IsNullOrWhiteSpace(x.Value))&&AppMessage.Show(v,"Ein geändertes Feld ist leer. Dieses Feld bei den ausgewählten Dateien leeren?","Tags leeren",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
    // The button must not silently claim a successful file write when no tag was changed.

@@ -45,7 +45,7 @@ if(Test-Path (Join-Path $PSScriptRoot '.git')) {
  }
  Get-ChildItem $PSScriptRoot -File -Force | Where-Object {$_.Extension -in @('.cs','.csproj','.ps1','.cmd','.md','.txt','.manifest','.config') -or $_.Name -in @('.gitattributes','.gitignore')} | Copy-Item -Destination $source
 }
-foreach($name in @('README.md','PROJEKTAKTE-v0.64.md','PRUEFBERICHT-v0.64.md','DRITTKOMPONENTEN-v0.63.md')){Copy-Item $name (Join-Path $package 'Dokumentation')}
+foreach($name in @('README.md','PROJEKTAKTE-v0.65.md','PRUEFBERICHT-v0.65.md','DRITTKOMPONENTEN-v0.63.md')){Copy-Item $name (Join-Path $package 'Dokumentation')}
 Copy-Item 'README.md' $package
 if($Pruefprotokolle) {
  New-Item -ItemType Directory -Force "$package/Dokumentation/Logs" | Out-Null
@@ -56,10 +56,10 @@ $paths=@(Get-ChildItem $package -Recurse -File -Force | ForEach-Object {[IO.Path
 $longest=$paths | Sort-Object Length -Descending | Select-Object -First 1
 if($longest.Length -gt 120){throw "Archivpfad zu lang ($($longest.Length)): $longest"}
 if(-not(Test-Path "$package/Programm/Musikbox-Werkstatt-Studio.dll")){throw 'Portable Programmstruktur fehlt.'}
-@("Paket: MW-064", "Commit: $env:GITHUB_SHA", "Dateien: $($paths.Count)", "Laengster Archivpfad: $($longest.Length) Zeichen", "Pfad: $longest", 'Windows-MAX_PATH: bei 130 Zeichen Zielordner maximal 251 Zeichen.') | Set-Content "$package/Dokumentation/Paket.txt" -Encoding utf8
+@("Paket: MW-065", "Commit: $env:GITHUB_SHA", "Dateien: $($paths.Count)", "Laengster Archivpfad: $($longest.Length) Zeichen", "Pfad: $longest", 'Windows-MAX_PATH: bei 130 Zeichen Zielordner maximal 251 Zeichen.') | Set-Content "$package/Dokumentation/Paket.txt" -Encoding utf8
 # ZipFile nimmt auch .github und andere versteckte Quellcodedateien mit.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip=Join-Path $Ausgabeordner 'MW-064.zip'
+$zip=Join-Path $Ausgabeordner 'MW-065.zip'
 [IO.Compression.ZipFile]::CreateFromDirectory($package,$zip,[IO.Compression.CompressionLevel]::Optimal,$true)
 $archive=[IO.Compression.ZipFile]::OpenRead($zip)
 try {

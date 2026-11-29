@@ -9,7 +9,7 @@ namespace Musikbox {
  public static void SaveFolder(string key,string path){if(!Directory.Exists(path))throw new DirectoryNotFoundException(path);string full=Path.GetFullPath(path);if(key=="Video-Audio-Import"){string shared=VideoFolderPath();Directory.CreateDirectory(Path.GetDirectoryName(shared));string temp=shared+"."+Guid.NewGuid().ToString("N")+".tmp";try{File.WriteAllText(temp,full);File.Move(temp,shared,true);}finally{if(File.Exists(temp))File.Delete(temp);}}else Set("Ziel-"+key,full);}
  }
  public static class OutputFormatSettings {
- public static readonly string[] Available={"artist","title","album","genre","track","year","_directory","acoustid_id","ordner"};
+ public static readonly string[] Available={"artist","title","album","albumartist","discnumber","genre","track","year","_directory","acoustid_id","ordner"};
  public static string Pattern{get{return StudioPreferences.Get("Tag-Ausgabeformat","%artist% - %title%");}set{StudioPreferences.Set("Tag-Ausgabeformat",value);}}
  public static string[] Keys(string pattern){return Regex.Matches(pattern??"",@"%([^%]+)%").Cast<Match>().Select(m=>m.Groups[1].Value.ToLowerInvariant()).Where(Available.Contains).Distinct().ToArray();}
  }

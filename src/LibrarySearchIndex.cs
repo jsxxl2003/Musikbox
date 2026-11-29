@@ -4,7 +4,7 @@ namespace Musikbox {
  public sealed class LibrarySearchIndex {
   public sealed class Entry {
    public readonly BoxFolder Folder;public readonly Song Song;readonly string[] fields;string[] normal,compact,words;
-   public Entry(BoxFolder folder,Song song){Folder=folder;Song=song;fields=new[]{song.Artist,song.Title,song.Album,song.Year,song.Genre,song.Comment,Path.GetFileName(song.Source),folder.Name};}
+   public Entry(BoxFolder folder,Song song){Folder=folder;Song=song;fields=new[]{song.Artist,song.Title,song.Album,song.AlbumArtist,song.DiscNumber,song.Year,song.Genre,song.Comment,Path.GetFileName(song.Source),folder.Name};}
    void Prepare(){if(normal!=null)return;compact=fields.Select(LibrarySearch.Compact).ToArray();words=fields.SelectMany(f=>Regex.Split(LibrarySearch.Normalize(f),"[^a-z0-9]+")).Where(w=>w.Length>0).Select(LibrarySearch.Sound).ToArray();normal=fields.Select(LibrarySearch.Normalize).ToArray();}
    internal bool Matches(Query query){Prepare();for(int i=0;i<query.Terms.Length;i++){string term=query.Terms[i],needle=query.Compact[i];if(needle.Length==0)continue;if(normal.Any(f=>f.Contains(term))||compact.Any(f=>f.Contains(needle)))continue;if(needle.Length<4||needle.All(Char.IsDigit))return false;string sound=query.Sounds[i];if(!words.Any(w=>w.Length>=3&&(w==sound||LibrarySearch.Near(w,sound,needle.Length>=8?2:1))))return false;}return true;}
   }

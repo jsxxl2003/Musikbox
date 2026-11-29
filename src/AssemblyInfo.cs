@@ -1,8 +1,8 @@
 using System.Reflection;
 [assembly: AssemblyTitle("Musikbox-Werkstatt")]
 [assembly: AssemblyDescription("Eigenständige portable Windows-Anwendung · Studio · C# / .NET 8")]
-[assembly: AssemblyVersion("0.64.0.0")]
-[assembly: AssemblyFileVersion("0.64.0.0")]
+[assembly: AssemblyVersion("0.65.0.0")]
+[assembly: AssemblyFileVersion("0.65.0.0")]
 
 namespace Musikbox {
  public static class AppIdentity {

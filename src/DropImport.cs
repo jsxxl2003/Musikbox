@@ -32,7 +32,7 @@ namespace Musikbox {
    if(matches.Count>1){string group="Thema: "+destination.Theme+" ("+Guid.NewGuid().ToString("N").Substring(0,6)+")";foreach(var f in matches)f.Group=group;}
    if(matches.SelectMany(f=>f.Songs).Any(s=>String.Equals(s.Source,song.Source,StringComparison.OrdinalIgnoreCase)))return false;
    if(String.IsNullOrEmpty(destination.Cover)&&sourceFolder!=null)destination.Cover=sourceFolder.Cover;
-   song.Album=destination.Theme;destination.Songs.Add(song);return true;
+   if(!song.AlbumOverride&&String.IsNullOrWhiteSpace(song.Album))song.Album=destination.Theme;destination.Songs.Add(song);return true;
   }
   static string Describe(Project original,Project candidate,string[] paths,FolderImportMode mode,DropResult result) {
    var b=new System.Text.StringBuilder("Importbericht · Studio "+AppIdentity.Version+"\r\n");
