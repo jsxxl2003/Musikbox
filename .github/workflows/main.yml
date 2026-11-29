@@ -102,7 +102,7 @@ jobs:
       - name: Programm mit Sherpa-Sprachmodell ausliefern
         uses: actions/upload-artifact@v4
         with:
-          name: MW-065-4-Programm
+          name: MW-065-5-Programm
           path: build-output/
           if-no-files-found: error
       - name: Sherpa-Modell auch im vorhandenen Werkzeugpaket bereitstellen
@@ -111,10 +111,10 @@ jobs:
       - name: Vollstaendiges Paket und Entpackpruefung
         shell: pwsh
         run: ./Bauen.ps1 -WerkzeugePfad "$env:RUNNER_TEMP/MW-Werkzeuge" -PublishOrdner "$env:GITHUB_WORKSPACE/build-output" -Pruefprotokolle "$env:GITHUB_WORKSPACE/qs-output" -Ausgabeordner "$env:RUNNER_TEMP/Paket"
-      - name: Komplettpaket MW-065-4
+      - name: Komplettpaket MW-065-5
         uses: actions/upload-artifact@v4
         with:
-          name: MW-065-4
+          name: MW-065-5
           path: ${{ runner.temp }}/Paket/MW/
           include-hidden-files: true
           compression-level: 6

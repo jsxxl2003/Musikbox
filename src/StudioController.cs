@@ -14,6 +14,7 @@ namespace Musikbox {
   List<Song> SelectedSongs(){if(v.LibraryMode=="Ordner"){var names=v.Groups.SelectedRows.Cast<DataGridViewRow>().OrderBy(r=>r.Index).Select(r=>r.Tag as Tuple<string,string>).Where(g=>g!=null&&g.Item1=="folder").Select(g=>g.Item2).ToArray();return names.SelectMany(name=>p.Folders.Where(f=>String.Equals(f.Name,name,StringComparison.OrdinalIgnoreCase)).SelectMany(f=>f.Songs)).GroupBy(song=>Path.GetFullPath(song.Source),StringComparer.OrdinalIgnoreCase).Select(g=>g.First()).ToList();}return v.Songs.SelectedRows.Cast<DataGridViewRow>().OrderBy(r=>r.Index).Select(r=>r.Tag as Song).Where(s=>s!=null).ToList();}
   void UI(Action a){if(v.IsDisposed||v.Disposing)return;if(v.InvokeRequired){try{v.BeginInvoke((Action)(()=>{if(!v.IsDisposed&&!v.Disposing)a();}));}catch{}}else a();}
   void InitializeStudio(){
+   v.TagEditor.SuggestionProvider=key=>AllSongs.Select(song=>TagSchema.Value(song,key));
    InitializeImportCounters();PortablePaths.Configure(p);personalVoice=new VoiceCorrections(Path.Combine(PortablePaths.Data,"Sprachkorrekturen.tsv"));v.OnlineCover.Checked=false;v.TagEditor.TrackNumbersRequested+=()=>Run(OpenTrackNumbers);if(!v.Songs.Columns.Contains("Tracknummer"))v.Songs.Columns.Add("Tracknummer","Tracknummer");
    v.SearchChanged+=q=>{libraryFolder=null;groupField=null;groupValue=null;v.LibraryMode="Titel";v.PresentSearchResults(false);QueueLibrarySearch(q,false);};
    v.VoiceStopRequested+=()=>{chromeSpeech.Stop();voice.Stop();};

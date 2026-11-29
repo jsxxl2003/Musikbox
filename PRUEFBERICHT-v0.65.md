@@ -36,3 +36,9 @@ Windows-QS prueft MP3s mit Dateinamen „Vada Hollis - Better in the Rearview �
 Im Cover-Suchfenster koennen kopierte Bilder per Rechtsklick „Bild einfügen“ auf Vorschau/Ergebnisflaeche sowie per Strg+V ausserhalb der Textfelder eingefuegt werden. Standard-Bildformate und Browser-PNG-Daten werden verarbeitet. Das Bild erscheint als Vorschau; erst „Cover übernehmen“ bestaetigt die Auswahl, Abbruch uebernimmt nichts. Reiner Text wird nicht als Bild verarbeitet. Windows-QS prueft echte Windows-Zwischenablage, Vorschau, Bestaetigung, Abbruch und PNG-Daten.
 
 Weitere Nutzermeldung: Eine Originaldatei war nach dem Ziehen zur Shazam-Erkennung nicht mehr am bisherigen Ort. Quellcodepruefung: Der bestehende ausgehende Dateidrag verwendet ausschliesslich Copy, nie Move, und hat keinen Loesch-/Verschiebepfad. Eine automatische Pruefung sichert diese Effektvorgabe ab. Das gemeldete reale Verschwinden ist damit nicht reproduziert oder als behoben bezeichnet; Quellfenster und konkreter Browser/Erkennungsdienst sind noch zu klaeren.
+
+## Nachkorrektur v0.65.5 – Auswahl vorhandener Metadatenwerte
+
+Album, Album Interpret und Genre behalten ihre frei bearbeitbaren Textfelder und erhalten einen Auswahlpfeil im bestehenden Feld. Die dunkle Auswahlliste bietet alphabetisch geordnete, nichtleere Werte aus der gesamten geladenen Bibliothek ohne Dopplungen an. Alt+Pfeil abwaerts/F4 oeffnet die Auswahl ebenfalls. Oeffnen oder Abbrechen allein aendert keine Daten; die bewusste Auswahl markiert das betreffende Feld zur Speicherung. Neue freie Eingaben bleiben moeglich und werden nach dem Speichern ebenfalls angeboten.
+
+Die Auswahllisten funktionieren fuer eine einzelne oder mehrere markierte Dateien. Beim Speichern wird die Mehrfachauswahl erhalten. Windows-QS prueft echte Auswahllisten mit vorhandenen Werten, mehrere unterschiedliche Titel, Schreiben der Auswahl in die Original-MP3s, unveraenderte nicht markierte Dateien und einen neuen frei eingegebenen Genre-Wert.
