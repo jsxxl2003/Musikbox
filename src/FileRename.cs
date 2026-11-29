@@ -27,7 +27,7 @@ namespace Musikbox {
     if(String.Equals(change.Source,change.Target,StringComparison.OrdinalIgnoreCase))return;
     // Let DataGridView finish the edit before disabling or rebuilding its rows.
     v.BeginInvoke((Action)(()=>{if(!v.IsDisposed&&!busy)SaveFileChanges(new List<TagChange>{change},"Dateiname");}));
-   }catch(Exception ex){v.Status.Text=ex.Message;}
+   }catch(Exception ex){bool before=refresh;refresh=true;try{foreach(DataGridViewRow row in v.Songs.Rows)if(row.Tag==song)row.Cells["Quelle"].Value=Path.GetFileName(song.Source);}finally{refresh=before;}v.Status.Text=ex.Message;}
   }
  }
 }
