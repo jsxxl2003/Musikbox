@@ -1,4 +1,4 @@
-Apple-Favoriten-Test 0.2
+Apple-Favoriten-Test 0.3
 
 imobiledevice-net 1.3.17 (managed bindings and pinned Windows x64 native binaries)
 Sources and license: https://github.com/libimobiledevice-win32/imobiledevice-net
@@ -17,3 +17,9 @@ SQLitePCLRaw, Apache-2.0: https://github.com/ericsink/SQLitePCL.raw
 SQLite (public domain): https://sqlite.org/copyright.html
 .NET 8 Windows Desktop runtime, MIT and third-party notices in the distribution
 https://github.com/dotnet/runtime
+
+ATC message/signature/identity implementation reconstructed from protocol evidence in
+fbiba/rustunes, commit 70f7da82c0dc6c457d24e104a37ebae380c2e697 (MIT).
+https://github.com/fbiba/rustunes
+Copyright (c) 2026 Feim Biba. See rustunes-LICENSE.txt.
+No Apple code or Apple DLL is redistributed by this diagnostic.

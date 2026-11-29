@@ -1,33 +1,33 @@
-Apple-Favoriten-Test 0.2 – Musikbox-Werkstatt
+Apple-Favoritentest 0.3 – Musikbox-Werkstatt
 
 1. ZIP vollständig in einen neuen Ordner entpacken.
-2. iPhone über USB anschließen, entsperren und CopyTrans schließen.
-3. Apple-Favoriten-Test.exe öffnen und „Schreibweg prüfen“ anklicken.
-4. Wenn das iPhone nach Vertrauen fragt, bestätigen und erneut prüfen.
-5. „Ergebnisordner öffnen“ anklicken und die neue ZIP aus diesem Ordner im Chat zurückgeben.
+2. iPhone per USB anschließen, entsperren. Musik-App und CopyTrans schließen.
+3. Apple-Favoriten-Test.exe starten. Der einzige Testtitel ist:
+   Amber Phoenix – Wildfire Heart.
+4. „Teststern setzen“ anklicken und das Ergebnis abwarten.
+5. Apple Music auf dem iPhone neu öffnen und nachsehen, ob der Titel einen Stern hat.
+6. Über „Ergebnisordner öffnen“ die neue Ergebnis-ZIP im Chat zurückgeben.
+   Bitte dazuschreiben, ob der Stern in Apple Music sichtbar ist.
 
-Die vier/fünf bereits gesetzten Sterne bleiben gesetzt. Zunächst genügt eine Messung.
-Nach erfolgreichem Lesezugriff kann eine zweite Messung nach gezieltem Umschalten
-EINES bekannten Testtitels helfen, das Statusfeld eindeutig zu identifizieren.
-Alle Messungen im selben entpackten Programmordner ausführen.
+„Teststern entfernen“ sendet den umgekehrten Versuch für denselben Titel.
 
-Die Diagnose verändert keine Musikdatei und keinen Favoriten auf dem iPhone.
-Sie legt im Medien-Datenbankordner eine neue zufällig benannte 128-Byte-Testdatei
-an, liest diese zurück und entfernt sie. Die aktive Datenbank wird nicht beschrieben.
-Eine lokale Testtransaktion an der PC-Kopie prüft die Datenbankregeln und wird
-anschließend zurückgenommen. Schreibpruefung.txt enthält die Ergebnisse beider Tests.
-Auch ein erfolgreicher Dateischreibtest beweist noch keine Übernahme von Favoriten
-in der laufenden Musik-App.
-Sie verwendet die bestehende Apple-USB-Verbindung und gegebenenfalls die normale
-Vertrauensfreigabe. Kein Jailbreak und keine Administratorrechte vorgesehen.
-Die vorhandene CopyTrans-/Apple-Treiberinstallation wird verwendet.
+Dies ist ein kontrollierter Versuch, keine bestätigte Favoritenfunktion.
+Der Sender verwendet den Musik-Synchronisationsdienst (com.apple.atc), einen
+Delta-Sync und höchstens eine update_track-Operation. Die Akzeptanz des
+Favoritenfelds und die Music-Anzeige müssen auf dem Gerät noch geprüft werden.
+Es gibt keinen Reset, keinen Neuimport, keine Titellöschung und keinen Upload
+der gesamten Datenbank. Bestehende Bibliothekskennung und Sync-Stand werden
+übernommen; bei unbekannten Formaten/abweichenden Ständen wird abgebrochen.
 
-Der Bericht bleibt lokal. Es wird nichts automatisch hochgeladen.
-Die Ergebnis-ZIP enthält Schema, ausgewählte Titel-/Interpretenkennungen und mögliche
-Statusfelder, aber keine MP3-Dateien und keine vollständige Musikdatenbank.
-Vorübergehende Datenbankkopien werden nach der Messung entfernt.
-Der letzte erfolgreiche Musikstatus bleibt für den nächsten Vergleich im Ergebnisordner.
+Vor dem Versuch bleibt eine Datenbank-/WAL-Kopie lokal unter Ergebnisse/Sicherungen.
+Der zurückgelesene Zustand wird auf fremde Änderungen überprüft. Die Ergebnis-ZIP
+enthält keine Rohdatenbank, keine MP3s und keine Signatursitzungsschlüssel.
+Keine automatische Übertragung und keine automatische Wiederholung bei Fehlern.
 
-Wichtig: Dies ist eine Vorprüfung. Ein erfolgreicher Bericht beweist noch keinen
-Schreibzugriff für echte Apple-Favoriten. 1–5-Sterne-Wertungen sind davon verschieden.
-Neue iOS-Versionen können den Zugriff verweigern; dann wird der Fehler dokumentiert.
+Der Sync-Dienst kann regulär kurzfristige Wiedergabe-/Überspringzähler leeren.
+Deshalb startet dieser Versuch nur, wenn diese schon bei allen Titeln 0 sind.
+Falls das den Versuch blockiert, den Bericht zurückgeben; keine Daten löschen.
+
+Bei Abbruch/Zeitüberschreitung kann eine bereits gesendete Operation angekommen
+sein. Ergebnis auf dem iPhone prüfen und den Bericht zurückgeben. Kein Erfolg
+wird allein aus einer Dienstmeldung abgeleitet: es folgt ein erneutes Auslesen.

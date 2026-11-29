@@ -82,6 +82,89 @@ internal sealed class DeviceReader : IDisposable
         using var input = File.OpenRead(path);
         return Convert.ToHexString(SHA256.HashData(input));
     }
+    internal byte[] ReadSmall(string path, int max = 1024*1024)
+    {
+        if(path!="/iTunes_Control/iTunes/iTunesPrefs" && path!="/iTunes_Control/iTunes/iTunesPrefs.plist" && path!="/iTunes_Control/Sync/Media/Sync_00000000.plist" && path!="/iTunes_Control/Sync/Media/Sync_00000000.plist.cig")throw new IOException("Test-Lesepfad unzulässig.");
+        var api=LibiMobileDevice.Instance.Afc;ulong h=0;Check((int)api.afc_file_open(afc,path,AfcFileMode.FopenRdonly,ref h),"Sync-Datei lesen");
+        try
+        {
+            using var result=new MemoryStream();var bytes=new byte[65536];
+            while(true){uint n=0;var code=api.afc_file_read(afc,h,bytes,(uint)bytes.Length,ref n);if((int)code!=0&&(int)code!=14)Check((int)code,"Sync-Datei lesen");if(n==0)break;if(n>bytes.Length||result.Length+n>max)throw new IOException("Sync-Datei zu groß.");result.Write(bytes,0,(int)n);}return result.ToArray();
+        }
+        finally{api.afc_file_close(afc,h);}
+    }
+    void Stage(string path,byte[] bytes)
+    {
+        if(path!="/iTunes_Control/Sync/Media/Sync_00000000.plist" && path!="/iTunes_Control/Sync/Media/Sync_00000000.plist.cig")throw new IOException("Sync-Schreibpfad gesperrt.");
+        var api=LibiMobileDevice.Instance.Afc;
+        var exists=api.afc_get_file_info(afc,path,out _);if((int)exists!=8)throw new IOException("Sync-Datei bereits vorhanden oder Status unklar. Kein Überschreiben.");
+        ulong h=0;Check((int)api.afc_file_open(afc,path,AfcFileMode.FopenWronly,ref h),"Sync-Testdatei anlegen");
+        try{uint n=0;Check((int)api.afc_file_write(afc,h,bytes,(uint)bytes.Length,ref n),"Sync-Testdatei schreiben");if(n!=bytes.Length)throw new IOException("Sync-Datei unvollständig.");}
+        finally{api.afc_file_close(afc,h);}
+        if(!ReadSmall(path,4*1024*1024).SequenceEqual(bytes))throw new IOException("Sync-Datei nicht bytegenau übertragen.");
+    }
+    static System.Xml.Linq.XElement Frame(string command, System.Xml.Linq.XElement parameters=null,int session=2) => parameters==null ? Pl.D(("Session",Pl.N(session)),("Command",Pl.S(command))) : Pl.D(("Session",Pl.N(session)),("Command",Pl.S(command)),("Params",parameters));
+    public void SendFavorite(TrialPlan plan)
+    {
+        byte[] raw=ReadSmall("/iTunes_Control/iTunes/iTunesPrefs");
+        if(!ReadSmall("/iTunes_Control/iTunes/iTunesPrefs").SequenceEqual(raw))throw new IOException("Bibliothekseinstellungen ändern sich. Test gestoppt.");
+        string library=FixedHostSign.LibraryId(raw);
+        var api=LibiMobileDevice.Instance.Afc;
+        using var wire=new AtcWire(device,lockdown,log);
+        wire.Send(Frame("Ping",session:1));bool pong=false,capable=false,allowed=false;
+        for(int i=0;i<64 && !(pong&&capable&&allowed);i++)
+        {
+            var frame=wire.Receive();string name=Pl.Get(frame,"Command").Value;
+            if(name=="Pong")pong=true;
+            else if(name=="Capabilities")
+            {
+                var info=Pl.Get(Pl.Get(frame,"Params"),"GrappaSupportInfo");
+                if(Pl.Get(info,"version").Value!="1" || Pl.Get(info,"protocolVersion").Value!="1" || Pl.Get(info,"deviceType").Value!="0")throw new IOException("Unbekannte ATC-Protokollversion.");capable=true;
+            }
+            else if(name=="SyncAllowed")
+            {
+                var p=Pl.Get(frame,"Params");
+                if(Pl.Get(p,"ManualSync").Name!="true" || Pl.Get(p,"DataProtected").Name!="false" || Pl.Get(p,"DisabledAssetTypes").Elements().Any(v=>v.Value=="Music"))throw new IOException("iPhone erlaubt derzeit keinen manuellen Musik-Sync.");allowed=true;
+            }
+            else if(name!="InstalledAssets" && name!="AssetMetrics")throw new IOException("Unerwartete ATC-Antwort vor dem Test: "+name);
+        }
+        if(!(pong&&capable&&allowed))throw new IOException("ATC-Handshake unvollständig.");
+        var host=Pl.D(("Type",Pl.S("iTunes")),("Version",Pl.S("13.2.4.123")),("WindowsOSVersion",Pl.S("10.0")),("SyncHostName",Pl.S("Musikbox-Werkstatt Favoritentest")),("LibraryID",Pl.S(library)),("SyncedDataclasses",Pl.A("Media")),("SyncedAssetTypes",Pl.A("Music")),("Wakeable",Pl.N(0)),("Grappa",Pl.B(FixedHostSign.Request)));
+        // Only the Media dataclass is requested: no book, keybag, voice memo or Reset sync.
+        wire.Send(Frame("RequestingSync",Pl.D(("Dataclasses",Pl.A("Media")),("DataclassAnchors",Pl.D(("Media",Pl.S(plan.Anchor.ToString())))),("HostInfo",host))));
+        byte[] reply=null;
+        for(int i=0;i<64;i++)
+        {
+            var f=wire.Receive();string name=Pl.Get(f,"Command").Value;
+            if(name=="ReadyForSync")
+            {
+                if(Pl.Get(f,"Session").Value!="2")throw new IOException("Falsche ATC-Sitzung.");var p=Pl.Get(f,"Params");
+                if(Pl.Get(Pl.Get(p,"DataclassAnchors"),"Media").Value!=plan.Anchor.ToString())throw new IOException("iPhone-Sync-Stand hat sich geändert. Kein Test übertragen.");
+                reply=Convert.FromBase64String(Pl.Get(Pl.Get(p,"DeviceInfo"),"Grappa").Value);break;
+            }
+            if(name=="SyncFailed")throw new IOException("iPhone hat den Sync abgelehnt: "+Pl.Get(f,"Params").ToString());
+            if(name!="SyncAllowed" && name!="InstalledAssets" && name!="AssetMetrics")throw new IOException("Unerwartete ATC-Antwort: "+name);
+        }
+        if(reply==null)throw new IOException("Keine aktuelle ReadyForSync-Antwort.");
+        foreach(string dir in new[]{"/iTunes_Control/Sync","/iTunes_Control/Sync/Media"})
+        {var code=api.afc_get_file_info(afc,dir,out _);if((int)code==8)Check((int)api.afc_make_directory(afc,dir),"Sync-Ordner anlegen");else Check((int)code,"Sync-Ordner prüfen");}
+        Check((int)api.afc_read_directory(afc,"/iTunes_Control/Sync/Media",out var entries),"Sync-Staging prüfen");
+        if(entries.Any(n=>n.StartsWith("Sync_",StringComparison.Ordinal)))throw new IOException("Sync-Staging enthält noch Dateien. Kein Test übertragen.");
+        byte[] operation=Pl.Encode(plan.Operations());byte[] signature=FixedHostSign.Sign(reply,operation);
+        Stage("/iTunes_Control/Sync/Media/Sync_00000000.plist",operation);Stage("/iTunes_Control/Sync/Media/Sync_00000000.plist.cig",signature);
+        log("Genau eine Favoritenänderung für Amber Phoenix – Wildfire Heart bereitgestellt.");
+        wire.Send(Frame("FinishedSyncingMetadata",Pl.D(("DataclassAnchors",Pl.D(("Media",Pl.S((plan.Anchor+1).ToString())))),("SyncTypes",Pl.D(("Media",Pl.N(1)))))));
+        for(int i=0;i<128;i++)
+        {
+            var f=wire.Receive();string name=Pl.Get(f,"Command").Value;
+            if(name=="Ping"){wire.Send(Frame("Pong"));continue;}
+            if(name=="SyncFinished"){if(Pl.Get(f,"Session").Value!="2")throw new IOException("Falsche Sync-Abschlusssitzung.");log("Synchronisationsdienst meldet Abschluss. Favorit muss noch zurückgelesen werden.");return;}
+            if(name=="SyncFailed")throw new IOException("iPhone meldet Sync-Fehler: "+Pl.Get(f,"Params").ToString());
+            if(name=="AssetManifest")throw new IOException("iPhone fordert unerwartet Dateien an. Keine Audiodatei wird übertragen; Ergebnis ist per Nachkontrolle zu prüfen.");
+            if(name!="Progress"&&name!="AssetMetrics"&&name!="InstalledAssets"&&name!="SyncAllowed")throw new IOException("Unerwartete ATC-Nachricht: "+name);
+        }
+        throw new IOException("Kein eindeutiger Sync-Abschluss. Keine automatische Wiederholung.");
+    }
     public string ProbeScratch() => ScratchProbe.Run(new ScratchTransport(afc), log);
 
     private sealed class ScratchTransport : IScratchTransport

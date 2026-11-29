@@ -1,0 +1,70 @@
+using Microsoft.Data.Sqlite;
+using System.Text.Json;
+using System.Xml.Linq;
+
+namespace AppleFavorites;
+internal sealed class TrialPlan
+{
+    public long Item, Sync, Database, Container;
+    public uint Anchor;
+    public int Before, Desired;
+    public static TrialPlan Read(string path, int desired)
+    {
+        if(desired!=1 && desired!=2)throw new IOException("Teststatus unzulässig.");
+        using var db=Open(path);
+        using var cmd=db.CreateCommand();
+        cmd.CommandText="SELECT count(*) FROM item_stats WHERE play_count_recent<>0 OR skip_count_recent<>0";
+        if(Convert.ToInt64(cmd.ExecuteScalar())!=0) throw new IOException("Noch nicht synchronisierte Wiedergabe-/Überspringzähler vorhanden. Der Test wurde vor dem Sync gestoppt, damit diese erhalten bleiben.");
+        cmd.CommandText="SELECT i.item_pid,s.sync_id,st.liked_state FROM item i JOIN item_extra e USING(item_pid) JOIN item_artist a USING(item_artist_pid) JOIN item_store s USING(item_pid) JOIN item_stats st USING(item_pid) WHERE e.title='Wildfire Heart' AND a.item_artist='Amber Phoenix'";
+        var p=new TrialPlan{Desired=desired};
+        using(var r=cmd.ExecuteReader())
+        {
+            if(!r.Read())throw new IOException("Testtitel Amber Phoenix – Wildfire Heart nicht gefunden.");
+            p.Item=r.GetInt64(0);p.Sync=r.GetInt64(1);p.Before=r.GetInt32(2);
+            if(r.Read()||p.Sync==0||p.Before<0||p.Before>2)throw new IOException("Testtitel oder Synchronisationskennung nicht eindeutig.");
+        }
+        cmd.CommandText="SELECT db_pid,primary_container_pid FROM db_info";
+        using(var r=cmd.ExecuteReader())
+        { if(!r.Read())throw new IOException("Bibliothekskennung fehlt.");p.Database=r.GetInt64(0);p.Container=r.GetInt64(1);if(r.Read()||p.Database==0||p.Container==0)throw new IOException("Bibliothekskennung nicht eindeutig."); }
+        cmd.CommandText="SELECT value FROM _MLDatabaseProperties WHERE key='MLSyncClientSyncAnchor'";
+        if(!uint.TryParse(Convert.ToString(cmd.ExecuteScalar()),out p.Anchor)||p.Anchor==uint.MaxValue)throw new IOException("Aktueller Sync-Stand fehlt.");
+        return p;
+    }
+    internal static SqliteConnection Open(string path)
+    {var db=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=path,Mode=SqliteOpenMode.ReadWrite,Pooling=false}.ToString());db.Open();return db;}
+    public XElement Operations() => Pl.D(("revision",Pl.N(Anchor+1L)),("timestamp",new XElement("date",DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"))),
+        ("operations",new XElement("array",
+            Pl.D(("operation",Pl.S("update_db_info")),("pid",Pl.N(Database)),("db_info",Pl.D(("primary_container_pid",Pl.N(Container))))),
+            Pl.D(("operation",Pl.S("update_track")),("pid",Pl.N(Sync)),("item",Pl.D()),("item_stats",Pl.D(("liked_state",Pl.N(Desired)),("liked_state_changed",Pl.N(1)),("liked_state_changed_date",new XElement("date",DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"))))))));
+    public static string[] Fingerprint(string path,long target)
+    {
+        using var db=Open(path);var tables=new List<string>();
+        using(var cmd=db.CreateCommand()){cmd.CommandText="SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name";using var r=cmd.ExecuteReader();while(r.Read())tables.Add(r.GetString(0));}
+        var result=new List<string>();
+        foreach(var table in tables)
+        {
+            if(table=="entity_revision")continue;
+            using var cmd=db.CreateCommand();cmd.CommandText="SELECT * FROM \""+table.Replace("\"","\"\"")+"\"";using var r=cmd.ExecuteReader();
+            while(r.Read())
+            {
+                var row=new SortedDictionary<string,string>();for(int i=0;i<r.FieldCount;i++)row[r.GetName(i)]=r.IsDBNull(i)?"NULL":r.GetValue(i) is byte[] b?"B:"+Convert.ToBase64String(b):r.GetFieldType(i).Name+":"+Convert.ToString(r.GetValue(i),System.Globalization.CultureInfo.InvariantCulture);
+                if(table=="_MLDatabaseProperties" && new[]{"MLSyncClientSyncAnchor","MLSyncClientLastSyncedRevision","MLArtistHeroImageImportDatabaseRevision","MLSyncClientGenerationID"}.Any(k=>row.GetValueOrDefault("key")=="String:"+k))continue;
+                if(row.GetValueOrDefault("item_pid")=="Int64:"+target)
+                {
+                    if(table=="item_stats")foreach(var k in new[]{"liked_state","liked_state_changed","liked_state_changed_date"})row.Remove(k);
+                    if(table=="item_state")row.Remove("liked_state");
+                }
+                result.Add(table+":"+JsonSerializer.Serialize(row));
+            }
+        }
+        result.Sort(StringComparer.Ordinal);return result.ToArray();
+    }
+    public string Verify(string before,string after)
+    {
+        if(!Fingerprint(before,Item).SequenceEqual(Fingerprint(after,Item)))throw new IOException("Nachkontrolle: zusätzliche Datenbankänderungen erkannt. Kein weiterer automatischer Schreibversuch. Vorher-/Nachher-Sicherung bleibt lokal erhalten.");
+        using var db=Open(after);using var cmd=db.CreateCommand();cmd.CommandText="SELECT s.liked_state,st.liked_state FROM item_stats s JOIN item_state st USING(item_pid) WHERE s.item_pid=$p";cmd.Parameters.AddWithValue("$p",Item);using var r=cmd.ExecuteReader();
+        if(!r.Read())throw new IOException("Testtitel bei Nachkontrolle nicht gefunden.");
+        int a=r.GetInt32(0),b=r.GetInt32(1);
+        return a==Desired && b==Desired ? "BESTÄTIGT ZURÜCKGELESEN: Wildfire Heart – Amber Phoenix hat jetzt Status "+Desired+". Bitte zusätzlich die Sternanzeige in Apple Music nach erneutem Öffnen prüfen." : "NICHT ÜBERNOMMEN: Synchronisationsdienst hat den Test beendet, aber der zurückgelesene Favoritenstatus ist "+a+"/"+b+" statt "+Desired+". Kein weiterer automatischer Versuch.";
+    }
+}

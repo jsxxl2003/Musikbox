@@ -59,6 +59,7 @@ internal static class SelfTests
             scratch = new FakeScratch { PartialFailure = true }; failed = false;
             try { ScratchProbe.Run(scratch, _ => { }); } catch (IOException) { failed = true; }
             Assert(failed && scratch.Data == null, "Teilweise geschriebene Testdatei wird aufgeräumt");
+            ProtocolTests.Run(root, Assert);
             // Load real delivered native DLLs in the Windows runner; no device is expected.
             iMobileDevice.NativeLibraries.Load();
             int count = 0;
