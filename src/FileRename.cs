@@ -15,6 +15,8 @@ namespace Musikbox {
   }
  }
  public partial class Controller {
+  readonly Dictionary<Song,string> pendingFilenameRenames=new Dictionary<Song,string>();
+  string EditedFilename(Song song){return pendingFilenameRenames.TryGetValue(song,out var target)?Path.GetFileName(target):Path.GetFileName(song.Source);}
   void ValidateFilenameCell(object sender,DataGridViewCellValidatingEventArgs e){
    if(refresh||e.RowIndex<0||e.ColumnIndex<0||v.Songs.Columns[e.ColumnIndex].Name!="Quelle")return;
    var row=v.Songs.Rows[e.RowIndex];if(!(row.Tag is Song song))return;
@@ -24,10 +26,10 @@ namespace Musikbox {
   void RenameFilenameCell(Song song,string filename){
    try{
     var change=FileRename.Plan(song,filename);
-    if(String.Equals(change.Source,change.Target,StringComparison.OrdinalIgnoreCase))return;
-    // Let DataGridView finish the edit before disabling or rebuilding its rows.
-    v.BeginInvoke((Action)(()=>{if(!v.IsDisposed&&!busy)SaveFileChanges(new List<TagChange>{change},"Dateiname");}));
-   }catch(Exception ex){bool before=refresh;refresh=true;try{foreach(DataGridViewRow row in v.Songs.Rows)if(row.Tag==song)row.Cells["Quelle"].Value=Path.GetFileName(song.Source);}finally{refresh=before;}v.Status.Text=ex.Message;}
+    if(String.Equals(change.Source,change.Target,StringComparison.OrdinalIgnoreCase)){pendingFilenameRenames.Remove(song);return;}
+    pendingFilenameRenames[song]=change.Target;
+    v.Status.Text="Dateiname geändert · mit Speichern rechts in die Musikdatei übernehmen.";
+   }catch(Exception ex){bool before=refresh;refresh=true;try{foreach(DataGridViewRow row in v.Songs.Rows)if(row.Tag==song)row.Cells["Quelle"].Value=EditedFilename(song);}finally{refresh=before;}v.Status.Text=ex.Message;}
   }
  }
 }
