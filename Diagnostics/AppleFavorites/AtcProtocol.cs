@@ -19,6 +19,14 @@ internal static class Pl
     [DllImport("plist", CallingConvention = CallingConvention.Cdecl)] static extern void plist_free(IntPtr node);
     [DllImport("plist", CallingConvention = CallingConvention.Cdecl)] static extern void plist_to_bin_free(IntPtr data);
     [DllImport("plist", CallingConvention = CallingConvention.Cdecl)] static extern void plist_to_xml_free(IntPtr data);
+    public static bool IsSyncPath(string path) => path != null && System.Text.RegularExpressions.Regex.IsMatch(path, @"^/iTunes_Control/Sync/Media/Sync_[0-9A-F]{8}\.plist(?:\.cig)?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    public static string FreeSyncName(IEnumerable<string> names)
+    {
+        var existing=new HashSet<string>(names,StringComparer.Ordinal);
+        if(existing.Any(n=>n.StartsWith("Sync_",StringComparison.Ordinal)&&n.EndsWith(".plist",StringComparison.Ordinal))) throw new IOException("Sync-Staging enthält noch eine aktive Metadatendatei. Kein Überschreiben.");
+        for(int i=0;i<500;i++){string name="Sync_"+i.ToString("X8")+".plist";if(!existing.Contains(name)&&!existing.Contains(name+".cig"))return name;}
+        throw new IOException("Kein freier Sync-Dateiname verfügbar.");
+    }
     public static XElement S(string s) => new("string", s);
     public static XElement N(long n) => new("integer", n);
     public static XElement B(byte[] b) => new("data", Convert.ToBase64String(b));

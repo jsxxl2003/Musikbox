@@ -84,7 +84,7 @@ internal sealed class DeviceReader : IDisposable
     }
     internal byte[] ReadSmall(string path, int max = 1024*1024)
     {
-        if(path!="/iTunes_Control/iTunes/iTunesPrefs" && path!="/iTunes_Control/iTunes/iTunesPrefs.plist" && path!="/iTunes_Control/Sync/Media/Sync_00000000.plist" && path!="/iTunes_Control/Sync/Media/Sync_00000000.plist.cig")throw new IOException("Test-Lesepfad unzulässig.");
+        if(path!="/iTunes_Control/iTunes/iTunesPrefs" && path!="/iTunes_Control/iTunes/iTunesPrefs.plist" && !Pl.IsSyncPath(path))throw new IOException("Test-Lesepfad unzulässig.");
         var api=LibiMobileDevice.Instance.Afc;ulong h=0;Check((int)api.afc_file_open(afc,path,AfcFileMode.FopenRdonly,ref h),"Sync-Datei lesen");
         try
         {
@@ -95,7 +95,7 @@ internal sealed class DeviceReader : IDisposable
     }
     void Stage(string path,byte[] bytes)
     {
-        if(path!="/iTunes_Control/Sync/Media/Sync_00000000.plist" && path!="/iTunes_Control/Sync/Media/Sync_00000000.plist.cig")throw new IOException("Sync-Schreibpfad gesperrt.");
+        if(!Pl.IsSyncPath(path))throw new IOException("Sync-Schreibpfad gesperrt.");
         var api=LibiMobileDevice.Instance.Afc;
         var exists=api.afc_get_file_info(afc,path,out _);if((int)exists!=8)throw new IOException("Sync-Datei bereits vorhanden oder Status unklar. Kein Überschreiben.");
         ulong h=0;Check((int)api.afc_file_open(afc,path,AfcFileMode.FopenWronly,ref h),"Sync-Testdatei anlegen");
@@ -149,9 +149,10 @@ internal sealed class DeviceReader : IDisposable
         foreach(string dir in new[]{"/iTunes_Control/Sync","/iTunes_Control/Sync/Media"})
         {var code=api.afc_get_file_info(afc,dir,out _);if((int)code==8)Check((int)api.afc_make_directory(afc,dir),"Sync-Ordner anlegen");else Check((int)code,"Sync-Ordner prüfen");}
         Check((int)api.afc_read_directory(afc,"/iTunes_Control/Sync/Media",out var entries),"Sync-Staging prüfen");
-        if(entries.Any(n=>n.StartsWith("Sync_",StringComparison.Ordinal)))throw new IOException("Sync-Staging enthält noch Dateien. Kein Test übertragen.");
+        log("Sync-Staging: "+string.Join(", ",entries.Where(n=>n.StartsWith("Sync_",StringComparison.Ordinal)).Take(20)));
+        string stagePath="/iTunes_Control/Sync/Media/"+Pl.FreeSyncName(entries);
         byte[] operation=Pl.Encode(plan.Operations());byte[] signature=FixedHostSign.Sign(reply,operation);
-        Stage("/iTunes_Control/Sync/Media/Sync_00000000.plist",operation);Stage("/iTunes_Control/Sync/Media/Sync_00000000.plist.cig",signature);
+        Stage(stagePath,operation);Stage(stagePath+".cig",signature);
         log("Genau eine Favoritenänderung für Amber Phoenix – Wildfire Heart bereitgestellt.");
         wire.Send(Frame("FinishedSyncingMetadata",Pl.D(("DataclassAnchors",Pl.D(("Media",Pl.S((plan.Anchor+1).ToString())))),("SyncTypes",Pl.D(("Media",Pl.N(1)))))));
         for(int i=0;i<128;i++)
