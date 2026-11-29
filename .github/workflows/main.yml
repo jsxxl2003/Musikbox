@@ -1,7 +1,7 @@
 name: Musikbox-Werkstatt Windows Build
 on:
   push:
-    branches: [main, entwicklung/dateiname-ohne-endung-06512]
+    branches: [main, entwicklung/mp3gain-fortschritt-06513]
   workflow_dispatch:
 concurrency:
   group: musikbox-${{ github.ref }}
@@ -76,6 +76,11 @@ jobs:
           if ($LASTEXITCODE) { throw 'Deno Startpruefung fehlgeschlagen.' }
           & (Join-Path $target 'ffmpeg/ffmpeg.exe') -version
           if ($LASTEXITCODE) { throw 'FFmpeg Startpruefung fehlgeschlagen.' }
+      - name: Echte Windows-MP3Gain-Verarbeitung und Fortschrittsanzeige
+        shell: pwsh
+        run: |
+          dotnet run --project v064/GainProgress13.csproj -c Release -p:NuGetAudit=false -- "$env:RUNNER_TEMP/MW-Werkzeuge/mp3gain/mp3gain.exe" "$env:RUNNER_TEMP/MW-Werkzeuge/ffmpeg/ffmpeg.exe" 2>&1 | Tee-Object qs-output/GainProgress13.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Nur fehlendes Sherpa-Sprachmodell ergänzen
         shell: pwsh
         run: ./Sherpa-Modell.ps1 -Ziel "$env:GITHUB_WORKSPACE/build-output/Werkzeuge"
@@ -102,7 +107,7 @@ jobs:
       - name: Programm mit Sherpa-Sprachmodell ausliefern
         uses: actions/upload-artifact@v4
         with:
-          name: MW-065-12-Programm
+          name: MW-065-13-Programm
           path: build-output/
           if-no-files-found: error
       - name: Sherpa-Modell auch im vorhandenen Werkzeugpaket bereitstellen
@@ -111,10 +116,10 @@ jobs:
       - name: Vollstaendiges Paket und Entpackpruefung
         shell: pwsh
         run: ./Bauen.ps1 -WerkzeugePfad "$env:RUNNER_TEMP/MW-Werkzeuge" -PublishOrdner "$env:GITHUB_WORKSPACE/build-output" -Pruefprotokolle "$env:GITHUB_WORKSPACE/qs-output" -Ausgabeordner "$env:RUNNER_TEMP/Paket"
-      - name: Komplettpaket MW-065-12
+      - name: Komplettpaket MW-065-13
         uses: actions/upload-artifact@v4
         with:
-          name: MW-065-12
+          name: MW-065-13
           path: ${{ runner.temp }}/Paket/MW/
           include-hidden-files: true
           compression-level: 6
