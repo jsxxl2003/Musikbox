@@ -1,4 +1,4 @@
-Apple-Favoriten-Test 0.1
+Apple-Favoriten-Test 0.2
 
 imobiledevice-net 1.3.17 (managed bindings and pinned Windows x64 native binaries)
 Sources and license: https://github.com/libimobiledevice-win32/imobiledevice-net

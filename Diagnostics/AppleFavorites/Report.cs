@@ -6,9 +6,11 @@ using System.IO.Compression;
 namespace AppleFavorites;
 internal sealed class Snapshot
 {
-    public string Version { get; set; } = "0.1.0";
+    public string Version { get; set; } = "0.2.0";
     public string Device { get; set; }
     public DateTime Utc { get; set; } = DateTime.UtcNow;
+    public Dictionary<string, string> DatabaseInfo { get; set; } = new();
+    public List<Dictionary<string, string>> SchemaObjects { get; set; } = new();
     public List<TableData> Tables { get; set; } = new();
 }
 internal sealed class TableData
@@ -36,6 +38,17 @@ internal static class Report
             check.CommandText = "PRAGMA quick_check";
             if (!string.Equals(Convert.ToString(check.ExecuteScalar()), "ok", StringComparison.OrdinalIgnoreCase))
                 throw new IOException("Die ausgelesene Datenbank ist nicht konsistent. Kein Favoritenbefund möglich; bitte erneut prüfen.");
+        }
+        foreach (string pragma in new[] { "journal_mode", "user_version", "schema_version", "page_size" })
+        {
+            using var info = db.CreateCommand(); info.CommandText = "PRAGMA " + pragma;
+            snapshot.DatabaseInfo[pragma] = Convert.ToString(info.ExecuteScalar());
+        }
+        using (var schema = db.CreateCommand())
+        {
+            schema.CommandText = "SELECT type,name,tbl_name,sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type,name";
+            using var r = schema.ExecuteReader();
+            while (r.Read()) snapshot.SchemaObjects.Add(new Dictionary<string, string> { ["type"] = r.GetString(0), ["name"] = r.GetString(1), ["table"] = r.GetString(2), ["sql"] = r.GetString(3) });
         }
         var tables = new List<(string Name, string Sql)>();
         using (var cmd = db.CreateCommand())
@@ -98,7 +111,7 @@ internal static class Report
     {
         var zip = folder + ".zip";
         using var archive = ZipFile.Open(zip, ZipArchiveMode.Create);
-        foreach (var name in new[] { "Bericht.txt", "Musikstatus.json", "Vergleich.txt", "Protokoll.txt" })
+        foreach (var name in new[] { "Bericht.txt", "Musikstatus.json", "Vergleich.txt", "Protokoll.txt", "Schreibpruefung.txt" })
             if (File.Exists(Path.Combine(folder, name))) archive.CreateEntryFromFile(Path.Combine(folder, name), name);
         return zip;
     }

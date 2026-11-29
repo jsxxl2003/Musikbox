@@ -23,12 +23,23 @@ internal static class Program
         string work = Path.Combine(folder, "Lokale-Datenbankkopien");
         try
         {
-            Log("Apple-Favoriten-Test 0.1.0. Ausschließlich lesender Zugriff auf das iPhone.");
+            Log("Apple-Favoriten-Test 0.2.0. Musikbibliothek nur lesen; Schreibprobe ausschließlich in separater Testdatei.");
             using var reader = new DeviceReader(Log);
             reader.Connect();
             string db = reader.Capture(work);
             Log("Stabile lokale Kopie vorhanden. Datenbankschema und Statusfelder auswerten…");
             var snapshot = Report.Analyze(db, reader.DeviceToken);
+            Log("Datenbankregeln an der lokalen PC-Kopie prüfen…");
+            string local;
+            try { local = LocalWriteProbe.Run(db); }
+            catch (Exception e) { local = "Lokaler Schreibtest nicht abgeschlossen: " + e.Message; }
+            Log(local);
+            Log("Separaten Dateischreibtest auf dem iPhone ausführen…");
+            string scratch;
+            try { scratch = reader.ProbeScratch(); }
+            catch (Exception e) { scratch = "DATEISCHREIBTEST NICHT ABGESCHLOSSEN: " + e.Message; }
+            Log(scratch);
+            File.WriteAllText(Path.Combine(folder, "Schreibpruefung.txt"), local + "\r\n\r\n" + scratch, Encoding.UTF8);
             File.WriteAllText(Path.Combine(folder, "Musikstatus.json"), JsonSerializer.Serialize(snapshot, Report.Json), Encoding.UTF8);
             var candidates = snapshot.Tables.SelectMany(t => t.Candidates.Select(c => t.Name + "." + c)).ToList();
             string baseline = Path.Combine(Path.GetDirectoryName(folder), "Letzter-Musikstatus.json");
@@ -40,11 +51,11 @@ internal static class Program
             }
             File.WriteAllText(Path.Combine(folder, "Vergleich.txt"), comparison, Encoding.UTF8);
             File.WriteAllText(baseline, JsonSerializer.Serialize(snapshot, Report.Json), Encoding.UTF8);
-            File.WriteAllText(Path.Combine(folder, "Bericht.txt"), "LESEZUGRIFF ERFOLGREICH\r\nApple-Favoriten-Test 0.1.0\r\n" +
+            File.WriteAllText(Path.Combine(folder, "Bericht.txt"), "LESEZUGRIFF ERFOLGREICH – SCHREIBVORPRÜFUNG SIEHE Schreibpruefung.txt\r\nApple-Favoriten-Test 0.2.0\r\n" +
                 "Die USB-Musikdatenbank wurde zweimal identisch gelesen und lokal mit SQLite geprüft. Keine Musikdatei und kein Stern wurde verändert.\r\n" +
                 "Mögliche Statusfelder (noch kein bestätigter Favoritenbefund):\r\n" + (candidates.Count == 0 ? "Keine anhand ihres Namens erkennbaren Felder." : string.Join("\r\n", candidates)) + "\r\n\r\n" +
                 "Der ZIP-Bericht enthält Datenbankschema, ausgewählte Musiktitel-/Interpretenkennungen und mögliche Statusfelder. Keine Musikdateien und keine vollständige Datenbank. Keine automatische Übertragung.\r\n" +
-                "Der Zugriff zum SCHREIBEN echter Favoriten ist mit dieser Diagnose ausdrücklich noch nicht geprüft.\r\n", Encoding.UTF8);
+                "Der Dateischreibtest verändert ausschließlich eine neue Testdatei. Das Ändern echter Favoriten und die Übernahme durch iOS sind noch nicht bestätigt.\r\n", Encoding.UTF8);
             Log("Leseprüfung abgeschlossen. Ergebnis-ZIP erstellt.");
             Report.Package(folder);
             return 0;
@@ -65,22 +76,22 @@ internal static class Program
 }
 internal sealed class ProbeForm : Form
 {
-    readonly Button run = new() { Text = "iPhone prüfen", AutoSize = true, Padding = new Padding(14, 8, 14, 8) };
+    readonly Button run = new() { Text = "Schreibweg prüfen", AutoSize = true, Padding = new Padding(14, 8, 14, 8) };
     readonly Button open = new() { Text = "Ergebnisordner öffnen", AutoSize = true, Padding = new Padding(10), Enabled = false };
     readonly Button cancel = new() { Text = "Abbrechen", AutoSize = true, Padding = new Padding(10), Enabled = false };
     readonly TextBox log = new() { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical };
-    readonly Label status = new() { Text = "Bereit – bestehende Sterne bleiben erhalten.", AutoSize = true, Dock = DockStyle.Top, Padding = new Padding(0, 8, 0, 8) };
+    readonly Label status = new() { Text = "Bereit – separate Testdatei und lokale Datenbankkopie prüfen.", AutoSize = true, Dock = DockStyle.Top, Padding = new Padding(0, 8, 0, 8) };
     Process worker;
     string folder;
     string root;
     bool cancelled;
     public ProbeForm()
     {
-        Text = "Musikbox-Werkstatt · Apple-Favoriten-Test 0.1";
+        Text = "Musikbox-Werkstatt · Apple-Favoriten-Test 0.2";
         Size = new Size(820, 540); MinimumSize = new Size(650, 420); StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(24, 23, 38); ForeColor = Color.White; Font = new Font("Segoe UI", 11);
         Padding = new Padding(18);
-        var hint = new Label { AutoSize = false, Height = 100, Dock = DockStyle.Top, Text = "iPhone per USB anschließen und entsperren. CopyTrans während der Prüfung schließen.\r\nFalls das iPhone fragt: ‘Diesem Computer vertrauen’ bestätigen.\r\nDie Prüfung liest ausschließlich die Musikbibliothek. Der Bericht bleibt auf diesem PC." };
+        var hint = new Label { AutoSize = false, Height = 120, Dock = DockStyle.Top, Text = "iPhone per USB anschließen und entsperren. CopyTrans während der Prüfung schließen.\r\nFalls das iPhone fragt: ‘Diesem Computer vertrauen’ bestätigen.\r\nDie Musikbibliothek wird gelesen. Eine separate Testdatei wird geschrieben, gelesen und entfernt.\r\nDie Datenbank-Schreibprobe läuft an der PC-Kopie. Bestehende Sterne bleiben erhalten." };
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 64, WrapContents = false };
         buttons.Controls.AddRange(new Control[] { run, cancel, open });
         foreach (var b in new[] { run, cancel, open }) { b.BackColor = Color.FromArgb(125, 42, 205); b.ForeColor = Color.White; b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; }
@@ -124,7 +135,7 @@ internal sealed class ProbeForm : Form
             else
             {
                 string report = Path.Combine(folder, "Bericht.txt");
-                status.Text = worker.ExitCode == 0 ? "Leseprüfung abgeschlossen. Bitte die neue Ergebnis-ZIP zurückgeben." : "Zugriff nicht abgeschlossen. Bitte die Ergebnis-ZIP zurückgeben.";
+                status.Text = worker.ExitCode == 0 ? "Vorprüfung abgeschlossen. Bitte die neue Ergebnis-ZIP zurückgeben." : "Zugriff nicht abgeschlossen. Bitte die Ergebnis-ZIP zurückgeben.";
                 if (File.Exists(report)) log.Text += "\r\n" + File.ReadAllText(report);
             }
             log.Text += "\r\nErgebnis: " + folder + ".zip";

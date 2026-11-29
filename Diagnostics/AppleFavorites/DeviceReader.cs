@@ -7,7 +7,7 @@ using iMobileDevice.Lockdown;
 
 namespace AppleFavorites;
 
-// Deliberately exposes no device write operation. Only the fixed music DB and its WAL are read.
+// The live music database is only read. Scratch writes are restricted to fresh GUID-named test files.
 internal sealed class DeviceReader : IDisposable
 {
     private iDeviceHandle device;
@@ -81,6 +81,68 @@ internal sealed class DeviceReader : IDisposable
         finally { api.afc_file_close(afc, handle); }
         using var input = File.OpenRead(path);
         return Convert.ToHexString(SHA256.HashData(input));
+    }
+    public string ProbeScratch() => ScratchProbe.Run(new ScratchTransport(afc), log);
+
+    private sealed class ScratchTransport : IScratchTransport
+    {
+        readonly AfcClientHandle client;
+        public ScratchTransport(AfcClientHandle client) { this.client = client; }
+        static void Guard(string path)
+        {
+            if (!ScratchProbe.Allowed(path)) throw new InvalidOperationException("Zugriff außerhalb der separaten Testdatei gesperrt.");
+        }
+        public bool Exists(string path)
+        {
+            Guard(path);
+            var code = LibiMobileDevice.Instance.Afc.afc_get_file_info(client, path, out var info);
+            if ((int)code == 8) return false;
+            Check((int)code, "Testdatei prüfen");
+            return true;
+        }
+        public void WriteNew(string path, byte[] bytes)
+        {
+            Guard(path);
+            if (Exists(path)) throw new IOException("Vorhandene Datei wird nicht überschrieben.");
+            var api = LibiMobileDevice.Instance.Afc;
+            ulong h = 0;
+            Check((int)api.afc_file_open(client, path, AfcFileMode.FopenWronly, ref h), "Separate Testdatei öffnen");
+            try
+            {
+                uint n = 0;
+                Check((int)api.afc_file_write(client, h, bytes, (uint)bytes.Length, ref n), "Separate Testdatei schreiben");
+                if (n != bytes.Length) throw new IOException("Testdatei nur teilweise geschrieben.");
+            }
+            finally { api.afc_file_close(client, h); }
+        }
+        public byte[] Read(string path)
+        {
+            Guard(path);
+            var api = LibiMobileDevice.Instance.Afc;
+            ulong h = 0;
+            Check((int)api.afc_file_open(client, path, AfcFileMode.FopenRdonly, ref h), "Testdatei zurücklesen");
+            try
+            {
+                using var result = new MemoryStream();
+                byte[] data = new byte[256];
+                while (true)
+                {
+                    uint n = 0;
+                    var code = api.afc_file_read(client, h, data, (uint)data.Length, ref n);
+                    if ((int)code != 0 && (int)code != 14) Check((int)code, "Testdatei lesen");
+                    if (n == 0) break;
+                    if (n > data.Length || result.Length + n > 4096) throw new IOException("Unplausible Testdatei.");
+                    result.Write(data, 0, (int)n);
+                }
+                return result.ToArray();
+            }
+            finally { api.afc_file_close(client, h); }
+        }
+        public void Remove(string path)
+        {
+            Guard(path);
+            Check((int)LibiMobileDevice.Instance.Afc.afc_remove_path(client, path), "Separate Testdatei entfernen");
+        }
     }
     public void Dispose() { afc?.Dispose(); lockdown?.Dispose(); device?.Dispose(); }
 }

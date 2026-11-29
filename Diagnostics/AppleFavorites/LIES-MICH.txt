@@ -1,8 +1,8 @@
-Apple-Favoriten-Test 0.1 – Musikbox-Werkstatt
+Apple-Favoriten-Test 0.2 – Musikbox-Werkstatt
 
 1. ZIP vollständig in einen neuen Ordner entpacken.
 2. iPhone über USB anschließen, entsperren und CopyTrans schließen.
-3. Apple-Favoriten-Test.exe öffnen und „iPhone prüfen“ anklicken.
+3. Apple-Favoriten-Test.exe öffnen und „Schreibweg prüfen“ anklicken.
 4. Wenn das iPhone nach Vertrauen fragt, bestätigen und erneut prüfen.
 5. „Ergebnisordner öffnen“ anklicken und die neue ZIP aus diesem Ordner im Chat zurückgeben.
 
@@ -12,6 +12,12 @@ EINES bekannten Testtitels helfen, das Statusfeld eindeutig zu identifizieren.
 Alle Messungen im selben entpackten Programmordner ausführen.
 
 Die Diagnose verändert keine Musikdatei und keinen Favoriten auf dem iPhone.
+Sie legt im Medien-Datenbankordner eine neue zufällig benannte 128-Byte-Testdatei
+an, liest diese zurück und entfernt sie. Die aktive Datenbank wird nicht beschrieben.
+Eine lokale Testtransaktion an der PC-Kopie prüft die Datenbankregeln und wird
+anschließend zurückgenommen. Schreibpruefung.txt enthält die Ergebnisse beider Tests.
+Auch ein erfolgreicher Dateischreibtest beweist noch keine Übernahme von Favoriten
+in der laufenden Musik-App.
 Sie verwendet die bestehende Apple-USB-Verbindung und gegebenenfalls die normale
 Vertrauensfreigabe. Kein Jailbreak und keine Administratorrechte vorgesehen.
 Die vorhandene CopyTrans-/Apple-Treiberinstallation wird verwendet.
@@ -22,6 +28,6 @@ Statusfelder, aber keine MP3-Dateien und keine vollständige Musikdatenbank.
 Vorübergehende Datenbankkopien werden nach der Messung entfernt.
 Der letzte erfolgreiche Musikstatus bleibt für den nächsten Vergleich im Ergebnisordner.
 
-Wichtig: Dies ist ein Leseversuch. Ein erfolgreicher Bericht beweist noch keinen
+Wichtig: Dies ist eine Vorprüfung. Ein erfolgreicher Bericht beweist noch keinen
 Schreibzugriff für echte Apple-Favoriten. 1–5-Sterne-Wertungen sind davon verschieden.
 Neue iOS-Versionen können den Zugriff verweigern; dann wird der Fehler dokumentiert.
