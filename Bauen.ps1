@@ -56,10 +56,10 @@ $paths=@(Get-ChildItem $package -Recurse -File -Force | ForEach-Object {[IO.Path
 $longest=$paths | Sort-Object Length -Descending | Select-Object -First 1
 if($longest.Length -gt 120){throw "Archivpfad zu lang ($($longest.Length)): $longest"}
 if(-not(Test-Path "$package/Programm/Musikbox-Werkstatt-Studio.dll")){throw 'Portable Programmstruktur fehlt.'}
-@("Paket: MW-065-13", "Commit: $env:GITHUB_SHA", "Dateien: $($paths.Count)", "Laengster Archivpfad: $($longest.Length) Zeichen", "Pfad: $longest", 'Windows-MAX_PATH: bei 130 Zeichen Zielordner maximal 251 Zeichen.') | Set-Content "$package/Dokumentation/Paket.txt" -Encoding utf8
+@("Paket: MW-065-14", "Commit: $env:GITHUB_SHA", "Dateien: $($paths.Count)", "Laengster Archivpfad: $($longest.Length) Zeichen", "Pfad: $longest", 'Windows-MAX_PATH: bei 130 Zeichen Zielordner maximal 251 Zeichen.') | Set-Content "$package/Dokumentation/Paket.txt" -Encoding utf8
 # ZipFile nimmt auch .github und andere versteckte Quellcodedateien mit.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip=Join-Path $Ausgabeordner 'MW-065-13.zip'
+$zip=Join-Path $Ausgabeordner 'MW-065-14.zip'
 [IO.Compression.ZipFile]::CreateFromDirectory($package,$zip,[IO.Compression.CompressionLevel]::Optimal,$true)
 $archive=[IO.Compression.ZipFile]::OpenRead($zip)
 try {

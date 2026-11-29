@@ -1,10 +1,10 @@
-# Musikbox-Werkstatt Studio v0.65.13
+# Musikbox-Werkstatt Studio v0.65.14
 
 C# / .NET 8 / Windows Forms, portable Windows x64. Grundlage: GitHub `jsxxl2003/Musikbox`, `main`, Ausgangscommit `0e4bff9`. Das bestehende Anthrazit-Lila-Studio und die gemeinsame Titelliste bleiben erhalten.
 
 ## Start und Paket
 
-Das GitHub-Actions-Artefakt `MW-065-13` (Download `MW-065-13.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
+Das GitHub-Actions-Artefakt `MW-065-14` (Download `MW-065-14.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
 
 ## Nachkorrektur vom 08.11.2026
 
@@ -129,10 +129,18 @@ Sichtbarkeit, DisplayIndex und Breite der Titellistenspalten werden automatisch 
 
 Die normale Anwendung schreibt die Spalteneinstellungen sowohl portabel in Daten/Spalten-Studio.tsv als auch benutzerbezogen unter LocalApplicationData/Musikbox-Werkstatt. Die neueste gueltige gespeicherte Anordnung gilt; dadurch uebernehmen neue Versionsordner die persoenliche Auswahl desselben Windows-Benutzers. Bekannte alte TSV-Dateien werden weiter gelesen. Defekte Zeilen werden uebersprungen, neue Spalten bleiben bei vorhandener persoenlicher Auswahl zunaechst ausgeblendet. Ausdruecklich benannte Fensterlayouts haben ihre eigenen Spalteneinstellungen.
 
-Windows-QS prueft automatische Speicherung, Schliessen und echtes neues Hauptfenster mit nur Dateiname/Interpret/Titel in geaenderter Reihenfolge und eigenen Breiten, Uebernahme in einen frischen Versionsordner, zusaetzliche neue Spalte und Rueckgriff auf gueltige Einstellungen bei beschaedigter lokaler Datei. Dieser Auftrag wird zusammen mit der endungslosen Dateinamenanzeige in v0.65.13 ausgeliefert.
+Windows-QS prueft automatische Speicherung, Schliessen und echtes neues Hauptfenster mit nur Dateiname/Interpret/Titel in geaenderter Reihenfolge und eigenen Breiten, Uebernahme in einen frischen Versionsordner, zusaetzliche neue Spalte und Rueckgriff auf gueltige Einstellungen bei beschaedigter lokaler Datei. Dieser Auftrag wird zusammen mit der endungslosen Dateinamenanzeige in v0.65.14 ausgeliefert.
 
 ## Nachkorrektur v0.65.13 – MP3Gain sichtbar verarbeiten
 
 Ursache der fehlenden Rueckmeldung: Der vorhandene Fortschrittsbalken wurde weder dem Modul hinzugefuegt noch eingeblendet. Trackverarbeitung meldete erst nach Gruppen von bis zu 32 Dateien Fortschritt. Jetzt werden Trackanalyse, Track-Gain und Undo je Datei verarbeitet; Albumverarbeitung behaelt die gemeinsame Albumgruppe. Sichtbarer Gesamtbalken, Dateizaehler, aktueller Titel/Aktion und Laufzeit sind ab Start vorhanden. Echte Prozentmeldungen der Engine werden aus stdout/stderr einschliesslich Wagenruecklauf live gelesen; solange die Engine noch nichts ausgibt, aktualisiert eine Lebensmeldung die Laufzeit. Kein erfundener Dateifortschritt. stdin wird geschlossen, damit der unsichtbare Prozess nicht auf Eingabe wartet. Doppelstarts sind gesperrt; Abbrechen bleibt bedienbar. Abschluss, Abbruch und Fehler bleiben im Modul sichtbar. Eine gegebenenfalls laufende ausgewaehlte Datei wird fuer Schreibaktionen im Player freigegeben und danach fortgesetzt.
 
 Neue Windows-Pruefung mit dem tatsaechlich ausgelieferten mp3gain.exe und durch FFmpeg erzeugten MP3-Testtoenen: 47 Dateien mit sichtbarem Zwischenfortschritt, Bytegleichheit nach Analyse, Abbruch, Werkzeugfehler, Track-Gain bei 97 dB, echte Pegelaenderung per Nachmessung, Undo des gemessenen Pegels und gemeinsame Albumverarbeitung. Keine persoenlichen Musikdateien werden als Testdaten verwendet. Ausfuehrungsstatus: zugehoeriger Actions-Lauf und GainProgress13-Protokoll. Grundlage v0.65.12, GitHub 7329b449ba3acb055ea19f861aaea2a0af2710f6.
+
+## Nachkorrektur v0.65.14 – CopyTrans oeffnet den Arbeitsordner
+
+Der USB-Export verwendet die tatsaechlichen Quellordner der aktuellen Titelauswahl. Ohne markierte Titel werden die Titel der aktuell angezeigten Arbeitsliste verwendet, nicht ein alter Standard-Musikordner. Ordner werden direkt ueber Windows ShellExecute geoeffnet; die fehlerhaften Backslash-Anfuehrungszeichen in den bisherigen explorer.exe-Argumenten entfallen. Dadurch wird der vorhandene Musikordner direkt adressiert, auch bei Leerzeichen und Sonderzeichen. Bei mehreren Quellordnern werden diese jeweils einmal geoeffnet; die fruehere Fuenf-Ordner-Begrenzung mit manueller Nachsuche entfaellt. Der Dialog zeigt die konkreten Pfade. Die Export-Schaltflaeche heisst passend zum vorhandenen Weg „iPhone (CopyTrans)“. Die bestehende CopyTrans-Startsuche bleibt erhalten.
+
+Die bisherige Windows-/Datei-/MP3Gain-Pruefkette wird erneut ausgefuehrt. Die reale CopyTrans-Installation und iPhone-Verbindung auf Jens PC sind hier nicht verfuegbar und damit nicht als End-to-End-abgenommen bezeichnet. Basis v0.65.13, GitHub fd36d9c3decf9aaf706e8fbb354493dc91fdb35a.
+
+Weiter offener separater Wunsch: Favoritenstern in der Werkstatt mit Uebernahme als echter Apple-Music-Favorit fuer eigene, mit CopyTrans uebertragene MP3s. CopyTrans dokumentiert Wertungen; eine verifizierte Uebertragung des Apple-Favoritenstatus ist bislang nicht belegt. Nicht als implementiert oder automatisch kompatibel darstellen.
