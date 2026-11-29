@@ -44,7 +44,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: Apple-Favoriten-Test-03
+          name: Apple-Favoriten-Test-04
           path: probe/
           retention-days: 30
       - uses: actions/upload-artifact@v4

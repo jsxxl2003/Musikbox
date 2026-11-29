@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace AppleFavorites;
 internal static class TrialRunner
 {
-    public static int Run(string folder,int desired)
+    public static int Run(string folder,int desired,bool allowRecentReset=false)
     {
         Directory.CreateDirectory(folder);
         void Log(string s)=>File.AppendAllText(Path.Combine(folder,"Protokoll.txt"),DateTime.Now.ToString("HH:mm:ss")+"  "+s+"\r\n",Encoding.UTF8);
@@ -12,10 +12,11 @@ internal static class TrialRunner
         string outcome="Test nicht abgeschlossen.";int exit=1;
         try
         {
-            Log("Apple-Favoritentest 0.3: einzelner Titel Amber Phoenix – Wildfire Heart. Gewünschter Status="+desired);
+            Log("Apple-Favoritentest 0.4: einzelner Titel Amber Phoenix – Wildfire Heart. Gewünschter Status="+desired);
             using var reader=new DeviceReader(Log);reader.Connect();
             string before=reader.Capture(Path.Combine(work,"Vorher"));
-            var plan=TrialPlan.Read(before,desired);
+            var plan=TrialPlan.Read(before,desired,allowRecentReset);
+            Log("Kurzfristige PC-Sync-Zähler bei "+plan.RecentRows+" Titeln; ausdrückliche Freigabe="+allowRecentReset+". Gesamt-Abspielzahlen werden nicht verändert und nachgeprüft.");
             File.WriteAllText(Path.Combine(folder,"Vorher-Musikstatus.json"),JsonSerializer.Serialize(Report.Analyze(before,reader.DeviceToken),Report.Json),Encoding.UTF8);
             if(plan.Before==desired){outcome="KEINE ÄNDERUNG ERFORDERLICH: Testtitel hat bereits den gewünschten Status "+desired+". Kein Synchronisationsversuch ausgeführt.";exit=0;}
             else
@@ -44,7 +45,7 @@ internal static class TrialRunner
         finally
         {
             Log(outcome);
-            File.WriteAllText(Path.Combine(folder,"Bericht.txt"),"APPLE-FAVORITENTEST 0.3.0\r\n"+outcome+"\r\n\r\nDer Test sendet höchstens eine update_track-Operation für Wildfire Heart von Amber Phoenix. Kein Reset, kein Import, keine Löschung, kein Ersetzen der Musikdatenbank.\r\nDer ZIP-Bericht enthält ausgewählte Musikdaten, keine vollständigen Datenbanken und keine Musikdateien. Sicherungen bleiben lokal im Ergebnisordner.\r\n",Encoding.UTF8);
+            File.WriteAllText(Path.Combine(folder,"Bericht.txt"),"APPLE-FAVORITENTEST 0.4.0\r\n"+outcome+"\r\n\r\nDer Test sendet höchstens eine update_track-Operation für Wildfire Heart von Amber Phoenix. Kein Reset, kein Import, keine Löschung, kein Ersetzen der Musikdatenbank.\r\nDer ZIP-Bericht enthält ausgewählte Musikdaten, keine vollständigen Datenbanken und keine Musikdateien. Sicherungen bleiben lokal im Ergebnisordner.\r\n",Encoding.UTF8);
             try{if(Directory.Exists(work))Directory.Delete(work,true);}catch{}
             Report.Package(folder);
         }

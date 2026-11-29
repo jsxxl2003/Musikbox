@@ -8,15 +8,17 @@ internal sealed class TrialPlan
     public long Item, Sync, Database, Container;
     public uint Anchor;
     public int Before, Desired;
-    public static TrialPlan Read(string path, int desired)
+    public long RecentRows;
+    public static TrialPlan Read(string path, int desired, bool allowRecentReset=false)
     {
         if(desired!=1 && desired!=2)throw new IOException("Teststatus unzulässig.");
         using var db=Open(path);
         using var cmd=db.CreateCommand();
         cmd.CommandText="SELECT count(*) FROM item_stats WHERE play_count_recent<>0 OR skip_count_recent<>0";
-        if(Convert.ToInt64(cmd.ExecuteScalar())!=0) throw new IOException("Noch nicht synchronisierte Wiedergabe-/Überspringzähler vorhanden. Der Test wurde vor dem Sync gestoppt, damit diese erhalten bleiben.");
+        long recent=Convert.ToInt64(cmd.ExecuteScalar());
+        if(recent!=0 && !allowRecentReset) throw new IOException("Noch nicht synchronisierte Wiedergabe-/Überspringzähler vorhanden. Der Test wurde vor dem Sync gestoppt, damit diese erhalten bleiben.");
         cmd.CommandText="SELECT i.item_pid,s.sync_id,st.liked_state FROM item i JOIN item_extra e USING(item_pid) JOIN item_artist a USING(item_artist_pid) JOIN item_store s USING(item_pid) JOIN item_stats st USING(item_pid) WHERE e.title='Wildfire Heart' AND a.item_artist='Amber Phoenix'";
-        var p=new TrialPlan{Desired=desired};
+        var p=new TrialPlan{Desired=desired,RecentRows=recent};
         using(var r=cmd.ExecuteReader())
         {
             if(!r.Read())throw new IOException("Testtitel Amber Phoenix – Wildfire Heart nicht gefunden.");
@@ -52,6 +54,7 @@ internal sealed class TrialPlan
             {
                 var row=new SortedDictionary<string,string>();for(int i=0;i<r.FieldCount;i++)row[r.GetName(i)]=r.IsDBNull(i)?"NULL":r.GetValue(i) is byte[] b?"B:"+Convert.ToBase64String(b):r.GetFieldType(i).Name+":"+Convert.ToString(r.GetValue(i),System.Globalization.CultureInfo.InvariantCulture);
                 if(table=="_MLDatabaseProperties" && new[]{"MLSyncClientSyncAnchor","MLSyncClientLastSyncedRevision","MLArtistHeroImageImportDatabaseRevision","MLSyncClientGenerationID"}.Any(k=>row.GetValueOrDefault("key")=="String:"+k))continue;
+                if(table=="item_stats"){row.Remove("play_count_recent");row.Remove("skip_count_recent");}
                 if(row.GetValueOrDefault("item_pid")=="Int64:"+target)
                 {
                     if(table=="item_stats")foreach(var k in new[]{"liked_state","liked_state_changed","liked_state_changed_date"})row.Remove(k);
@@ -62,8 +65,16 @@ internal sealed class TrialPlan
         }
         result.Sort(StringComparer.Ordinal);return result.ToArray();
     }
+    static Dictionary<long,(long Plays,long Skips)> Recent(string path)
+    {
+        using var db=Open(path);using var cmd=db.CreateCommand();cmd.CommandText="SELECT item_pid,play_count_recent,skip_count_recent FROM item_stats";using var r=cmd.ExecuteReader();var result=new Dictionary<long,(long,long)>();while(r.Read())result.Add(r.GetInt64(0),(r.GetInt64(1),r.GetInt64(2)));return result;
+    }
     public string Verify(string before,string after)
     {
+        var oldRecent=Recent(before);var newRecent=Recent(after);
+        bool same=oldRecent.Count==newRecent.Count && oldRecent.All(p=>newRecent.TryGetValue(p.Key,out var v)&&v==p.Value);
+        bool reset=oldRecent.Count==newRecent.Count && oldRecent.Keys.All(newRecent.ContainsKey) && newRecent.Values.All(v=>v.Plays==0&&v.Skips==0);
+        if(!same&&!reset)throw new IOException("Nachkontrolle: unerwartete teilweise Änderung der kurzfristigen PC-Sync-Zähler. Kein weiterer automatischer Versuch.");
         if(!Fingerprint(before,Item).SequenceEqual(Fingerprint(after,Item)))throw new IOException("Nachkontrolle: zusätzliche Datenbankänderungen erkannt. Kein weiterer automatischer Schreibversuch. Vorher-/Nachher-Sicherung bleibt lokal erhalten.");
         using var db=Open(after);using var cmd=db.CreateCommand();cmd.CommandText="SELECT s.liked_state,st.liked_state FROM item_stats s JOIN item_state st USING(item_pid) WHERE s.item_pid=$p";cmd.Parameters.AddWithValue("$p",Item);using var r=cmd.ExecuteReader();
         if(!r.Read())throw new IOException("Testtitel bei Nachkontrolle nicht gefunden.");
