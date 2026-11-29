@@ -1,10 +1,10 @@
-# Musikbox-Werkstatt Studio v0.65.2
+# Musikbox-Werkstatt Studio v0.65.3
 
 C# / .NET 8 / Windows Forms, portable Windows x64. Grundlage: GitHub `jsxxl2003/Musikbox`, `main`, Ausgangscommit `0e4bff9`. Das bestehende Anthrazit-Lila-Studio und die gemeinsame Titelliste bleiben erhalten.
 
 ## Start und Paket
 
-Das GitHub-Actions-Artefakt `MW-065-2` (Download `MW-065-2.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
+Das GitHub-Actions-Artefakt `MW-065-3` (Download `MW-065-3.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
 
 ## Nachkorrektur vom 08.11.2026
 
@@ -60,3 +60,11 @@ Aktuelle Nutzervorgabe ersetzt die fruehere feste Sieben-Felder-Startansicht: Ta
 Eine Aktualisierung der rechten Metadatenleiste uebernimmt jetzt ausstehende Eingaben der vorherigen Auswahl, bevor sie die Felder neu befuellt. Aufgeschobene Auswahlereignisse werden waehrend Dateivorgaengen nicht verarbeitet. Beim ausdruecklichen Speichern eines umbenannten Dateinamens werden vorgemerkte Tag-Aenderungen mitgeschrieben und durch erneutes Oeffnen der Datei bestaetigt. Die rechte Speichertaste erhaelt anschliessend die Titelauswahl und aktualisiert gegebenenfalls das Playercover.
 
 Windows-QS prueft einen vollstaendigen Ablauf mit einer frisch angelegten MP3 ohne Interpret: zur Bibliothek hinzufuegen, Datei umbenennen, Interpret/Titel rechts eingeben, dazwischen Listenaktualisierungen ausloesen, echte Speichertaste betaetigen, MP3 separat erneut oeffnen und den TPE1-Frame sowie Album/Genre pruefen. Danach wird die Datei erneut in die Anwendung eingelesen. Eine Windows-Explorer-Abnahme auf Jens PC wird dadurch nicht behauptet. Ausfuehrungsstatus: zugehoeriger Actions-Lauf und aktuelle QS-Protokolle.
+
+## Nachkorrektur v0.65.3 – Dateiname ist noch kein MP3-Tag
+
+Nutzertest: Der angezeigte Interpret war aus dem Dateinamen abgeleitet. Ohne Texteingabe entstanden keine Aenderungsflags; der erste Speicherklick schrieb deshalb nichts. Nach Speichern nur des Titels entfiel die bisherige Dateinamen-Ableitung und der wirkliche, leere Interpret wurde sichtbar.
+
+Ein ausdruecklicher Speicherklick schreibt nun auch angezeigte Interpret-/Titelwerte, wenn die entsprechenden wirklichen Datei-Tags leer sind. Bereits vorhandene nichtleere Tags werden ohne ausdrueckliche Aenderung nicht ueberschrieben. Ausdrueckliches Leeren bleibt moeglich. Der Tag-Leser unterscheidet rohe Datei-Tags von der Anzeige-Ableitung; auch Ruecknahmeaktionen erhalten damit die wirklichen Vorwerte.
+
+Windows-QS prueft MP3s mit Dateinamen „Vada Hollis - Better in the Rearview …“ und leeren Interpret-/Titel-Tags: Speichern ohne Neueingabe, danach nur Titel kuerzen und erneut speichern; zusaetzlich nur Titel kuerzen ohne ersten Speicherklick. Alle Tags werden durch separates Oeffnen der MP3 kontrolliert. Der vorherige Test mit neu eingegebenem Interpreten deckte diesen Fall nicht ab. Eine persoenliche Windows-Explorer-Abnahme bleibt davon getrennt.

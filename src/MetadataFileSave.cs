@@ -6,6 +6,12 @@ namespace Musikbox {
    foreach(var song in selection){string path=Path.GetFullPath(song.Source);if(!seen.Add(path))continue;
     var fields=song.PendingTags==null?new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase):new Dictionary<string,string>(song.PendingTags,StringComparer.OrdinalIgnoreCase);
     foreach(var pair in edits){if(!new[]{"artist","title","album","year","genre","comment","track","acoustid_id","albumartist","discnumber"}.Contains(pair.Key.ToLowerInvariant()))throw new ArgumentException("Unbekanntes Metadatenfeld: "+pair.Key);if(pair.Key.Equals("discnumber",StringComparison.OrdinalIgnoreCase))MediaMetadata.ParseDisc(pair.Value);fields[pair.Key]=(pair.Value??"").Trim();}
+    // An explicit save also promotes displayed filename-derived identity into real tags.
+    // Existing nonempty tags and an explicitly requested empty value remain authoritative.
+    using(var file=TagLib.File.Create(path)){
+     if(!fields.ContainsKey("artist")&&!String.IsNullOrWhiteSpace(song.Artist)&&file.Tag.Performers.All(String.IsNullOrWhiteSpace))fields["artist"]=song.Artist.Trim();
+     if(!fields.ContainsKey("title")&&!String.IsNullOrWhiteSpace(song.Title)&&String.IsNullOrWhiteSpace(file.Tag.Title))fields["title"]=song.Title.Trim();
+    }
     result.Add(new TagChange{Song=song,Source=path,Target=path,Fields=fields,ArtworkPath=String.IsNullOrEmpty(song.Artwork)?null:song.Artwork,Description="Metadaten in Originaldatei speichern"});
    }return result;
   }
@@ -20,13 +26,9 @@ namespace Musikbox {
    var texts=fields.Select(x=>x.Text).ToArray();var checkedFields=flags.Select(x=>x.Checked).ToArray();string[] names={"artist","title","album","year","genre","comment","albumartist","discnumber"};
    var edits=new Dictionary<string,string>();for(int i=0;i<names.Length;i++)if(checkedFields[i])edits[names[i]]=texts[i];if(v.TagEditor.ChangeTrack.Checked)edits["track"]=v.TagEditor.Track.Text;if(v.TagEditor.ChangeAcoustid.Checked)edits["acoustid_id"]=v.TagEditor.Acoustid.Text;
    if(edits.Any(x=>(x.Key=="artist"||x.Key=="title"||x.Key=="album")&&String.IsNullOrWhiteSpace(x.Value))&&AppMessage.Show(v,"Ein geändertes Feld ist leer. Dieses Feld bei den ausgewählten Dateien leeren?","Tags leeren",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
-   // The button must not silently claim a successful file write when no tag was changed.
-   if(edits.Count==0&&!selected.Any(song=>song.PendingTags!=null&&song.PendingTags.Count>0)){
-    v.Status.Text="Keine Metadatenänderungen zum Speichern.";return;
-   }
    bool started=false,saved=false;int written=0;
    try{
-    var plan=MetadataFilePlan.Create(selected,edits);written=plan.Count;string backupRoot=Path.Combine(PortablePaths.Data,"Datei-Rueckgaengig");
+    var plan=MetadataFilePlan.Create(selected,edits).Where(change=>change.Fields.Count>0).ToList();if(plan.Count==0){v.Status.Text="Keine Metadatenänderungen zum Speichern.";return;}written=plan.Count;string backupRoot=Path.Combine(PortablePaths.Data,"Datei-Rueckgaengig");
     // Explicit file save owns these edits; do not commit them into project history first.
     sideCommitting=true;try{SetBusy(true);started=true;}finally{sideCommitting=false;}
     v.Status.Text="Metadaten werden in "+written+" Dateien gespeichert …";
