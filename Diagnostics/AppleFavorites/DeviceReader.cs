@@ -153,7 +153,7 @@ internal sealed class DeviceReader : IDisposable
         string stagePath="/iTunes_Control/Sync/Media/"+Pl.FreeSyncName(entries);
         byte[] operation=Pl.Encode(plan.Operations());byte[] signature=FixedHostSign.Sign(reply,operation);
         Stage(stagePath,operation);Stage(stagePath+".cig",signature);
-        log("Genau eine Favoritenänderung für Amber Phoenix – Wildfire Heart bereitgestellt.");
+        log("Favoritenänderungen bereitgestellt.");
         wire.Send(Frame("FinishedSyncingMetadata",Pl.D(("DataclassAnchors",Pl.D(("Media",Pl.S((plan.Anchor+1).ToString())))),("SyncTypes",Pl.D(("Media",Pl.N(1)))))));
         for(int i=0;i<128;i++)
         {
@@ -161,7 +161,7 @@ internal sealed class DeviceReader : IDisposable
             if(name=="Ping"){wire.Send(Frame("Pong"));continue;}
             if(name=="SyncFinished"){if(Pl.Get(f,"Session").Value!="2")throw new IOException("Falsche Sync-Abschlusssitzung.");log("Synchronisationsdienst meldet Abschluss. Favorit muss noch zurückgelesen werden.");return;}
             if(name=="SyncFailed")throw new IOException("iPhone meldet Sync-Fehler: "+Pl.Get(f,"Params").ToString());
-            if(name=="AssetManifest")throw new IOException("iPhone fordert unerwartet Dateien an. Keine Audiodatei wird übertragen; Ergebnis ist per Nachkontrolle zu prüfen.");
+            if(name=="AssetManifest"){foreach(var replyFrame in Pl.DeclineAncillary(f,plan.KnownAssetIds,log))wire.Send(replyFrame);continue;}
             if(name!="Progress"&&name!="AssetMetrics"&&name!="InstalledAssets"&&name!="SyncAllowed")throw new IOException("Unerwartete ATC-Nachricht: "+name);
         }
         throw new IOException("Kein eindeutiger Sync-Abschluss. Keine automatische Wiederholung.");

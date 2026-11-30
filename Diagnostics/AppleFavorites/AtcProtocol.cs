@@ -27,6 +27,23 @@ internal static class Pl
         for(int i=0;i<500;i++){string name="Sync_"+i.ToString("X8")+".plist";if(!existing.Contains(name)&&!existing.Contains(name+".cig"))return name;}
         throw new IOException("Kein freier Sync-Dateiname verfügbar.");
     }
+    public static XElement[] DeclineAncillary(XElement frame,HashSet<string> known,Action<string> log)
+    {
+        var manifest=Get(Get(frame,"Params"),"AssetManifest");
+        var children=manifest.Elements().ToArray();
+        if(children.Length!=2 || children[0].Name!="key" || children[0].Value!="Media" || children[1].Name!="array")throw new IOException("Unbekannter Inhalt der Dateianforderung.");
+        var entries=children[1].Elements().ToArray();if(entries.Length>1024)throw new IOException("Zu viele Dateianforderungen.");
+        var ids=new HashSet<string>(StringComparer.Ordinal);var messages=new List<XElement>();
+        foreach(var entry in entries)
+        {
+            string id=Get(entry,"AssetID").Value;string parts=Get(Get(entry,"Variant"),"AssetParts").Value;
+            log("Zusatzanforderung: AssetID="+id+", Teile="+parts);
+            if(!known.Contains(id)||!ids.Add(id)||Get(entry,"AssetType").Value!="Music"||Get(entry,"IsDownload").Name!="true"||(parts!="2"&&parts!="4"))throw new IOException("Unbekannte oder Audio-Dateianforderung; keine automatische Dateiantwort.");
+            var parameters=D(("AssetID",S(id)),("Dataclass",S("Media")),("ErrorCode",N(16)),("ErrorIsVisible",new XElement("false")));
+            messages.Add(D(("Session",N(2)),("Command",S("FileError")),("Params",parameters)));
+        }
+        return messages.ToArray();
+    }
     public static XElement S(string s) => new("string", s);
     public static XElement N(long n) => new("integer", n);
     public static XElement B(byte[] b) => new("data", Convert.ToBase64String(b));

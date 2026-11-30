@@ -20,6 +20,14 @@ if($PublishOrdner) {
  dotnet publish MusikboxWerkstatt.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:NuGetAudit=false -p:ToolsRoot=__Werkzeuge_separat__ -o $package
  if($LASTEXITCODE){throw 'Windows-Publish fehlgeschlagen.'}
 }
+$favoriteTool=Join-Path $package 'Werkzeuge/Apple-Favoriten'
+if(-not(Test-Path (Join-Path $favoriteTool 'Apple-Favoriten-Test.exe'))) {
+ dotnet publish Diagnostics/AppleFavorites/AppleFavorites.csproj -c Release -r win-x64 --self-contained true -p:NuGetAudit=false -o $favoriteTool
+ if($LASTEXITCODE){throw 'Apple-Favoriten-Werkzeug konnte nicht gebaut werden.'}
+ Get-ChildItem $favoriteTool -Recurse -File -Filter *.exe | Where-Object Name -ne 'Apple-Favoriten-Test.exe' | Remove-Item
+ if(Test-Path "$favoriteTool/runtimes"){Remove-Item "$favoriteTool/runtimes" -Recurse -Force}
+ Copy-Item Diagnostics/AppleFavorites/*LICENSE.txt,Diagnostics/AppleFavorites/LGPL-2.1.txt,Diagnostics/AppleFavorites/DRITTKOMPONENTEN.txt $favoriteTool/
+}
 $toolTarget=Join-Path $package 'Werkzeuge'
 New-Item -ItemType Directory -Force $toolTarget | Out-Null
 Copy-Item (Join-Path $WerkzeugePfad '*') $toolTarget -Recurse -Force

@@ -24,7 +24,7 @@ namespace Musikbox {
      }
     }catch(IOException){continue;}catch(UnauthorizedAccessException){continue;}
     if(!entries.Any(e=>e.Visible))continue;
-    foreach(DataGridViewColumn column in grid.Columns)column.Visible=false;
+    foreach(DataGridViewColumn column in grid.Columns)column.Visible=column.Name=="Favorit"&&!names.Contains("Favorit");
     foreach(var e in entries){var c=grid.Columns[e.Name];c.Width=Math.Max(c.MinimumWidth,Math.Min(20000,e.Width));c.Visible=e.Visible;}
     // Put saved columns first in their exact order, leaving newly introduced
     // columns hidden at the end until the user chooses to show them.

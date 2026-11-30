@@ -10,6 +10,7 @@ internal static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if (args.Length == 3 && args[0] == "--batch") return BatchRunner.Run(args[1],args[2]);
         if (args.Length == 4 && args[0] == "--favorite") return TrialRunner.Run(args[1], int.Parse(args[2]), args[3]=="allow-recent-reset");
         if (args.Length == 3 && args[0] == "--favorite") return TrialRunner.Run(args[1], int.Parse(args[2]));
         if (args.Length == 2 && args[0] == "--capture") return Capture(args[1]);

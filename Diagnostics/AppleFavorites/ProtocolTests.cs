@@ -16,6 +16,13 @@ internal static class ProtocolTests
         bool staleBlocked=false;try{Pl.FreeSyncName(new[]{"Sync_00000000.plist"});}catch(IOException){staleBlocked=true;}
         Assert(staleBlocked,"Vorhandene aktive Metadatendatei wird nicht übergangen");
         Assert(Pl.IsSyncPath("/iTunes_Control/Sync/Media/Sync_00000001.plist.cig")&&!Pl.IsSyncPath("/iTunes_Control/iTunes/MediaLibrary.sqlitedb")&&!Pl.IsSyncPath("/iTunes_Control/Sync/Media/../MediaLibrary.sqlitedb"),"Sync-Pfad bleibt auf Übergabedateien begrenzt");
+        var asset=Pl.D(("AssetID",Pl.S("123")),("AssetType",Pl.S("Music")),("IsDownload",new System.Xml.Linq.XElement("true")),("Variant",Pl.D(("AssetParts",Pl.N(2)))));
+        var manifest=Pl.D(("Media",new System.Xml.Linq.XElement("array",asset)));
+        var ancillary=Pl.D(("Session",Pl.N(2)),("Command",Pl.S("AssetManifest")),("Params",Pl.D(("AssetManifest",manifest))));
+        var replies=Pl.DeclineAncillary(ancillary,new HashSet<string>{"123"},_=>{});
+        Assert(replies.Length==1&&Pl.Get(replies[0],"Command").Value=="FileError"&&Pl.Get(Pl.Get(replies[0],"Params"),"ErrorCode").Value=="16","Bekannte Cover-Zusatzanforderung wird ohne Dateitransfer beantwortet");
+        bool unsafeManifest=false;try{Pl.DeclineAncillary(ancillary,new HashSet<string>(),_=>{});}catch(IOException){unsafeManifest=true;}
+        Assert(unsafeManifest,"Unbekannte Dateianforderung bleibt gesperrt");
         var raw=new byte[1232];"frpd"u8.CopyTo(raw);raw[4]=1;raw[6]=25;raw[8]=1;BitConverter.GetBytes(0x1234UL).CopyTo(raw,12);BitConverter.GetBytes(0xABUL).CopyTo(raw,20);
         Assert(FixedHostSign.LibraryId(raw)=="000000000000129F", "Vorhandene Bibliotheksidentität wird übernommen");
         var encoded=Pl.Encode(Pl.D(("iPodPrefs",Pl.B(raw)),("test",Pl.S("ÄÖÜ 日本 🎵")),("id",Pl.N(-42))));
@@ -47,6 +54,13 @@ internal static class ProtocolTests
             using(var dest=new SqliteConnection("Data Source="+after+";Pooling=False")){dest.Open();using var change=dest.CreateCommand();change.CommandText="UPDATE item_stats SET play_count_recent=0,skip_count_recent=0;UPDATE item_stats SET play_count_user=5 WHERE item_pid=480";change.ExecuteNonQuery();}
             rejected=false;try{plan.Verify(path,after);}catch(IOException){rejected=true;}
             Assert(rejected,"Gesamte Abspielzahlen bleiben auch mit Freigabe geschützt");
+            cmd.CommandText="ALTER TABLE item ADD COLUMN album_pid INTEGER DEFAULT 1; ALTER TABLE item_extra ADD COLUMN total_time_ms REAL DEFAULT 120000; CREATE TABLE album(album_pid INTEGER PRIMARY KEY,album TEXT); INSERT INTO album VALUES(1,'Testalbum');";cmd.ExecuteNonQuery();
+            var requests=new List<FavoriteRequest>{new FavoriteRequest{Source="A.mp3",Artist="Amber Phoenix",Title="Wildfire Heart",Album="Testalbum",Duration=120,Favorite=true},new FavoriteRequest{Source="B.mp3",Artist="Amber Phoenix",Title="Anderer Titel",Album="Testalbum",Duration=120,Favorite=false}};
+            var batch=BatchPlan.Build(path,requests);var batchOps=Pl.Get(batch.Operations(),"operations").Elements().Skip(1).ToArray();
+            Assert(batch.Targets.Count==2&&batchOps.Length==2&&Pl.Get(Pl.Get(batchOps[0],"item_stats"),"liked_state").Value=="2"&&Pl.Get(Pl.Get(batchOps[1],"item_stats"),"liked_state").Value=="1","Mehrfachauswahl überträgt für jeden Titel den eigenen Favoritenwunsch");
+            requests[1].Title="Nicht vorhanden";rejected=false;try{BatchPlan.Build(path,requests);}catch(IOException){rejected=true;}
+            Assert(rejected,"Fehlende Titel stoppen Planung vor jeder Übertragung");
+
         }
     }
 }

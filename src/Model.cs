@@ -8,6 +8,7 @@ using System.Runtime.Serialization;
 namespace Musikbox {
  [DataContract] public class Song {
   [DataMember] public string Source;
+  [DataMember] public bool? Favorite;
   [DataMember] public string Artist;
   [DataMember] public string Title;
   [DataMember] public string Album;

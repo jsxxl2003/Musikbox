@@ -106,3 +106,7 @@ Der USB-Export verwendet die tatsaechlichen Quellordner der aktuellen Titelauswa
 Die bisherige Windows-/Datei-/MP3Gain-Pruefkette wird erneut ausgefuehrt. Die reale CopyTrans-Installation und iPhone-Verbindung auf Jens PC sind hier nicht verfuegbar und damit nicht als End-to-End-abgenommen bezeichnet. Basis v0.65.13, GitHub fd36d9c3decf9aaf706e8fbb354493dc91fdb35a.
 
 Weiter offener separater Wunsch: Favoritenstern in der Werkstatt mit Uebernahme als echter Apple-Music-Favorit fuer eigene, mit CopyTrans uebertragene MP3s. CopyTrans dokumentiert Wertungen; eine verifizierte Uebertragung des Apple-Favoritenstatus ist bislang nicht belegt. Nicht als implementiert oder automatisch kompatibel darstellen.
+
+## v0.65.15 Apple-Favoriten
+
+Neuer Stand: native Protokollpruefungen und Favoriten-Persistenz/Windows-Steuerelemente zusaetzlich zur vorhandenen Regression. Konkretes Ergebnis steht im jeweiligen Actions-Lauf und seinen qs-output-Protokollen. Nutzergestaetigter Diagnose-0.5-Einzeltitelstern ist von der noch offenen physischen Abnahme der integrierten Mehrtitelversion zu trennen.

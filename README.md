@@ -1,10 +1,10 @@
-# Musikbox-Werkstatt Studio v0.65.14
+# Musikbox-Werkstatt Studio v0.65.15
 
 C# / .NET 8 / Windows Forms, portable Windows x64. Grundlage: GitHub `jsxxl2003/Musikbox`, `main`, Ausgangscommit `0e4bff9`. Das bestehende Anthrazit-Lila-Studio und die gemeinsame Titelliste bleiben erhalten.
 
 ## Start und Paket
 
-Das GitHub-Actions-Artefakt `MW-065-14` (Download `MW-065-14.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
+Das GitHub-Actions-Artefakt `MW-065-15` (Download `MW-065-15.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
 
 ## Nachkorrektur vom 08.11.2026
 
@@ -144,3 +144,11 @@ Der USB-Export verwendet die tatsaechlichen Quellordner der aktuellen Titelauswa
 Die bisherige Windows-/Datei-/MP3Gain-Pruefkette wird erneut ausgefuehrt. Die reale CopyTrans-Installation und iPhone-Verbindung auf Jens PC sind hier nicht verfuegbar und damit nicht als End-to-End-abgenommen bezeichnet. Basis v0.65.13, GitHub fd36d9c3decf9aaf706e8fbb354493dc91fdb35a.
 
 Weiter offener separater Wunsch: Favoritenstern in der Werkstatt mit Uebernahme als echter Apple-Music-Favorit fuer eigene, mit CopyTrans uebertragene MP3s. CopyTrans dokumentiert Wertungen; eine verifizierte Uebertragung des Apple-Favoritenstatus ist bislang nicht belegt. Nicht als implementiert oder automatisch kompatibel darstellen.
+
+## Apple-Favoriten v0.65.15
+
+Sternspalte in der gemeinsamen Titelliste (Bibliothek/MP3-Tag-Editierung): ★ setzen, nochmals anklicken zum Entfernen. Auswahl per Rechtsklick gemeinsam markieren/entfernen. Die Wahl bleibt lokal und im gespeicherten Projekt erhalten. Ein unberuehrter Titel hat keinen Uebertragungsauftrag.
+
+„Apple-Favoriten uebernehmen“ rechts im Metadatenbereich oeffnet die USB-Uebernahme fuer ausgewaehlte Titel mit ausdruecklicher Favoritenwahl (ohne Auswahl: alle festgelegten Wuensche). iPhone anschliessen/entsperren, Music und CopyTrans fuer diesen Schritt schliessen. Nach „Auf iPhone uebernehmen“ werden Titel eindeutig nach Interpret/Titel/Album und gegebenenfalls Dauer zugeordnet und individuell geschrieben. Nicht auf dem iPhone vorhandene Titel zuerst wie bisher mit CopyTrans uebertragen. Der Favoritenstatus wird danach direkt vom iPhone gelesen; ein Dienstabschluss allein gilt nicht als Erfolg. Keine Abo-/Cloud-Anmeldung und keine Favoritenbearbeitung in CopyTrans.
+
+Grundlage: am Nutzer-iPhone nachgewiesene Sternuebernahme fuer Amber Phoenix / Wildfire Heart mit Diagnose 0.5. Bekannte Cover-/Genius-Zusatzanforderungen werden jetzt beantwortet, ohne Audiodateien nachzuladen; unbekannte oder Audioanforderungen stoppen den Abschluss. Der neue integrierte Mehrtitelablauf ist automatisiert unter Windows geprueft, seine reale iPhone-Abnahme bleibt bis zum Nutzertest offen.
