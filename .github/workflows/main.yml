@@ -22,6 +22,19 @@ jobs:
         run: |
           dotnet build MusikboxWerkstatt.csproj -c Release -p:NuGetAudit=false
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Apple-Favoriten-Werkzeug und Protokollpruefung
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force qs-output | Out-Null
+          $target = "$env:RUNNER_TEMP/Apple-Favoriten"
+          dotnet publish Diagnostics/AppleFavorites/AppleFavorites.csproj -c Release -r win-x64 --self-contained true -p:NuGetAudit=false -o $target
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem $target -Recurse -File -Filter *.exe | Where-Object Name -ne 'Apple-Favoriten-Test.exe' | Remove-Item
+          if (Test-Path "$target/runtimes") { Remove-Item "$target/runtimes" -Recurse -Force }
+          Copy-Item Diagnostics/AppleFavorites/*LICENSE.txt,Diagnostics/AppleFavorites/LGPL-2.1.txt,Diagnostics/AppleFavorites/DRITTKOMPONENTEN.txt $target/
+          $p = Start-Process "$target/Apple-Favoriten-Test.exe" -ArgumentList '--selftest', "$env:GITHUB_WORKSPACE/qs-output/Apple-Favoriten.txt" -Wait -PassThru
+          Get-Content qs-output/Apple-Favoriten.txt
+          if ($p.ExitCode) { exit $p.ExitCode }
       - name: Regression und Sprachsitzungen
         shell: pwsh
         run: |
@@ -43,18 +56,8 @@ jobs:
         run: |
           dotnet publish MusikboxWerkstatt.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:NuGetAudit=false -o build-output
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Apple-Favoriten-Werkzeug und Protokollpruefung
-        shell: pwsh
-        run: |
-          $target = "$env:GITHUB_WORKSPACE/build-output/Werkzeuge/Apple-Favoriten"
-          dotnet publish Diagnostics/AppleFavorites/AppleFavorites.csproj -c Release -r win-x64 --self-contained true -p:NuGetAudit=false -o $target
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Get-ChildItem $target -Recurse -File -Filter *.exe | Where-Object Name -ne 'Apple-Favoriten-Test.exe' | Remove-Item
-          if (Test-Path "$target/runtimes") { Remove-Item "$target/runtimes" -Recurse -Force }
-          Copy-Item Diagnostics/AppleFavorites/*LICENSE.txt,Diagnostics/AppleFavorites/LGPL-2.1.txt,Diagnostics/AppleFavorites/DRITTKOMPONENTEN.txt $target/
-          $p = Start-Process "$target/Apple-Favoriten-Test.exe" -ArgumentList '--selftest', "$env:GITHUB_WORKSPACE/qs-output/Apple-Favoriten.txt" -Wait -PassThru
-          Get-Content qs-output/Apple-Favoriten.txt
-          if ($p.ExitCode) { exit $p.ExitCode }
+          New-Item -ItemType Directory -Force build-output/Werkzeuge/Apple-Favoriten | Out-Null
+          Copy-Item "$env:RUNNER_TEMP/Apple-Favoriten/*" build-output/Werkzeuge/Apple-Favoriten/ -Recurse -Force
       - name: Werkzeug-Cache
         id: tools
         uses: actions/cache@v4

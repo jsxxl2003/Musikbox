@@ -25,7 +25,6 @@ namespace Musikbox {
    DirectoryName.ReadOnly=FolderName.ReadOnly=true;
    var menu=new ContextMenuStrip{BackColor=ModernTheme.Silver,ForeColor=ModernTheme.Ink};
    menu.Items.Add("Metadatenfelder auswählen …",null,(sender,e)=>ChooseFields());
-   menu.Items.Add("Apple-Favoriten übernehmen …",null,(sender,e)=>AppleFavoritesRequested?.Invoke());
    menu.ShowImageMargin=false;
    ModernTheme.StyleMenu(menu);
    card.ContextMenuStrip=menu;
