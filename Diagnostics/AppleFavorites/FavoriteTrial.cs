@@ -45,14 +45,14 @@ internal class TrialPlan
         return Pl.D(("revision",Pl.N(Anchor+1L)), ("timestamp",new XElement("date",DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"))), ("operations",new XElement("array",dbInfo,track)));
     }
     public static string[] Fingerprint(string path,long target) => Fingerprint(path,new HashSet<long>{target});
-    public static string[] Fingerprint(string path,HashSet<long> targets)
+    public static string[] Fingerprint(string path,HashSet<long> targets,HashSet<string> ignoredTables=null)
     {
         using var db=Open(path);var tables=new List<string>();
         using(var cmd=db.CreateCommand()){cmd.CommandText="SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name";using var r=cmd.ExecuteReader();while(r.Read())tables.Add(r.GetString(0));}
         var result=new List<string>();
         foreach(var table in tables)
         {
-            if(table=="entity_revision")continue;
+            if(table=="entity_revision"||(ignoredTables!=null&&ignoredTables.Contains(table)))continue;
             using var cmd=db.CreateCommand();cmd.CommandText="SELECT * FROM \""+table.Replace("\"","\"\"")+"\"";using var r=cmd.ExecuteReader();
             while(r.Read())
             {

@@ -6,7 +6,7 @@ using System.IO.Compression;
 namespace AppleFavorites;
 internal sealed class Snapshot
 {
-    public string Version { get; set; } = "0.5.0";
+    public string Version { get; set; } = "0.6.0";
     public string Device { get; set; }
     public DateTime Utc { get; set; } = DateTime.UtcNow;
     public Dictionary<string, string> DatabaseInfo { get; set; } = new();
@@ -111,7 +111,7 @@ internal static class Report
     {
         var zip = folder + ".zip";
         using var archive = ZipFile.Open(zip, ZipArchiveMode.Create);
-        foreach (var name in new[] { "Bericht.txt", "Musikstatus.json", "Vergleich.txt", "Protokoll.txt", "Schreibpruefung.txt", "Vorher-Musikstatus.json", "Nachher-Musikstatus.json" })
+        foreach (var name in new[] { "Bericht.txt", "Musikstatus.json", "Vergleich.txt", "Protokoll.txt", "Schreibpruefung.txt", "Vorher-Musikstatus.json", "Nachher-Musikstatus.json", "Ergebnis.json" })
             if (File.Exists(Path.Combine(folder, name))) archive.CreateEntryFromFile(Path.Combine(folder, name), name);
         return zip;
     }

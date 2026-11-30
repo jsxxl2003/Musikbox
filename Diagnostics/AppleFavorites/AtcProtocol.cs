@@ -19,6 +19,12 @@ internal static class Pl
     [DllImport("plist", CallingConvention = CallingConvention.Cdecl)] static extern void plist_free(IntPtr node);
     [DllImport("plist", CallingConvention = CallingConvention.Cdecl)] static extern void plist_to_bin_free(IntPtr data);
     [DllImport("plist", CallingConvention = CallingConvention.Cdecl)] static extern void plist_to_xml_free(IntPtr data);
+    public static bool IsArtworkStagingPath(string path)
+    {
+        const string prefix="/Airlock/Media/Artwork/";if(path==null||!path.StartsWith(prefix,StringComparison.Ordinal))return false;
+        string id=path.Substring(prefix.Length);return long.TryParse(id,out var n)&&n!=0&&n.ToString(System.Globalization.CultureInfo.InvariantCulture)==id;
+    }
+    public static bool IsArtworkReadPath(string path) => IsArtworkStagingPath(path)||(path!=null&&System.Text.RegularExpressions.Regex.IsMatch(path,@"^/iTunes_Control/iTunes/Artwork/Originals/[0-9a-f]{2}/[0-9a-f]{38}$"));
     public static bool IsSyncPath(string path) => path != null && System.Text.RegularExpressions.Regex.IsMatch(path, @"^/iTunes_Control/Sync/Media/Sync_[0-9A-F]{8}\.plist(?:\.cig)?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
     public static string FreeSyncName(IEnumerable<string> names)
     {

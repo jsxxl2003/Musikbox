@@ -110,3 +110,7 @@ Weiter offener separater Wunsch: Favoritenstern in der Werkstatt mit Uebernahme 
 ## v0.65.15 Apple-Favoriten
 
 Neuer Stand: native Protokollpruefungen und Favoriten-Persistenz/Windows-Steuerelemente zusaetzlich zur vorhandenen Regression. Konkretes Ergebnis steht im jeweiligen Actions-Lauf und seinen qs-output-Protokollen. Nutzergestaetigter Diagnose-0.5-Einzeltitelstern ist von der noch offenen physischen Abnahme der integrierten Mehrtitelversion zu trennen.
+
+## v0.65.16 iPhone-Coverversuch
+
+Neue Windows-Pruefungen fuer Bildvorbereitung und getrennte Cover-Synchronisation im vorhandenen Helper-Selbsttest. Vollstaendige vorhandene Regression bleibt verpflichtend; tatsaechlicher Ausfuehrungsstatus im zugehoerigen Actions-Lauf/qs-output. Physische Coveranzeige auf dem iPhone und das erste reale JPEG-Readback sind bis zum Nutzertest nicht bestaetigt. Favoritenfunktion in v0.65.15 ist inzwischen durch Jen bestaetigt.

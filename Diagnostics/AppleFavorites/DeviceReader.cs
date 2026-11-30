@@ -84,7 +84,7 @@ internal sealed class DeviceReader : IDisposable
     }
     internal byte[] ReadSmall(string path, int max = 1024*1024)
     {
-        if(path!="/iTunes_Control/iTunes/iTunesPrefs" && path!="/iTunes_Control/iTunes/iTunesPrefs.plist" && !Pl.IsSyncPath(path))throw new IOException("Test-Lesepfad unzulässig.");
+        if(path!="/iTunes_Control/iTunes/iTunesPrefs" && path!="/iTunes_Control/iTunes/iTunesPrefs.plist" && path!="/iTunes_Control/Artwork/ArtworkDB" && !Pl.IsArtworkReadPath(path) && !Pl.IsSyncPath(path))throw new IOException("Test-Lesepfad unzulässig.");
         var api=LibiMobileDevice.Instance.Afc;ulong h=0;Check((int)api.afc_file_open(afc,path,AfcFileMode.FopenRdonly,ref h),"Sync-Datei lesen");
         try
         {
@@ -95,13 +95,13 @@ internal sealed class DeviceReader : IDisposable
     }
     void Stage(string path,byte[] bytes)
     {
-        if(!Pl.IsSyncPath(path))throw new IOException("Sync-Schreibpfad gesperrt.");
+        if(!Pl.IsSyncPath(path)&&!Pl.IsArtworkStagingPath(path))throw new IOException("Sync-Schreibpfad gesperrt.");
         var api=LibiMobileDevice.Instance.Afc;
         var exists=api.afc_get_file_info(afc,path,out _);if((int)exists!=8)throw new IOException("Sync-Datei bereits vorhanden oder Status unklar. Kein Überschreiben.");
         ulong h=0;Check((int)api.afc_file_open(afc,path,AfcFileMode.FopenWronly,ref h),"Sync-Testdatei anlegen");
         try{uint n=0;Check((int)api.afc_file_write(afc,h,bytes,(uint)bytes.Length,ref n),"Sync-Testdatei schreiben");if(n!=bytes.Length)throw new IOException("Sync-Datei unvollständig.");}
         finally{api.afc_file_close(afc,h);}
-        if(!ReadSmall(path,4*1024*1024).SequenceEqual(bytes))throw new IOException("Sync-Datei nicht bytegenau übertragen.");
+        if(!ReadSmall(path,32*1024*1024).SequenceEqual(bytes))throw new IOException("Sync-Datei nicht bytegenau übertragen.");
     }
     static System.Xml.Linq.XElement Frame(string command, System.Xml.Linq.XElement parameters=null,int session=2) => parameters==null ? Pl.D(("Session",Pl.N(session)),("Command",Pl.S(command))) : Pl.D(("Session",Pl.N(session)),("Command",Pl.S(command)),("Params",parameters));
     public void SendFavorite(TrialPlan plan)
@@ -153,18 +153,31 @@ internal sealed class DeviceReader : IDisposable
         string stagePath="/iTunes_Control/Sync/Media/"+Pl.FreeSyncName(entries);
         byte[] operation=Pl.Encode(plan.Operations());byte[] signature=FixedHostSign.Sign(reply,operation);
         Stage(stagePath,operation);Stage(stagePath+".cig",signature);
-        log("Favoritenänderungen bereitgestellt.");
+        log(plan is CoverPlan?"Coveraktualisierung bereitgestellt.":"Favoritenänderungen bereitgestellt.");
         wire.Send(Frame("FinishedSyncingMetadata",Pl.D(("DataclassAnchors",Pl.D(("Media",Pl.S((plan.Anchor+1).ToString())))),("SyncTypes",Pl.D(("Media",Pl.N(1)))))));
         for(int i=0;i<128;i++)
         {
             var f=wire.Receive();string name=Pl.Get(f,"Command").Value;
             if(name=="Ping"){wire.Send(Frame("Pong"));continue;}
-            if(name=="SyncFinished"){if(Pl.Get(f,"Session").Value!="2")throw new IOException("Falsche Sync-Abschlusssitzung.");log("Synchronisationsdienst meldet Abschluss. Favorit muss noch zurückgelesen werden.");return;}
+            if(name=="SyncFinished"){if(Pl.Get(f,"Session").Value!="2")throw new IOException("Falsche Sync-Abschlusssitzung.");log("Synchronisationsdienst meldet Abschluss. Ergebnis wird jetzt zurückgelesen.");return;}
             if(name=="SyncFailed")throw new IOException("iPhone meldet Sync-Fehler: "+Pl.Get(f,"Params").ToString());
-            if(name=="AssetManifest"){foreach(var replyFrame in Pl.DeclineAncillary(f,plan.KnownAssetIds,log))wire.Send(replyFrame);continue;}
+            if(name=="AssetManifest"){if(plan is CoverPlan cover){var responses=cover.ManifestResponses(f);SendCoverFile(cover.Sync,cover.Jpeg);cover.ImageSent=true;foreach(var response in responses)wire.Send(response);}else foreach(var replyFrame in Pl.DeclineAncillary(f,plan.KnownAssetIds,log))wire.Send(replyFrame);continue;}
             if(name!="Progress"&&name!="AssetMetrics"&&name!="InstalledAssets"&&name!="SyncAllowed")throw new IOException("Unerwartete ATC-Nachricht: "+name);
         }
         throw new IOException("Kein eindeutiger Sync-Abschluss. Keine automatische Wiederholung.");
+    }
+    public byte[] ReadSavedArtworkDb()
+    {
+        const string path="/iTunes_Control/Artwork/ArtworkDB";
+        var code=LibiMobileDevice.Instance.Afc.afc_get_file_info(afc,path,out _);if((int)code==8)return null;Check((int)code,"ArtworkDB prüfen");
+        var bytes=ReadSmall(path,32*1024*1024);if(!ReadSmall(path,32*1024*1024).SequenceEqual(bytes))throw new IOException("Cover-Verzeichnis änderte sich während des Lesens.");return bytes;
+    }
+    void SendCoverFile(long sync,byte[] jpeg)
+    {
+        var api=LibiMobileDevice.Instance.Afc;const string dir="/Airlock/Media/Artwork";
+        var code=api.afc_get_file_info(afc,dir,out _);if((int)code==8)Check((int)api.afc_make_directory(afc,dir),"Cover-Übergabeordner anlegen");else Check((int)code,"Cover-Übergabeordner prüfen");
+        string path=dir+"/"+sync.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Stage(path,jpeg);log("Cover geschrieben und bytegenau zurückgelesen ("+jpeg.Length+" Bytes).");
     }
     public string ProbeScratch() => ScratchProbe.Run(new ScratchTransport(afc), log);
 

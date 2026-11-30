@@ -1,10 +1,10 @@
-# Musikbox-Werkstatt Studio v0.65.15
+# Musikbox-Werkstatt Studio v0.65.16
 
 C# / .NET 8 / Windows Forms, portable Windows x64. Grundlage: GitHub `jsxxl2003/Musikbox`, `main`, Ausgangscommit `0e4bff9`. Das bestehende Anthrazit-Lila-Studio und die gemeinsame Titelliste bleiben erhalten.
 
 ## Start und Paket
 
-Das GitHub-Actions-Artefakt `MW-065-15` (Download `MW-065-15.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
+Das GitHub-Actions-Artefakt `MW-065-16` (Download `MW-065-16.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
 
 ## Nachkorrektur vom 08.11.2026
 
@@ -152,3 +152,11 @@ Sternspalte in der gemeinsamen Titelliste (Bibliothek/MP3-Tag-Editierung): ★ s
 „Apple-Favoriten uebernehmen“ rechts im Metadatenbereich oeffnet die USB-Uebernahme fuer ausgewaehlte Titel mit ausdruecklicher Favoritenwahl (ohne Auswahl: alle festgelegten Wuensche). iPhone anschliessen/entsperren, Music und CopyTrans fuer diesen Schritt schliessen. Nach „Auf iPhone uebernehmen“ werden Titel eindeutig nach Interpret/Titel/Album und gegebenenfalls Dauer zugeordnet und individuell geschrieben. Nicht auf dem iPhone vorhandene Titel zuerst wie bisher mit CopyTrans uebertragen. Der Favoritenstatus wird danach direkt vom iPhone gelesen; ein Dienstabschluss allein gilt nicht als Erfolg. Keine Abo-/Cloud-Anmeldung und keine Favoritenbearbeitung in CopyTrans.
 
 Grundlage: am Nutzer-iPhone nachgewiesene Sternuebernahme fuer Amber Phoenix / Wildfire Heart mit Diagnose 0.5. Bekannte Cover-/Genius-Zusatzanforderungen werden jetzt beantwortet, ohne Audiodateien nachzuladen; unbekannte oder Audioanforderungen stoppen den Abschluss. Der neue integrierte Mehrtitelablauf ist automatisiert unter Windows geprueft, seine reale iPhone-Abnahme bleibt bis zum Nutzertest offen.
+
+## Cover auf dem iPhone ergaenzen – v0.65.16
+
+Genau einen MP3-Titel markieren. Im Cover-Studio oder per Rechtsklick „Cover auf iPhone uebernehmen“ waehlen. Verwendet wird das ausgewaehlte lokale Titelcover bzw. das eingebettete Cover; fehlt beides, kann eine JPEG-/PNG-Datei ausgewaehlt werden. Die Vorschau zeigt das fuer die Uebertragung vorbereitete Bild. Mit „Auf iPhone uebernehmen“ bei entsperrtem USB-iPhone starten; Music und CopyTrans waehrenddessen schliessen. Apple Music kann dabei auch das zugehoerige Albumcover aktualisieren.
+
+Der erste Versuch ist auf einen bereits vorhandenen lokalen MP3-Titel begrenzt. Keine Musikdatei wird neu importiert, geloescht oder hochgeladen. Der bestehende ATC-Weg uebertraegt nur die beiden Cover-Metadatenfelder und das separat angeforderte JPEG. Farben/Transparenz werden fuer die Uebertragung in RGB-JPEG (max. 1600 Pixel Kantenlaenge) umgesetzt, lokale Musikdateien bleiben dabei unberuehrt. Vorher-Sicherung und Bericht liegen in Daten/Apple-Cover.
+
+Erfolg setzt die zurueckgelesene Titelcover-Zuordnung, ein registriertes Coverobjekt und den bytegenauen Vergleich des auf dem iPhone gespeicherten Originals voraus. Musikmetadaten und Favoriten werden unabhaengig auf Erhalt geprueft. Windows-/Protokolltests sind vom erforderlichen ersten echten iPhone-Coverversuch zu unterscheiden. Bei Problemen ueber „Berichtordner oeffnen“ die Ergebnis-ZIP zurueckgeben.

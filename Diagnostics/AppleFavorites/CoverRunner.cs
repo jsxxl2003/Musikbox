@@ -1,0 +1,39 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace AppleFavorites;
+internal static class CoverRunner
+{
+    public static int Run(string input,string folder)
+    {
+        Directory.CreateDirectory(folder);var result=new BatchResponse();
+        void Log(string s)=>File.AppendAllText(Path.Combine(folder,"Protokoll.txt"),DateTime.Now.ToString("HH:mm:ss")+"  "+s+"\r\n",Encoding.UTF8);
+        string work=Path.Combine(folder,"Lokale-Kopien");
+        try
+        {
+            var request=JsonSerializer.Deserialize<CoverRequest>(File.ReadAllText(input));
+            using var reader=new DeviceReader(Log);reader.Connect();
+            string before=reader.Capture(Path.Combine(work,"Vorher"));var plan=CoverPlan.Build(before,request,reader.ReadSavedArtworkDb());
+            Log("Coverziel eindeutig zugeordnet: "+request.Track.Artist+" – "+request.Track.Title+" · neues Cover "+plan.Jpeg.Length+" Bytes.");
+            Log("Cover-Cachekennung="+plan.Cache+", Ziel-ID="+plan.Sync+", Album-ID="+plan.AlbumItem);
+            string backup=Path.Combine(folder,"Sicherung-Vorher");Directory.CreateDirectory(backup);
+            foreach(string name in new[]{"MediaLibrary.sqlitedb","MediaLibrary.sqlitedb-wal"}){string path=Path.Combine(Path.GetDirectoryName(before),name);if(File.Exists(path))File.Copy(path,Path.Combine(backup,name));}
+            try{reader.SendFavorite(plan);result.Completed=true;}catch(Exception e){Log("Sitzungsabschluss nicht bestätigt: "+e.Message);}
+            string after=reader.Capture(Path.Combine(work,"Nachher"));
+            string original=plan.Verify(before,after);var actual=reader.ReadSmall(original,32*1024*1024);
+            if(!SHA256.HashData(actual).SequenceEqual(SHA256.HashData(plan.Jpeg)))throw new IOException("Das gespeicherte iPhone-Cover stimmt nicht mit dem bestätigten Bild überein.");
+            result.Success=true;result.Message="Cover auf dem iPhone bytegenau bestätigt. Musikdaten und Favoriten unverändert."+(result.Completed?"":" Sitzungsabschluss nicht bestätigt; Bericht bitte zurückgeben.");
+            Log(result.Message);
+        }
+        catch(Exception e){result.Message="Coverübernahme nicht bestätigt: "+e.Message;Log(result.Message);}
+        finally
+        {
+            try{if(Directory.Exists(work))Directory.Delete(work,true);}catch{}
+            File.WriteAllText(Path.Combine(folder,"Ergebnis.json"),JsonSerializer.Serialize(result,Report.Json),Encoding.UTF8);
+            File.WriteAllText(Path.Combine(folder,"Bericht.txt"),result.Message,Encoding.UTF8);
+            try{Report.Package(folder);}catch(Exception e){Log("Bericht-ZIP konnte nicht erstellt werden: "+e.Message);}
+        }
+        return result.Success?0:1;
+    }
+}
