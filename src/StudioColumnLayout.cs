@@ -29,6 +29,7 @@ namespace Musikbox {
     // Put saved columns first in their exact order, leaving newly introduced
     // columns hidden at the end until the user chooses to show them.
     foreach(var e in entries.OrderBy(e=>e.Index).Reverse())grid.Columns[e.Name].DisplayIndex=0;
+    if(!names.Contains("Favorit")&&grid.Columns.Contains("Favorit"))grid.Columns["Favorit"].DisplayIndex=0;
     return true;
    }
    return false;
