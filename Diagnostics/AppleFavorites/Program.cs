@@ -24,7 +24,7 @@ internal static class Program
     internal static int Capture(string folder)
     {
         Directory.CreateDirectory(folder);
-        void Log(string s) => File.AppendAllText(Path.Combine(folder, "Protokoll.txt"), DateTime.Now.ToString("HH:mm:ss") + "  " + s + "\r\n", Encoding.UTF8);
+        void Log(string s) => TransferLog.Append(Path.Combine(folder, "Protokoll.txt"), DateTime.Now.ToString("HH:mm:ss") + "  " + s);
         string work = Path.Combine(folder, "Lokale-Datenbankkopien");
         try
         {
@@ -128,7 +128,7 @@ internal sealed class ProbeForm : Form
             {
                 await Task.Delay(300);
                 string p = Path.Combine(folder, "Protokoll.txt");
-                try { if (File.Exists(p)) { log.Text = File.ReadAllText(p); log.SelectionStart = log.TextLength; log.ScrollToCaret(); } } catch (IOException) { }
+                try { if (File.Exists(p)) { log.Text = TransferLog.ReadText(p); log.SelectionStart = log.TextLength; log.ScrollToCaret(); } } catch (IOException) { }
                 status.Text = "Prüfung läuft · " + watch.Elapsed.ToString(@"mm\:ss");
             }
             if (!worker.HasExited || cancelled)

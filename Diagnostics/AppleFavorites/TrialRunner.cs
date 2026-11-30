@@ -7,7 +7,7 @@ internal static class TrialRunner
     public static int Run(string folder,int desired,bool allowRecentReset=false)
     {
         Directory.CreateDirectory(folder);
-        void Log(string s)=>File.AppendAllText(Path.Combine(folder,"Protokoll.txt"),DateTime.Now.ToString("HH:mm:ss")+"  "+s+"\r\n",Encoding.UTF8);
+        void Log(string s)=>TransferLog.Append(Path.Combine(folder,"Protokoll.txt"),DateTime.Now.ToString("HH:mm:ss")+"  "+s);
         string work=Path.Combine(folder,"Lokale-Datenbankkopien");
         string outcome="Test nicht abgeschlossen.";int exit=1;
         try

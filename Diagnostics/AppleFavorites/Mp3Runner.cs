@@ -2,7 +2,7 @@ using System.Security.Cryptography;using System.Text;using System.Text.Json;
 namespace AppleFavorites;
 internal static class Mp3Runner {
  internal static int Run(string input,string folder){
-  Directory.CreateDirectory(folder);var result=new BatchResponse();void Log(string text)=>File.AppendAllText(Path.Combine(folder,"Protokoll.txt"),DateTime.Now.ToString("HH:mm:ss")+"  "+text+"\r\n",Encoding.UTF8);string work=Path.Combine(folder,"Lokale-Kopien");
+  Directory.CreateDirectory(folder);var result=new BatchResponse();void Log(string text)=>TransferLog.Append(Path.Combine(folder,"Protokoll.txt"),DateTime.Now.ToString("HH:mm:ss")+"  "+text);string work=Path.Combine(folder,"Lokale-Kopien");
   try{
    var request=JsonSerializer.Deserialize<FavoriteRequest>(File.ReadAllText(input));using var source=new FileStream(request.Source,FileMode.Open,FileAccess.Read,FileShare.Read);
    using var reader=new DeviceReader(Log);reader.Connect();string before=reader.Capture(Path.Combine(work,"Vorher"));var plan=Mp3Plan.Build(before,request,source);

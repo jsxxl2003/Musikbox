@@ -1,7 +1,16 @@
 using System;using System.IO;using System.Linq;using System.Text;using System.Collections.Generic;using System.Threading.Tasks;using System.Runtime.Serialization;using System.Runtime.Serialization.Json;using Musikbox;using AppleFavorites;
 class IphoneTransfer18 {
  static void Check(bool ok,string message){if(!ok)throw new Exception(message);Console.WriteLine("PASS "+message);}
- [STAThread]static int Main(){string root=Path.Combine(Path.GetTempPath(),"MW-iPhone-Ergebnis-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);try{
+ [STAThread]static int Main(string[] args){if(args.Length==2&&args[0]=="--log-writer"){for(int i=0;i<500;i++){if(!TransferLog.Append(args[1],"Zeile "+i+" · Grüße"))return 2;System.Threading.Thread.Sleep(1);}return 0;}string root=Path.Combine(Path.GetTempPath(),"MW-iPhone-Ergebnis-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);try{
+  string logPath=Path.Combine(root,"Protokoll.txt");File.WriteAllText(logPath,"Start\r\n");
+  using(var oldReader=new FileStream(logPath,FileMode.Open,FileAccess.Read,FileShare.Read)){
+   bool reproduced=false;try{File.AppendAllText(logPath,"Alt\r\n");}catch(IOException){reproduced=true;}Check(reproduced,"Windows reproduziert bisherigen Schreibabbruch bei offenem Fortschrittsleser");
+  }
+  using(var sharedReader=IphoneProgressLog.OpenReader(logPath)){Check(TransferLog.Append(logPath,"Gleichzeitig schreiben · Größe"),"Produktiver USB-Schreiber schreibt trotz offenem produktivem Fortschrittsleser");Check(sharedReader.ReadToEnd().Contains("Gleichzeitig schreiben · Größe"),"Offener Fortschrittsleser sieht vollständige neue Zeile samt Umlauten");}
+  using(var exclusive=new FileStream(logPath,FileMode.Open,FileAccess.ReadWrite,FileShare.None)){Check(!TransferLog.Append(logPath,"Extern blockiert"),"Fremde exklusive Protokollsperre löst keinen Übertragungsabbruch aus");}
+  File.WriteAllText(logPath,"");var processInfo=new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath){UseShellExecute=false,CreateNoWindow=true};processInfo.ArgumentList.Add("--log-writer");processInfo.ArgumentList.Add(logPath);
+  using(var writer=System.Diagnostics.Process.Start(processInfo)){var clock=System.Diagnostics.Stopwatch.StartNew();int reads=0;while(!writer.HasExited&&clock.ElapsedMilliseconds<20000){using(var liveReader=IphoneProgressLog.OpenReader(logPath)){liveReader.ReadToEnd();System.Threading.Thread.Sleep(1);}reads++;}if(!writer.HasExited){writer.Kill(true);throw new Exception("Zeitlimit beim parallelen Protokolltest");}Check(writer.ExitCode==0&&reads>0,"Getrennter Windows-Prozess schreibt während laufender Fortschrittsanzeige fehlerfrei");}
+  var written=IphoneProgressLog.ReadLines(logPath);Check(written.Length==500&&written.Distinct().Count()==500&&written[499]=="Zeile 499 · Grüße","Alle 500 Fortschrittszeilen bleiben vollständig und ohne Verlust erhalten");
   var jobs=new List<IphoneTransferJob>();
   for(int i=0;i<3;i++){
    string dir=Path.Combine(root,i.ToString());Directory.CreateDirectory(dir);

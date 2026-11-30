@@ -8,7 +8,7 @@ internal static class CoverRunner
     public static int Run(string input,string folder)
     {
         Directory.CreateDirectory(folder);var result=new BatchResponse();
-        void Log(string s)=>File.AppendAllText(Path.Combine(folder,"Protokoll.txt"),DateTime.Now.ToString("HH:mm:ss")+"  "+s+"\r\n",Encoding.UTF8);
+        void Log(string s)=>TransferLog.Append(Path.Combine(folder,"Protokoll.txt"),DateTime.Now.ToString("HH:mm:ss")+"  "+s);
         string work=Path.Combine(folder,"Lokale-Kopien");
         try
         {
