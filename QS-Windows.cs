@@ -107,7 +107,10 @@ TestSeparatedTagSave(saveView,controller,root,((Project)Field(controller,"p")).F
  stage="Drag-and-drop und Live-Suche";Console.WriteLine(stage);
   string dropFile=Path.Combine(root,"DragDrop Suchtest.wav");
   using(var stream=File.Create(dropFile))using(var writer=new BinaryWriter(stream)){const int samples=16000;writer.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));writer.Write(36+samples*2);writer.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));writer.Write(16);writer.Write((short)1);writer.Write((short)1);writer.Write(16000);writer.Write(32000);writer.Write((short)2);writer.Write((short)16);writer.Write(System.Text.Encoding.ASCII.GetBytes("data"));writer.Write(samples*2);for(int n=0;n<samples;n++)writer.Write((short)0);}
-  v.SearchBox.Clear();Wait(()=>!(bool)Field(c,"updatingLibrary"));v.ReceiveFileDrop(v.Songs,new[]{dropFile},-1);
+  v.SearchBox.Clear();Wait(()=>!(bool)Field(c,"updatingLibrary"));
+  int beforeOwnDrop=v.Songs.Rows.Count;var ownPath=((Song)v.Songs.Rows[0].Tag).Source;typeof(MainView).GetField("libraryDragActive",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(v,true);
+  try{v.ReceiveFileDrop(v.Songs,new[]{ownPath},-1);v.ReceiveFileDrop(v,new[]{ownPath},-1);Pump();Check(v.Songs.Rows.Count==beforeOwnDrop&&!(bool)Field(c,"busy"),"Interne Einzel-/Mehrfachmarkierung mit Selbstdrop ersetzt Bibliothek nicht");}finally{typeof(MainView).GetField("libraryDragActive",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(v,false);}
+  v.ReceiveFileDrop(v.Songs,new[]{dropFile},-1);
   Wait(()=>!(bool)Field(c,"busy")&&Field(c,"cancel")==null);
   Wait(()=>v.Songs.Rows.Cast<DataGridViewRow>().Any(row=>String.Equals((row.Tag as Song)?.Source,dropFile,StringComparison.OrdinalIgnoreCase)));
   Check(true,"Drag-and-drop importiert WAV in Bibliothek");

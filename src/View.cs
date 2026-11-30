@@ -93,10 +93,10 @@ namespace Musikbox {
     else {if(!(clicked is Panel||clicked is Form||clicked is Label||clicked is PictureBox))return;for(Control parent=clicked;parent!=null;parent=parent.Parent)if(parent==TagEditor||parent==Player||Object.Equals(parent.Tag,"WindowChrome"))return;}
     if(SongSelectionDismissed!=null)SongSelectionDismissed();
    };
-   control.DragEnter+=(sender,e)=>e.Effect=CanDrop()&&e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;
-   control.DragOver+=(sender,e)=>e.Effect=CanDrop()&&e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;
+   control.DragEnter+=(sender,e)=>e.Effect=!libraryDragActive&&CanDrop()&&e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;
+   control.DragOver+=(sender,e)=>e.Effect=!libraryDragActive&&CanDrop()&&e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;
    control.DragDrop+=(sender,e)=>{
-    if(!CanDrop()||!e.Data.GetDataPresent(DataFormats.FileDrop))return;
+    if(libraryDragActive||!CanDrop()||!e.Data.GetDataPresent(DataFormats.FileDrop))return;
     var paths=e.Data.GetData(DataFormats.FileDrop) as string[];if(paths==null||paths.Length==0)return;
     int selected=-1;
     if(Object.ReferenceEquals(sender,Folders)){int hit=Folders.IndexFromPoint(Folders.PointToClient(new Point(e.X,e.Y)));if(hit>=0)selected=hit;}
@@ -105,7 +105,7 @@ namespace Musikbox {
    foreach(Control child in control.Controls)EnableDrop(child);
   }
   public void ReceiveFileDrop(Control source,string[] paths,int folderIndex){
-   if(!CanDrop()||paths==null||paths.Length==0)return;
+   if(libraryDragActive||!CanDrop()||paths==null||paths.Length==0)return;
    for(Control c=source;c!=null;c=c.Parent)if(c==TagEditor){if(TagPathsDropped!=null)TagPathsDropped(paths);return;}
    if(ModuleHost.Visible){
     for(Control c=source;c!=null;c=c.Parent)if(c==ModuleHost){if(moduleFilesDropped!=null)moduleFilesDropped(paths);else if(TagPathsDropped!=null)TagPathsDropped(paths);return;}

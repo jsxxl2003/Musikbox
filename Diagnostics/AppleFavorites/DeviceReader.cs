@@ -106,6 +106,7 @@ internal sealed class DeviceReader : IDisposable
     static System.Xml.Linq.XElement Frame(string command, System.Xml.Linq.XElement parameters=null,int session=2) => parameters==null ? Pl.D(("Session",Pl.N(session)),("Command",Pl.S(command))) : Pl.D(("Session",Pl.N(session)),("Command",Pl.S(command)),("Params",parameters));
     public void SendFavorite(TrialPlan plan)
     {
+        if(plan is Mp3Plan mp3&&!mp3.Existing){EnsureAbsent("/"+mp3.Destination);EnsureAbsent("/Airlock/Media/"+mp3.Sync);EnsureAbsent("/Airlock/Media/"+mp3.Sync+".mp3");}
         byte[] raw=ReadSmall("/iTunes_Control/iTunes/iTunesPrefs");
         if(!ReadSmall("/iTunes_Control/iTunes/iTunesPrefs").SequenceEqual(raw))throw new IOException("Bibliothekseinstellungen ändern sich. Test gestoppt.");
         string library=FixedHostSign.LibraryId(raw);
@@ -153,7 +154,7 @@ internal sealed class DeviceReader : IDisposable
         string stagePath="/iTunes_Control/Sync/Media/"+Pl.FreeSyncName(entries);
         byte[] operation=Pl.Encode(plan.Operations());byte[] signature=FixedHostSign.Sign(reply,operation);
         Stage(stagePath,operation);Stage(stagePath+".cig",signature);
-        log(plan is CoverPlan?"Coveraktualisierung bereitgestellt.":"Favoritenänderungen bereitgestellt.");
+        log(plan is Mp3Plan?"MP3-Import bereitgestellt.":plan is CoverPlan?"Coveraktualisierung bereitgestellt.":"Favoritenänderungen bereitgestellt.");
         wire.Send(Frame("FinishedSyncingMetadata",Pl.D(("DataclassAnchors",Pl.D(("Media",Pl.S((plan.Anchor+1).ToString())))),("SyncTypes",Pl.D(("Media",Pl.N(1)))))));
         for(int i=0;i<128;i++)
         {
@@ -161,10 +162,23 @@ internal sealed class DeviceReader : IDisposable
             if(name=="Ping"){wire.Send(Frame("Pong"));continue;}
             if(name=="SyncFinished"){if(Pl.Get(f,"Session").Value!="2")throw new IOException("Falsche Sync-Abschlusssitzung.");log("Synchronisationsdienst meldet Abschluss. Ergebnis wird jetzt zurückgelesen.");return;}
             if(name=="SyncFailed")throw new IOException("iPhone meldet Sync-Fehler: "+Pl.Get(f,"Params").ToString());
-            if(name=="AssetManifest"){if(plan is CoverPlan cover){var responses=cover.ManifestResponses(f);SendCoverFile(cover.Sync,cover.Jpeg);cover.ImageSent=true;foreach(var response in responses)wire.Send(response);}else foreach(var replyFrame in Pl.DeclineAncillary(f,plan.KnownAssetIds,log))wire.Send(replyFrame);continue;}
+            if(name=="AssetManifest"){if(plan is Mp3Plan audio){var responses=audio.ManifestResponses(f);SendAudioFile(audio);audio.Sent=true;foreach(var response in responses)wire.Send(response);}else if(plan is CoverPlan cover){var responses=cover.ManifestResponses(f);SendCoverFile(cover.Sync,cover.Jpeg);cover.ImageSent=true;foreach(var response in responses)wire.Send(response);}else foreach(var replyFrame in Pl.DeclineAncillary(f,plan.KnownAssetIds,log))wire.Send(replyFrame);continue;}
             if(name!="Progress"&&name!="AssetMetrics"&&name!="InstalledAssets"&&name!="SyncAllowed")throw new IOException("Unerwartete ATC-Nachricht: "+name);
         }
         throw new IOException("Kein eindeutiger Sync-Abschluss. Keine automatische Wiederholung.");
+    }
+    internal void EnsureAbsent(string path){var code=LibiMobileDevice.Instance.Afc.afc_get_file_info(afc,path,out _);if((int)code!=8)throw new IOException("Dateiziel bereits vorhanden oder nicht sicher prüfbar. Kein Überschreiben.");}
+    internal byte[] ReadAudioHash(string path,long expected){
+        if(!Mp3Paths.ReadAllowed(path))throw new IOException("Audio-Lesepfad gesperrt.");var api=LibiMobileDevice.Instance.Afc;ulong h=0;Check((int)api.afc_file_open(afc,path,AfcFileMode.FopenRdonly,ref h),"MP3 zurücklesen");
+        try{using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);var buffer=new byte[256*1024];long total=0;while(true){uint n=0;var error=api.afc_file_read(afc,h,buffer,(uint)buffer.Length,ref n);if((int)error!=0&&(int)error!=14)Check((int)error,"MP3 zurücklesen");if(n==0)break;if(n>buffer.Length||(total+=n)>expected)throw new IOException("MP3-Länge stimmt nicht.");hash.AppendData(buffer,0,(int)n);}if(total!=expected)throw new IOException("MP3 unvollständig.");return hash.GetHashAndReset();}finally{api.afc_file_close(afc,h);}
+    }
+    void SendAudioFile(Mp3Plan plan){
+        string staged="/Airlock/Media/"+plan.Sync+".mp3",bare="/Airlock/Media/"+plan.Sync;
+        if(!Mp3Paths.StagingAllowed(staged)||!Mp3Paths.StagingAllowed(bare)||!Mp3Paths.ReadAllowed("/"+plan.Destination))throw new IOException("MP3-Zielpfad gesperrt.");EnsureAbsent(staged);EnsureAbsent(bare);EnsureAbsent("/"+plan.Destination);
+        var api=LibiMobileDevice.Instance.Afc;ulong h=0;using var source=new FileStream(plan.Request.Source,FileMode.Open,FileAccess.Read,FileShare.Read);if(source.Length!=plan.Size||!SHA256.HashData(source).SequenceEqual(plan.Hash))throw new IOException("MP3-Quelle wurde geändert.");source.Position=0;
+        Check((int)api.afc_file_open(afc,staged,AfcFileMode.FopenWronly,ref h),"Neue MP3 bereitstellen");
+        try{var buffer=new byte[256*1024];int read;long total=0;while((read=source.Read(buffer,0,buffer.Length))>0){int offset=0;while(offset<read){var part=buffer.AsSpan(offset,read-offset).ToArray();uint n=0;Check((int)api.afc_file_write(afc,h,part,(uint)part.Length,ref n),"MP3 übertragen");if(n==0||n>part.Length)throw new IOException("MP3-Schreibvorgang unvollständig.");offset+=(int)n;}total+=read;log("MP3 übertragen: "+total+" / "+plan.Size+" Bytes");}}finally{api.afc_file_close(afc,h);}
+        if(!ReadAudioHash(staged,plan.Size).SequenceEqual(plan.Hash))throw new IOException("MP3-Staging nicht bytegenau.");EnsureAbsent(bare);EnsureAbsent("/"+plan.Destination);Check((int)api.afc_rename_path(afc,staged,bare),"MP3 für iPhone freigeben");log("MP3 geschrieben und bytegenau zurückgelesen.");
     }
     public byte[] ReadSavedArtworkDb()
     {
