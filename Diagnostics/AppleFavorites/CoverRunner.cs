@@ -30,7 +30,7 @@ internal static class CoverRunner
         finally
         {
             try{if(Directory.Exists(work))Directory.Delete(work,true);}catch{}
-            File.WriteAllText(Path.Combine(folder,"Ergebnis.json"),JsonSerializer.Serialize(result,Report.Json),Encoding.UTF8);
+            TransferResultFile.Write(folder,result);
             File.WriteAllText(Path.Combine(folder,"Bericht.txt"),result.Message,Encoding.UTF8);
             try{Report.Package(folder);}catch(Exception e){Log("Bericht-ZIP konnte nicht erstellt werden: "+e.Message);}
         }

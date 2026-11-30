@@ -101,7 +101,7 @@ internal static class BatchRunner
         finally
         {
             try{if(Directory.Exists(work))Directory.Delete(work,true);}catch{}
-            File.WriteAllText(Path.Combine(folder,"Ergebnis.json"),JsonSerializer.Serialize(result,Report.Json),Encoding.UTF8);
+            TransferResultFile.Write(folder,result);
             File.WriteAllText(Path.Combine(folder,"Bericht.txt"),result.Message,Encoding.UTF8);
         }
         return result.Success?0:1;

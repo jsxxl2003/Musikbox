@@ -33,12 +33,10 @@ namespace Musikbox {
      if(running)return;var selected=jobs.Where(j=>j.Command=="--batch"?dialog.Favorites.Checked:dialog.Covers.Checked).ToList();if(selected.Count==0)return;
      running=true;bool success=false;int verified=0;start.Enabled=close.Enabled=dialog.Favorites.Enabled=dialog.Covers.Enabled=dialog.ChooseCover.Enabled=false;SetBusy(true);progressTimer.Start();
      try{
-      foreach(var job in selected){activeRoot=job.Root;activeLabel=(verified+1)+" / "+selected.Count+" · "+job.Label;status.Text=activeLabel;
+      await IphoneTransferSequence.RunAsync(selected,async job=>{activeRoot=job.Root;activeLabel=(verified+1)+" / "+selected.Count+" · "+job.Label;status.Text=activeLabel;
        await Task.Run(()=>{var info=new ProcessStartInfo(exe){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Path.GetDirectoryName(exe)};info.ArgumentList.Add(job.Command);info.ArgumentList.Add(job.Input);info.ArgumentList.Add(job.Root);using(var process=Process.Start(info)){if(!process.WaitForExit(180000)){process.Kill(true);throw new TimeoutException("Zeitlimit erreicht. Bitte das Ergebnis auf dem iPhone prüfen; keine automatische Wiederholung.");}}});
-       FavoriteTransferResult result;using(var f=File.OpenRead(Path.Combine(job.Root,"Ergebnis.json")))result=(FavoriteTransferResult)new DataContractJsonSerializer(typeof(FavoriteTransferResult)).ReadObject(f);
-       if(!IphoneTransferCompletion.Verified(result))throw new InvalidOperationException(result?.Message??"Übertragung nicht bestätigt.");
-       if(job.Command=="--batch"&&result.Items!=null)foreach(var entry in result.Items)favoriteChoices.Set(entry.Source,entry.Favorite);verified++;
-      }
+       return IphoneTransferResults.Read(Path.Combine(job.Root,"Ergebnis.json"));
+      },(job,result)=>{if(job.Command=="--batch"&&result.Items!=null)foreach(var entry in result.Items)favoriteChoices.Set(entry.Source,entry.Favorite);verified++;});
       success=true;v.Status.Text="An iPhone gesendet · alle ausgewählten Favoriten und Cover überprüft.";v.Songs.Invalidate();
      }catch(Exception ex){status.Text=verified+" / "+selected.Count+" Übertragungsschritte bestätigt.\r\n"+ex.Message+"\r\nBericht: "+root;v.Status.Text="iPhone-Übertragung unvollständig: "+ex.Message;}
      finally{progressTimer.Stop();activeRoot=null;running=false;SetBusy(false);close.Enabled=reportOpen.Enabled=true;}

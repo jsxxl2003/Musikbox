@@ -1,0 +1,17 @@
+using System;using System.IO;using System.Text;using System.Runtime.Serialization.Json;using System.Collections.Generic;using System.Threading.Tasks;
+namespace Musikbox {
+ public static class IphoneTransferResults {
+  public static FavoriteTransferResult Read(string path){
+   // The USB helper writes UTF-8 with a BOM. Decode it before giving JSON to
+   // DataContractJsonSerializer, which rejects that BOM on a raw byte stream.
+   using(var reader=new StreamReader(path,Encoding.UTF8,true))
+   using(var json=new MemoryStream(Encoding.UTF8.GetBytes(reader.ReadToEnd())))
+    return (FavoriteTransferResult)new DataContractJsonSerializer(typeof(FavoriteTransferResult)).ReadObject(json);
+  }
+ }
+ public static class IphoneTransferSequence {
+  public static async Task RunAsync(IEnumerable<IphoneTransferJob> jobs,Func<IphoneTransferJob,Task<FavoriteTransferResult>> execute,Action<IphoneTransferJob,FavoriteTransferResult> verified){
+   foreach(var job in jobs){var result=await execute(job);if(!IphoneTransferCompletion.Verified(result))throw new InvalidOperationException(result?.Message??"Übertragung nicht bestätigt.");verified(job,result);}
+  }
+ }
+}
