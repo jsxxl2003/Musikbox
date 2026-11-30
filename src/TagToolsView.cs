@@ -12,6 +12,6 @@ namespace Musikbox {public partial class Controller {
  options.Controls.Add(MainView.StudioButton("Tags auswählen",()=>{using(var d=new OutputFormatView(pattern.Text))if(d.ShowDialog(v)==DialogResult.OK){pattern.Text=d.Pattern;savePattern();}}));
  options.Controls.Add(MainView.StudioButton("Änderungen speichern",()=>{try{savePattern();v.Status.Text="Tag-Einstellungen und Muster gespeichert.";}catch(Exception ex){AppMessage.Show(v,ex.Message,"Tag-Einstellungen konnten nicht gespeichert werden");}},true));
  v.TagEditor.ApplyFormat();
-options.Controls.Add(MainView.StudioButton("Apple-Favoriten übernehmen",TransferAppleFavorites));options.Controls.Add(MainView.StudioButton("Metadaten bearbeiten …",()=>Run(EditTags)));v.ShowModule(panel,paths=>SelectWorkingPaths(paths));
+options.Controls.Add(MainView.StudioButton("an iPhone senden",()=>Run(SendToIphone)));options.Controls.Add(MainView.StudioButton("Metadaten bearbeiten …",()=>Run(EditTags)));v.ShowModule(panel,paths=>SelectWorkingPaths(paths));
  }
 }}

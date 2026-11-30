@@ -114,3 +114,12 @@ Neuer Stand: native Protokollpruefungen und Favoriten-Persistenz/Windows-Steuere
 ## v0.65.16 iPhone-Coverversuch
 
 Neue Windows-Pruefungen fuer Bildvorbereitung und getrennte Cover-Synchronisation im vorhandenen Helper-Selbsttest. Vollstaendige vorhandene Regression bleibt verpflichtend; tatsaechlicher Ausfuehrungsstatus im zugehoerigen Actions-Lauf/qs-output. Physische Coveranzeige auf dem iPhone und das erste reale JPEG-Readback sind bis zum Nutzertest nicht bestaetigt. Favoritenfunktion in v0.65.15 ist inzwischen durch Jen bestaetigt.
+
+
+## v0.65.17 – gemeinsamer iPhone-Versand und lesbarer Dialog (30.11.2026)
+
+Jen bestaetigt die echte Coveruebernahme mit v0.65.16. Favoriten und Cover werden jetzt ueber einen gemeinsamen Button „an iPhone senden“ rechts im Metadatenbereich, im Tag-Editor, Cover-Studio, Export und Kontextmenue erreicht. Der gemeinsame Dialog zeigt Anzahl und getrennte Auswahl fuer Favoriten/Cover. Nur markierte eigene MP3-Titel werden verwendet, keine stille Uebertragung der gesamten Bibliothek. Unberuehrte Favoriten bleiben unveraendert. Vorhandene Cover werden je Titel vorbereitet; bei einem einzelnen Titel kann ein Bild ausgewaehlt und in der Vorschau geprueft werden. Fehlende Cover werden bei Mehrfachauswahl mit sichtbarem Zaehler ausgelassen. Albumcover koennen wie im bestaetigten Coverweg mitaktualisiert werden.
+
+Ein Start uebertraegt die gewaehlten Favoriten und anschliessend jedes eigene Titelcover in getrennt verifizierten USB-Sitzungen. Der bestaetigte native Favoriten-/Coverpfad bleibt unveraendert. Bei unvollstaendiger Sitzung, fehlender Nachkontrolle oder Fehler stoppt die Folge ohne automatische Wiederholung; Meldung und Berichtordner bleiben sichtbar. Nur nach Erfolg und abgeschlossenem Sync aller ausgewaehlten Schritte schliesst der Dialog automatisch. Hinweistext und Buttonzeile erhalten inhaltsabhaengige Hoehe mit Zeilenumbruch anstelle der bisherigen festen 85/60 Pixel.
+
+Neue Windows-Pruefung: lange Anleitung bei mehreren Fensterbreiten/grosser Schrift vollstaendig im Layout, Protokollflaeche und umgebrochene Buttons erreichbar, automatische Schliessbedingung nur bei vollstaendig bestaetigten Ergebnissen. Gesamte bisherige Pruefkette bleibt erhalten. Der gemeinsame Mehrschritt-Ablauf ist bis Jens Test auf dem iPhone noch nicht physisch bestaetigt. Direkte Neuuebertragung von MP3-Audiodateien bleibt offen; diese Version sendet Sterne und Cover fuer bereits auf dem iPhone vorhandene Titel.
