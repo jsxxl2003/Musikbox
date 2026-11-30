@@ -23,3 +23,7 @@ fbiba/rustunes, commit 70f7da82c0dc6c457d24e104a37ebae380c2e697 (MIT).
 https://github.com/fbiba/rustunes
 Copyright (c) 2026 Feim Biba. See rustunes-LICENSE.txt.
 No Apple code or Apple DLL is redistributed by this diagnostic.
+
+TagLibSharp 2.3.0: local MP3 metadata and format inspection; LGPL-2.1-or-later.
+https://github.com/mono/taglib-sharp
+The portable package includes the shared license/source notices; original MP3s are read only.
