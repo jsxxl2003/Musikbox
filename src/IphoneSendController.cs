@@ -38,7 +38,7 @@ namespace Musikbox {
      try{
       await IphoneTransferSequence.RunAsync(selected,async job=>{activeStep=verified+1;activeRoot=job.Root;activeLabel=(verified+1)+" / "+selected.Count+" · "+job.Label;status.Text=activeLabel;
        return await iphoneWorker.RunAsync(job);
-      },(job,result)=>{if(job.Command=="--batch"&&result.Items!=null)foreach(var entry in result.Items)favoriteChoices.Set(entry.Source,entry.Favorite);verified++;});
+      },(job,result)=>{if(job.Command=="--batch"&&result.Items!=null)foreach(var entry in result.Items){var current=favoriteChoices.Get(entry.Source);if(!current.HasValue||current.Value==entry.Favorite)favoriteChoices.Set(entry.Source,entry.Favorite);}verified++;});
       success=true;v.Status.Text="An iPhone gesendet · alle ausgewählten Dateien, Favoriten und Cover überprüft.";v.Songs.Invalidate();
      }catch(Exception ex){status.Text=verified+" / "+selected.Count+" Übertragungsschritte bestätigt.\r\n"+ex.Message+"\r\nBericht: "+root;v.Status.Text="iPhone-Übertragung unvollständig: "+ex.Message;if(!dialog.Visible)dialog.Show(v);dialog.Activate();}
      finally{progressTimer.Stop();transferWatch.Stop();activeRoot=null;running=false;iphoneSending=false;close.Enabled=reportOpen.Enabled=true;}
