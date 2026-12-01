@@ -26,7 +26,7 @@ namespace Musikbox {
     dialog.Covers.Text="Cover ("+coverJobs.Count+" / "+songs.Count+")";dialog.Covers.Enabled=dialog.Covers.Checked=coverJobs.Count>0;
     dialog.ChooseCover.Visible=songs.Count==1;
     Action updateStart=()=>start.Enabled=dialog.Files.Checked||(dialog.Favorites.Checked&&dialog.Favorites.Enabled)||(dialog.Covers.Checked&&dialog.Covers.Enabled);
-    dialog.Files.CheckedChanged+=(s,e)=>updateStart();dialog.Favorites.CheckedChanged+=(s,e)=>updateStart();dialog.Covers.CheckedChanged+=(s,e)=>updateStart();updateStart();
+    dialog.Files.CheckedChanged+=(s,e)=>{dialog.Covers.Enabled=!dialog.Files.Checked&&jobs.Any(j=>j.Command=="--cover");dialog.Covers.Text=dialog.Files.Checked?"Cover neuer MP3s automatisch":"Cover nachträglich ("+jobs.Count(j=>j.Command=="--cover")+")";updateStart();};dialog.Favorites.CheckedChanged+=(s,e)=>updateStart();dialog.Covers.CheckedChanged+=(s,e)=>updateStart();updateStart();
     status.Text=coverJobs.Count<songs.Count?"Für "+(songs.Count-coverJobs.Count)+" Titel ist kein lokales Cover vorhanden. "+(songs.Count==1?"Bei Bedarf „Cover auswählen“ verwenden.":"Diese Titel werden bei der Coverübernahme ausgelassen."):"Vorhandene lokale Cover werden übertragen.";
     dialog.ChooseCover.Click+=(s,e)=>{try{using(var picker=new AppOpenFileDialog{Filter="Coverbilder|*.jpg;*.jpeg;*.png",Title="Cover für "+songs[0].Artist+" – "+songs[0].Title+" auswählen"}){if(picker.ShowDialog(dialog)!=DialogResult.OK)return;var job=PrepareIphoneCover(songs[0],File.ReadAllBytes(picker.FileName),Path.Combine(root,"Cover-"+(++coverIndex).ToString("D3")));jobs.RemoveAll(j=>j.Command=="--cover");jobs.Add(job);dialog.SetPreview(job.Preview);dialog.Covers.Text="Cover (1 / 1)";dialog.Covers.Enabled=dialog.Covers.Checked=true;status.Text="Ausgewähltes Cover wird übertragen.";updateStart();}}catch(Exception ex){AppMessage.Show(dialog,ex.Message);}};
     close.Click+=(s,e)=>dialog.Close();reportOpen.Click+=(s,e)=>Process.Start(new ProcessStartInfo(root){UseShellExecute=true});
@@ -35,20 +35,20 @@ namespace Musikbox {
     start.Click+=async(s,e)=>{
      if(running)return;var selected=jobs.Where(j=>j.Command=="--mp3"?dialog.Files.Checked:j.Command=="--batch"?dialog.Favorites.Checked:dialog.Covers.Checked).ToList();if(selected.Count==0)return;
      if(dialog.Files.Checked){
-      var grouped=new List<IphoneTransferJob>();foreach(var audio in selected.Where(j=>j.Command=="--mp3")){
+      var grouped=new List<IphoneTransferJob>();var requests=new List<FavoriteTransferItem>();foreach(var audio in selected.Where(j=>j.Command=="--mp3")){
        FavoriteTransferItem request;using(var f=File.OpenRead(audio.Input))request=(FavoriteTransferItem)new DataContractJsonSerializer(typeof(FavoriteTransferItem)).ReadObject(f);
        var favorite=dialog.Favorites.Checked?items.FirstOrDefault(x=>String.Equals(x.Source,request.Source,StringComparison.OrdinalIgnoreCase)):null;
        request.ApplyFavorite=favorite!=null;if(favorite!=null)request.Favorite=favorite.Favorite;
-       if(dialog.Covers.Checked)foreach(var cover in jobs.Where(j=>j.Command=="--cover")){IphoneCoverRequest picture;using(var f=File.OpenRead(cover.Input))picture=(IphoneCoverRequest)new DataContractJsonSerializer(typeof(IphoneCoverRequest)).ReadObject(f);if(String.Equals(picture.Track.Source,request.Source,StringComparison.OrdinalIgnoreCase)){request.JpegPath=picture.JpegPath;request.Sha256=picture.Sha256;break;}}
+       foreach(var cover in jobs.Where(j=>j.Command=="--cover")){IphoneCoverRequest picture;using(var f=File.OpenRead(cover.Input))picture=(IphoneCoverRequest)new DataContractJsonSerializer(typeof(IphoneCoverRequest)).ReadObject(f);if(String.Equals(picture.Track.Source,request.Source,StringComparison.OrdinalIgnoreCase)){request.JpegPath=picture.JpegPath;request.Sha256=picture.Sha256;break;}}
        using(var f=File.Create(audio.Input))new DataContractJsonSerializer(typeof(FavoriteTransferItem)).WriteObject(f,request);
-       audio.Label="Titel komplett: "+request.Artist+" – "+request.Title;grouped.Add(audio);
-      }selected=grouped;
+       requests.Add(request);
+      }string folder=Path.Combine(root,"MP3-Serie");Directory.CreateDirectory(folder);string input=Path.Combine(folder,"Auftrag.json");using(var f=File.Create(input))new DataContractJsonSerializer(typeof(List<FavoriteTransferItem>)).WriteObject(f,requests);grouped.Add(new IphoneTransferJob{Root=folder,Input=input,Command="--mp3-batch",Label=requests.Count+" MP3-Titel gemeinsam"});selected=grouped;
      }
      totalSteps=selected.Count;running=true;bool success=false;int verified=0;start.Enabled=close.Enabled=dialog.Files.Enabled=dialog.Favorites.Enabled=dialog.Covers.Enabled=dialog.ChooseCover.Enabled=false;iphoneSending=true;transferWatch.Restart();progressTimer.Start();
      try{
       await IphoneTransferSequence.RunAsync(selected,async job=>{activeStep=verified+1;activeRoot=job.Root;activeLabel=(verified+1)+" / "+selected.Count+" · "+job.Label;status.Text=activeLabel;
        return await iphoneWorker.RunAsync(job);
-      },(job,result)=>{if((job.Command=="--batch"||job.Command=="--mp3")&&result.Items!=null)foreach(var entry in result.Items){var current=favoriteChoices.Get(entry.Source);if(!current.HasValue||current.Value==entry.Favorite)favoriteChoices.Set(entry.Source,entry.Favorite);}verified++;});
+      },(job,result)=>{if((job.Command=="--batch"||job.Command=="--mp3"||job.Command=="--mp3-batch")&&result.Items!=null)foreach(var entry in result.Items){var current=favoriteChoices.Get(entry.Source);if(!current.HasValue||current.Value==entry.Favorite)favoriteChoices.Set(entry.Source,entry.Favorite);}verified++;});
       success=true;v.Status.Text="An iPhone gesendet · alle ausgewählten Dateien, Favoriten und Cover überprüft.";v.Songs.Invalidate();
      }catch(Exception ex){status.Text=verified+" / "+selected.Count+" Übertragungsschritte bestätigt.\r\n"+ex.Message+"\r\nBericht: "+root;v.Status.Text="iPhone-Übertragung unvollständig: "+ex.Message;if(!dialog.Visible)dialog.Show(v);dialog.Activate();}
      finally{progressTimer.Stop();transferWatch.Stop();activeRoot=null;running=false;iphoneSending=false;close.Enabled=reportOpen.Enabled=true;}

@@ -107,6 +107,7 @@ internal sealed class DeviceReader : IDisposable
     public void SendFavorite(TrialPlan plan)
     {
         if(plan is Mp3Plan mp3&&!mp3.Existing){EnsureAbsent("/"+mp3.Destination);EnsureAbsent("/Airlock/Media/"+mp3.Sync);EnsureAbsent("/Airlock/Media/"+mp3.Sync+".mp3");}
+        if(plan is Mp3BatchPlan batch)foreach(var audio in batch.Tracks){EnsureAbsent("/"+audio.Destination);EnsureAbsent("/Airlock/Media/"+audio.Sync);EnsureAbsent("/Airlock/Media/"+audio.Sync+".mp3");}
         byte[] raw=ReadSmall("/iTunes_Control/iTunes/iTunesPrefs");
         if(!ReadSmall("/iTunes_Control/iTunes/iTunesPrefs").SequenceEqual(raw))throw new IOException("Bibliothekseinstellungen ändern sich. Test gestoppt.");
         string library=FixedHostSign.LibraryId(raw);
@@ -156,13 +157,13 @@ internal sealed class DeviceReader : IDisposable
         Stage(stagePath,operation);Stage(stagePath+".cig",signature);
         log(plan is Mp3Plan?"MP3-Import bereitgestellt.":plan is CoverPlan?"Coveraktualisierung bereitgestellt.":"Favoritenänderungen bereitgestellt.");
         wire.Send(Frame("FinishedSyncingMetadata",Pl.D(("DataclassAnchors",Pl.D(("Media",Pl.S((plan.Anchor+1).ToString())))),("SyncTypes",Pl.D(("Media",Pl.N(1)))))));
-        for(int i=0;i<128;i++)
+        for(int i=0;i<(plan is Mp3BatchPlan?8192:128);i++)
         {
             var f=wire.Receive();string name=Pl.Get(f,"Command").Value;
             if(name=="Ping"){wire.Send(Frame("Pong"));continue;}
             if(name=="SyncFinished"){if(Pl.Get(f,"Session").Value!="2")throw new IOException("Falsche Sync-Abschlusssitzung.");log("Synchronisationsdienst meldet Abschluss. Ergebnis wird jetzt zurückgelesen.");return;}
             if(name=="SyncFailed")throw new IOException("iPhone meldet Sync-Fehler: "+Pl.Get(f,"Params").ToString());
-            if(name=="AssetManifest"){if(plan is Mp3Plan audio){var responses=audio.ManifestResponses(f);if(audio.WantsAudio){SendAudioFile(audio);audio.Sent=true;}if(audio.WantsCover){SendCoverFile(audio.Sync,audio.Cover.Jpeg);audio.Cover.ImageSent=true;}foreach(var response in responses)wire.Send(response);}else if(plan is CoverPlan cover){var responses=cover.ManifestResponses(f);SendCoverFile(cover.Sync,cover.Jpeg);cover.ImageSent=true;foreach(var response in responses)wire.Send(response);}else foreach(var replyFrame in Pl.DeclineAncillary(f,plan.KnownAssetIds,log))wire.Send(replyFrame);continue;}
+            if(name=="AssetManifest"){if(plan is Mp3BatchPlan group){foreach(var response in group.Respond(f,audio=>{log("Titel "+(group.Tracks.IndexOf(audio)+1)+" / "+group.Tracks.Count+" · "+audio.Request.Artist+" – "+audio.Request.Title);if(audio.WantsAudio){SendAudioFile(audio);audio.Sent=true;}if(audio.WantsCover){SendCoverFile(audio.Sync,audio.Cover.Jpeg);audio.Cover.ImageSent=true;}}))wire.Send(response);}else if(plan is Mp3Plan audio){var responses=audio.ManifestResponses(f);if(audio.WantsAudio){SendAudioFile(audio);audio.Sent=true;}if(audio.WantsCover){SendCoverFile(audio.Sync,audio.Cover.Jpeg);audio.Cover.ImageSent=true;}foreach(var response in responses)wire.Send(response);}else if(plan is CoverPlan cover){var responses=cover.ManifestResponses(f);SendCoverFile(cover.Sync,cover.Jpeg);cover.ImageSent=true;foreach(var response in responses)wire.Send(response);}else foreach(var replyFrame in Pl.DeclineAncillary(f,plan.KnownAssetIds,log))wire.Send(replyFrame);continue;}
             if(name!="Progress"&&name!="AssetMetrics"&&name!="InstalledAssets"&&name!="SyncAllowed")throw new IOException("Unerwartete ATC-Nachricht: "+name);
         }
         throw new IOException("Kein eindeutiger Sync-Abschluss. Keine automatische Wiederholung.");

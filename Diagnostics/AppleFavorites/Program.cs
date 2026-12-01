@@ -10,6 +10,7 @@ internal static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if (args.Length == 3 && args[0] == "--mp3-batch") return Mp3BatchRunner.Run(args[1],args[2]);
         if (args.Length == 3 && args[0] == "--mp3") return Mp3Runner.Run(args[1],args[2]);
         if (args.Length == 3 && args[0] == "--cover") return CoverRunner.Run(args[1],args[2]);
         if (args.Length == 3 && args[0] == "--batch") return BatchRunner.Run(args[1],args[2]);
