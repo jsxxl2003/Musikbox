@@ -230,3 +230,8 @@ Der iPhone-Ablauf verwendet jetzt eine eigene Sitzungsvariable statt SetBusy und
 Nativer Prozessstart, Warten und Ergebnislesen sind in einen austauschbaren Transferworker ausgegliedert und laufen zusammen auf einem Hintergrundtask. Vollstaendige echte Geraete-, Datenbank- und Bytepruefungen bleiben unveraendert. Ein Nachlesen darf weiterhin Zeit benoetigen, es darf dabei aber nicht die App-Navigation oder Markierung sperren. Der Abschluss schaltet keine inzwischen anderweitig verwendeten Controls oder Auswahlen mehr global zurueck.
 
 Neuer echter Windows-Hauptfenstertest mit absichtlich wartendem Transferworker: produktiven Uebernahmebutton starten, Statusfenster nach simuliertem SyncFinished ausblenden lassen, Kategorien Statistiken/Export/Bibliothek tatsaechlich per Button oeffnen, native Strg-Mausklicks zur Mehrfachwahl, Formatter-Aufruf mit Index -1 und native Mausbewegung ueber Zeilenkopf-Fehlersymbol, Doppelsendeschutz, spaeteren Abschluss und erhaltene geaenderte Auswahl/Bibliothek/Originaldateien pruefen. Kein echtes iPhone im automatisierten Test. Gesamte bisherige Pruefkette bleibt erhalten. Basis: vollstaendige 0.65.22, Remote 9a6eb844de213053b229a75b8dd3caa48f7e78e5.
+
+
+## v0.65.24 · Favoriten sortieren
+
+Klick auf den Spaltenkopf Favorit sortiert zunächst die markierten Sterne nach vorne; erneuter Klick kehrt die Reihenfolge um. Ausgewertet wird die gespeicherte Favoritenwahl pro Titel. Die Auswahl und die Favoritenwerte bleiben erhalten. Windows-Regression prüft beide Richtungen mit echten Kopf-Mausklicks sowie Auswahl und unveränderte Statuswerte.
