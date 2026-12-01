@@ -22,6 +22,11 @@ jobs:
         run: |
           dotnet build MusikboxWerkstatt.csproj -c Release -p:NuGetAudit=false
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: iPhone-Hintergrundbedienung und Zeilenkopf-Regression
+        shell: pwsh
+        run: |
+          dotnet run --project v064/IphoneUi23.csproj -c Release -p:NuGetAudit=false 2>&1 | Tee-Object qs-output/IphoneUi23.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Apple-Favoriten-Werkzeug und Protokollpruefung
         shell: pwsh
         run: |
@@ -50,11 +55,6 @@ jobs:
           dotnet run --project v064/QS-Windows.csproj -c Release -p:NuGetAudit=false 2>&1 | Tee-Object qs-output/QS-Windows.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet run --project v064/Workspace64.csproj -c Release -p:NuGetAudit=false 2>&1 | Tee-Object qs-output/Workspace64.txt
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: iPhone-Hintergrundbedienung und Zeilenkopf-Regression
-        shell: pwsh
-        run: |
-          dotnet run --project v064/IphoneUi23.csproj -c Release -p:NuGetAudit=false 2>&1 | Tee-Object qs-output/IphoneUi23.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Windows-Publish
         shell: pwsh
