@@ -42,6 +42,7 @@ namespace Musikbox {
 
   async void SaveSideTagsToFiles(){
    if(busy)return;
+   int horizontal=v.Songs.HorizontalScrollingOffset;
    try{
     if(!v.Songs.EndEdit()){v.Status.Text="Bitte die aktuelle Eingabe korrigieren oder mit Escape abbrechen.";return;}
     var selected=SelectedSongs();if(selected.Count==0){v.Status.Text="Bitte zuerst Titel markieren.";return;}
@@ -61,7 +62,7 @@ namespace Musikbox {
     plan=plan.Where(change=>change.Fields.Count>0||change.Target!=change.Source).ToList();
     if(plan.Count==0){v.Status.Text="Keine Metadatenänderungen zum Speichern.";return;}
     TagConversion.Validate(plan);
-    int horizontal=v.Songs.HorizontalScrollingOffset;bool started=false,saved=false;PlaybackInfo resume=null;Song resumeSong=playerSong;
+    bool started=false,saved=false;PlaybackInfo resume=null;Song resumeSong=playerSong;
     try{
      // The explicit file action owns the draft, including edits in the grid.
      sideCommitting=true;try{SetBusy(true);started=true;}finally{sideCommitting=false;}
@@ -77,7 +78,7 @@ namespace Musikbox {
      if(started){sideCommitting=true;try{SetBusy(false);}finally{sideCommitting=false;}if(!saved){for(int i=0;i<fields.Length;i++){fields[i].Text=texts[i];flags[i].Checked=checkedFields[i];}}v.Songs.HorizontalScrollingOffset=horizontal;}
     }
     if(saved)v.Status.Text="Metadaten in "+plan.Count+" Dateien gespeichert";
-   }catch(Exception ex){AppMessage.Show(v,ex.Message,"Änderungen konnten nicht gespeichert werden");}finally{if(busy){sideCommitting=true;try{SetBusy(false);}finally{sideCommitting=false;}}}
+   }catch(Exception ex){AppMessage.Show(v,ex.Message,"Änderungen konnten nicht gespeichert werden");}finally{if(busy){sideCommitting=true;try{SetBusy(false);}finally{sideCommitting=false;}}v.Songs.HorizontalScrollingOffset=horizontal;}
   }
  }
 }
