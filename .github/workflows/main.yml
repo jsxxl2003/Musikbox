@@ -1,7 +1,7 @@
 name: Musikbox-Werkstatt Windows Build
 on:
   push:
-    branches: [main, entwicklung/iphone-groups-06522]
+    branches: [main, entwicklung/iphone-background-06523]
   workflow_dispatch:
 concurrency:
   group: musikbox-${{ github.ref }}
@@ -50,6 +50,11 @@ jobs:
           dotnet run --project v064/QS-Windows.csproj -c Release -p:NuGetAudit=false 2>&1 | Tee-Object qs-output/QS-Windows.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet run --project v064/Workspace64.csproj -c Release -p:NuGetAudit=false 2>&1 | Tee-Object qs-output/Workspace64.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: iPhone-Hintergrundbedienung und Zeilenkopf-Regression
+        shell: pwsh
+        run: |
+          dotnet run --project v064/IphoneUi23.csproj -c Release -p:NuGetAudit=false 2>&1 | Tee-Object qs-output/IphoneUi23.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Windows-Publish
         shell: pwsh
@@ -122,7 +127,7 @@ jobs:
       - name: Programm mit Sherpa-Sprachmodell ausliefern
         uses: actions/upload-artifact@v4
         with:
-          name: MW-065-22-Programm
+          name: MW-065-23-Programm
           path: build-output/
           if-no-files-found: error
       - name: Sherpa-Modell auch im vorhandenen Werkzeugpaket bereitstellen
@@ -131,10 +136,10 @@ jobs:
       - name: Vollstaendiges Paket und Entpackpruefung
         shell: pwsh
         run: ./Bauen.ps1 -WerkzeugePfad "$env:RUNNER_TEMP/MW-Werkzeuge" -PublishOrdner "$env:GITHUB_WORKSPACE/build-output" -Pruefprotokolle "$env:GITHUB_WORKSPACE/qs-output" -Ausgabeordner "$env:RUNNER_TEMP/Paket"
-      - name: Komplettpaket MW-065-22
+      - name: Komplettpaket MW-065-23
         uses: actions/upload-artifact@v4
         with:
-          name: MW-065-22
+          name: MW-065-23
           path: ${{ runner.temp }}/Paket/MW/
           include-hidden-files: true
           compression-level: 6
