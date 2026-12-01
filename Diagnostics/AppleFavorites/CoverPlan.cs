@@ -92,15 +92,17 @@ internal sealed class CoverPlan:TrialPlan
     bool Scope(SortedDictionary<string,string> row,bool source) => (!source||row.GetValueOrDefault("artwork_source_type")=="300")&&((row.GetValueOrDefault("entity_pid")==Item.ToString()&&row.GetValueOrDefault("entity_type")=="0"&&row.GetValueOrDefault("artwork_type")=="1")||(row.GetValueOrDefault("entity_pid")==AlbumItem.ToString()&&row.GetValueOrDefault("entity_type")=="4"&&row.GetValueOrDefault("artwork_type")=="6"));
     static string[] Canonical(IEnumerable<SortedDictionary<string,string>> rows)=>rows.Select(x=>JsonSerializer.Serialize(x)).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
     public override string Verify(string before,string after) => VerifyBatch(before,after,null);
-    internal string VerifyBatch(string before,string after,IList<CoverPlan> batch)
+    internal string VerifyBatch(string before,string after,IList<CoverPlan> batch,Dictionary<string,List<SortedDictionary<string,string>>> cache=null)
     {
+        List<SortedDictionary<string,string>> Read(string path,string table){if(cache==null)return Rows(path,table);string key=path+"\0"+table;if(!cache.TryGetValue(key,out var rows)){rows=Rows(path,table);cache[key]=rows;}return rows;}
+
         var ignored=new HashSet<string>{"artwork","artwork_token","best_artwork_token"};
         if(batch==null&&!NewTrack&&!Fingerprint(before,new HashSet<long>(),ignored).SequenceEqual(Fingerprint(after,new HashSet<long>(),ignored)))throw new IOException("Nachkontrolle: Musikdaten, Titel oder Favoriten wurden zusätzlich verändert. Kein vollständiger Erfolg bestätigt.");
         foreach(string table in new[]{"artwork_token","best_artwork_token"})
-            if(!Canonical(Rows(before,table).Where(r=>!(batch==null?Scope(r,table=="artwork_token"):batch.Any(p=>p.Scope(r,table=="artwork_token"))))).SequenceEqual(Canonical(Rows(after,table).Where(r=>!(batch==null?Scope(r,table=="artwork_token"):batch.Any(p=>p.Scope(r,table=="artwork_token")))))))throw new IOException("Nachkontrolle: Coverzuordnung eines anderen Titels wurde verändert.");
-        var oldArt=Canonical(Rows(before,"artwork"));var newArt=Rows(after,"artwork");
+            if(!Canonical(Read(before,table).Where(r=>!(batch==null?Scope(r,table=="artwork_token"):batch.Any(p=>p.Scope(r,table=="artwork_token"))))).SequenceEqual(Canonical(Read(after,table).Where(r=>!(batch==null?Scope(r,table=="artwork_token"):batch.Any(p=>p.Scope(r,table=="artwork_token")))))))throw new IOException("Nachkontrolle: Coverzuordnung eines anderen Titels wurde verändert.");
+        var oldArt=Canonical(Read(before,"artwork"));var newArt=Read(after,"artwork");
         if(newArt.Count!=oldArt.Length+(batch==null?1:batch.Count)||!oldArt.All(x=>Canonical(newArt).Contains(x)))throw new IOException("Nachkontrolle: vorhandene Coverobjekte wurden verändert oder das neue Cover fehlt.");
-        var tokens=Rows(after,"artwork_token");var best=Rows(after,"best_artwork_token");
+        var tokens=Read(after,"artwork_token");var best=Read(after,"best_artwork_token");
         if(!tokens.Any(r=>r.GetValueOrDefault("entity_pid")==Item.ToString()&&r.GetValueOrDefault("entity_type")=="0"&&r.GetValueOrDefault("artwork_source_type")=="300"&&r.GetValueOrDefault("artwork_token")==Cache.ToString())||!best.Any(r=>r.GetValueOrDefault("entity_pid")==Item.ToString()&&r.GetValueOrDefault("entity_type")=="0"&&r.GetValueOrDefault("available_artwork_token")==Cache.ToString()))throw new IOException("Das neue Cover ist noch nicht als Titelcover verfügbar.");
         var objects=newArt.Where(r=>r.GetValueOrDefault("artwork_token")==Cache.ToString()&&r.GetValueOrDefault("artwork_source_type")=="300"&&r.GetValueOrDefault("artwork_variant_type")=="0").ToList();
         if(objects.Count!=1)throw new IOException("Coverobjekt nicht eindeutig zurückgelesen.");
