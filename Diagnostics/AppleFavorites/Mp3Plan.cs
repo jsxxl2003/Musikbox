@@ -14,8 +14,14 @@ internal sealed class Mp3Plan:TrialPlan {
   if(matches>1)throw new IOException("Mehrere gleiche iPhone-Titel gefunden. Kein doppelter Import.");
   cmd.CommandText="SELECT db_pid,primary_container_pid FROM db_info";using(var r=cmd.ExecuteReader()){if(!r.Read())throw new IOException("Bibliothekskennung fehlt.");plan.Database=r.GetInt64(0);plan.Container=r.GetInt64(1);if(r.Read()||plan.Database==0||plan.Container==0)throw new IOException("Bibliothekskennung nicht eindeutig.");}
   cmd.CommandText="SELECT value FROM _MLDatabaseProperties WHERE key='MLSyncClientSyncAnchor'";if(!uint.TryParse(Convert.ToString(cmd.ExecuteScalar()),out plan.Anchor)||plan.Anchor==uint.MaxValue)throw new IOException("Sync-Stand fehlt.");
-  long Group(string table,string id,string label,string name){cmd.CommandText="SELECT \""+id+"\" FROM \""+table+"\" WHERE lower(\""+label+"\")=lower($name)";cmd.Parameters.Clear();cmd.Parameters.AddWithValue("$name",name);var ids=new List<long>();using(var r=cmd.ExecuteReader())while(r.Read())ids.Add(r.GetInt64(0));if(ids.Count>1)throw new IOException("Gruppenname nicht eindeutig: "+name);return ids.Count==1?ids[0]:0;}
-  plan.ArtistId=Group("item_artist","item_artist_pid","item_artist",request.Artist);plan.AlbumId=Group("album","album_pid","album",request.Album);
+  if(plan.Existing)return plan; // A verified installed track does not need album reallocation.
+  cmd.Parameters.Clear();cmd.CommandText="SELECT a.item_artist_pid,a.item_artist,(SELECT COUNT(*) FROM item i WHERE i.item_artist_pid=a.item_artist_pid) FROM item_artist a";
+  var artists=new List<MusicGroupCandidate>();using(var r=cmd.ExecuteReader())while(r.Read())artists.Add(new MusicGroupCandidate(r.GetInt64(0),r.GetString(1),"",r.GetInt64(2)));
+  plan.ArtistId=MusicGroupSelection.Resolve(artists,request.Artist,null);
+  cmd.CommandText="SELECT a.album_pid,a.album,COALESCE(aa.album_artist,''),(SELECT COUNT(*) FROM item i WHERE i.album_pid=a.album_pid) FROM album a LEFT JOIN album_artist aa ON aa.album_artist_pid=a.album_artist_pid";
+  var albums=new List<MusicGroupCandidate>();using(var r=cmd.ExecuteReader())while(r.Read())albums.Add(new MusicGroupCandidate(r.GetInt64(0),r.GetString(1),r.GetString(2),r.GetInt64(3)));
+  string albumArtist=string.IsNullOrWhiteSpace(plan.Tags.FirstAlbumArtist)?request.Artist:plan.Tags.FirstAlbumArtist;
+  plan.AlbumId=MusicGroupSelection.Resolve(albums,request.Album,albumArtist);
   foreach(string table in new[]{"album","item_artist","album_artist"}){cmd.CommandText="SELECT * FROM \""+table+"\"";cmd.Parameters.Clear();using var r=cmd.ExecuteReader();while(r.Read())for(int i=0;i<r.FieldCount;i++)if(r.GetName(i).EndsWith("_pid")&&!r.IsDBNull(i))occupied.Add(r.GetInt64(i));}
   long Fresh(){for(int i=0;i<100;i++){long id=BitConverter.ToInt64(RandomNumberGenerator.GetBytes(8))&long.MaxValue;if(id>0&&occupied.Add(id))return id;}throw new IOException("Keine freie Titelkennung.");}
   if(!plan.Existing){plan.Item=plan.Sync=Fresh();if(plan.ArtistId==0)plan.ArtistId=Fresh();if(plan.AlbumId==0)plan.AlbumId=Fresh();plan.Destination="iTunes_Control/Music/F"+(plan.Sync%50).ToString("D2")+"/MW"+Guid.NewGuid().ToString("N").Substring(0,20).ToUpperInvariant()+".mp3";
