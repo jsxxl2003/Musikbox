@@ -13,6 +13,7 @@ class Metadata65 {
  var stale=read.Copy();stale.Artist="Nur im alten Projekt";var untouchedPlan=MetadataFilePlan.Create(new[]{stale},new Dictionary<string,string>{{"title",read.Title}});Check(!untouchedPlan[0].Fields.ContainsKey("artist"),"Unveraenderter nichtleerer Datei-Interpret wird nicht durch Projektwert ersetzt "+version);
  var clear=MetadataFilePlan.Create(new[]{song},new Dictionary<string,string>{{"albumartist",""},{"discnumber",""}});FileTagAction.Apply(clear,Path.Combine(root,"undo"));read=MediaMetadata.Read(path);Check(read.AlbumArtist==""&&read.DiscNumber=="","Neue Felder koennen explizit geleert werden "+version);
  }
+ ArtworkReplace21.Run(root,Check);
  Console.WriteLine("BESTANDEN: "+count+" Metadaten-/Bibliothekspruefungen; keine Online-Downloads oder Mikrofonaufnahme.");return 0;
  }catch(Exception e){Console.Error.WriteLine(e);return 1;}finally{try{Directory.Delete(root,true);}catch{}}}
 }
