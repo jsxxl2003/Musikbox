@@ -25,6 +25,7 @@ jobs:
       - name: iPhone-Hintergrundbedienung und Zeilenkopf-Regression
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force qs-output | Out-Null
           dotnet run --project v064/IphoneUi23.csproj -c Release -p:NuGetAudit=false 2>&1 | Tee-Object qs-output/IphoneUi23.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Apple-Favoriten-Werkzeug und Protokollpruefung
