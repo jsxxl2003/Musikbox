@@ -235,3 +235,10 @@ Neuer echter Windows-Hauptfenstertest mit absichtlich wartendem Transferworker: 
 ## v0.65.24 · Favoriten sortieren
 
 Klick auf den Spaltenkopf Favorit sortiert zunächst die markierten Sterne nach vorne; erneuter Klick kehrt die Reihenfolge um. Ausgewertet wird die gespeicherte Favoritenwahl pro Titel. Die Auswahl und die Favoritenwerte bleiben erhalten. Windows-Regression prüft beide Richtungen mit echten Kopf-Mausklicks sowie Auswahl und unveränderte Statuswerte.
+
+
+## v0.65.25 · Gebündelter neuer iPhone-Titel und sichtbarer Dateifortschritt
+
+Basis: vollständige v0.65.24, Remote df54f54ec46472d0eff239310c78b9ab2d15a55f. Beim Versand mit aktivierter MP3-Option werden Aufträge je Titel zusammengefasst. Ein neuer Titel erhält MP3, optionalen Favoritenstatus und Coverkennung in einem nativen insert_track-Auftrag. Audio und Bild werden entsprechend den angeforderten AssetParts innerhalb derselben Sitzung geschrieben; auch getrennte Nachforderungen werden unterstützt. Eine gemeinsame Datenbanknachkontrolle plus Audio-/Cover-Byteprüfung bleibt zwingend. Keine parallelen Datenbankschreiber und keine automatische Wiederholung bei Fehlern. Bereits installierte Titel werden nicht dupliziert und verwenden vorerst die vorhandenen getrennten Favoriten-/Coveraktualisierungen. Der neue kombinierte Gerätepfad benötigt den realen iPhone-Test; automatisierte Protokolltests ersetzen diesen nicht. Keine gemessene Geschwindigkeitszusage.
+
+Die bisher versteckte allgemeine Fortschrittsleiste samt Status wird während lokaler Vorgänge unabhängig vom Modul sichtbar. Tag-Schreiben zeigt Dateiname, Datei X/Y und Gesamtfortschritt einschließlich Sicherung/Prüfung; Import zeigt eingelesene Titel und bleibt auch im Tag-Editor sichtbar. Die vor dem Schreiben erforderliche Tagplanung läuft jetzt im Hintergrund. Sicherung und Rückabwicklung bleiben erhalten.

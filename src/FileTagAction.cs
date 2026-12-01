@@ -4,13 +4,14 @@ namespace Musikbox {
   sealed class Entry {public string Before,After,OldCopy,NewCopy,OldHash,NewHash;public Dictionary<string,string> OldTags,NewTags;}
   readonly List<Entry> entries=new List<Entry>();public readonly string Id=Guid.NewGuid().ToString("N");bool applied,commitAttempted;
   static string Hash(string path){using(var file=File.OpenRead(path))using(var hash=SHA256.Create())return BitConverter.ToString(hash.ComputeHash(file));}
-  public static FileTagAction Apply(IList<TagChange> changes,string backupRoot,Action check=null){using(MediaFileAccess.Enter()){
+  public static FileTagAction Apply(IList<TagChange> changes,string backupRoot,Action check=null,Action<int,int,string> progress=null){using(MediaFileAccess.Enter()){
    TagConversion.Validate(changes);var action=new FileTagAction();var touched=new List<TagChange>();var backups=new Dictionary<TagChange,string>();string transaction=Path.Combine(backupRoot,"Transaction-"+action.Id);
    // Check the complete selection before changing the first file.
-   foreach(var c in changes)MediaFileAccess.CheckWritable(c.Source,check);
+   int completed=0,total=changes.Count*4;
+   foreach(var c in changes){progress?.Invoke(completed,total,"Datei prüfen · "+Path.GetFileName(c.Source));MediaFileAccess.CheckWritable(c.Source,check);completed++;}
    try{
-    foreach(var c in changes){check?.Invoke();if(c.Fields.Count>0||c.ArtworkPath!=null){Directory.CreateDirectory(transaction);string copy=Path.Combine(transaction,backups.Count.ToString()+".original");File.Copy(c.Source,copy);backups[c]=copy;}}
-    foreach(var c in changes){check?.Invoke();var previous=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);if(c.Fields.Count>0){var existing=TagFields.Read(c.Source);foreach(var field in c.Fields)previous[field.Key]=existing.ContainsKey(field.Key)?existing[field.Key]:"";}
+    foreach(var c in changes){check?.Invoke();progress?.Invoke(completed,total,"Sicherung · "+Path.GetFileName(c.Source));completed++;if(c.Fields.Count>0||c.ArtworkPath!=null){Directory.CreateDirectory(transaction);string copy=Path.Combine(transaction,backups.Count.ToString()+".original");File.Copy(c.Source,copy);backups[c]=copy;}}
+    foreach(var c in changes){check?.Invoke();progress?.Invoke(completed,total,"Tags schreiben · Datei "+(completed-changes.Count*2+1)+" / "+changes.Count+" · "+Path.GetFileName(c.Source));completed++;var previous=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);if(c.Fields.Count>0){var existing=TagFields.Read(c.Source);foreach(var field in c.Fields)previous[field.Key]=existing.ContainsKey(field.Key)?existing[field.Key]:"";}
      touched.Add(c);
      if(c.Fields.Count>0)MediaFileAccess.Retry(()=>{TagFields.Write(c.Source,c.Fields);TagFields.Verify(c.Source,c.Fields);},check);
      if(c.ArtworkPath!=null)MediaFileAccess.Retry(()=>EmbeddedArtwork.Write(c.Source,c.ArtworkPath,c.AppendArtwork),check);
@@ -18,7 +19,7 @@ namespace Musikbox {
      action.entries.Add(new Entry{Before=c.Source,After=c.Target,OldTags=previous,NewTags=new Dictionary<string,string>(c.Fields,StringComparer.OrdinalIgnoreCase)});
     }
     // Validate all results before modifying any Song reference.
-    foreach(var c in changes){check?.Invoke();MediaMetadata.Read(c.Target);}
+    foreach(var c in changes){check?.Invoke();progress?.Invoke(completed,total,"Ergebnis prüfen · "+Path.GetFileName(c.Target));MediaMetadata.Read(c.Target);completed++;}progress?.Invoke(total,total,"Tags gespeichert");
    }catch(Exception failure){var rollbackErrors=new List<string>();foreach(var c in touched.AsEnumerable().Reverse()){try{
       if(!String.Equals(c.Source,c.Target,StringComparison.OrdinalIgnoreCase)&&File.Exists(c.Target)&&!File.Exists(c.Source))MediaFileAccess.Retry(()=>File.Move(c.Target,c.Source));
       if(backups.TryGetValue(c,out var copy))MediaFileAccess.Retry(()=>File.Copy(copy,c.Source,true));

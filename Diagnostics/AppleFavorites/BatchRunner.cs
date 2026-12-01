@@ -11,6 +11,9 @@ internal sealed class FavoriteRequest
     public string Album {get;set;}
     public double Duration {get;set;}
     public bool Favorite {get;set;}
+    public bool ApplyFavorite {get;set;}
+    public string JpegPath {get;set;}
+    public string Sha256 {get;set;}
 }
 internal sealed class FavoriteResult
 {

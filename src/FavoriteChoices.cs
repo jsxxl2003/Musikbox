@@ -8,7 +8,7 @@ namespace Musikbox {
   void Save(){foreach(var path in paths){string temp=path+".tmp";try{Directory.CreateDirectory(Path.GetDirectoryName(path));using(var f=File.Create(temp))new DataContractJsonSerializer(typeof(Dictionary<string,bool>)).WriteObject(f,choices);if(File.Exists(path))File.Replace(temp,path,null);else File.Move(temp,path);}catch(IOException){}catch(UnauthorizedAccessException){}}}
  }
  [DataContract] public sealed class FavoriteTransferItem {
-  [DataMember]public string Source;[DataMember]public string Artist;[DataMember]public string Title;[DataMember]public string Album;[DataMember]public double Duration;[DataMember]public bool Favorite;
+  [DataMember]public string Source;[DataMember]public string Artist;[DataMember]public string Title;[DataMember]public string Album;[DataMember]public double Duration;[DataMember]public bool Favorite;[DataMember]public bool ApplyFavorite;[DataMember]public string JpegPath;[DataMember]public string Sha256;
  }
  [DataContract] public sealed class FavoriteTransferResult {
   [DataMember]public bool Success;[DataMember]public bool Completed;[DataMember]public string Message;[DataMember]public List<FavoriteTransferStatus> Items;

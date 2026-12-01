@@ -18,6 +18,7 @@ internal sealed class CoverPlan:TrialPlan
     public uint Cache;
     public byte[] Jpeg;
     public bool ImageSent;
+    internal bool NewTrack;
     public static CoverPlan Build(string dbPath,CoverRequest request,byte[] saved)
     {
         if(request?.Track==null||!string.Equals(Path.GetExtension(request.Track.Source),".mp3",StringComparison.OrdinalIgnoreCase))throw new IOException("Für diesen ersten Cover-Versuch bitte einen MP3-Titel wählen.");
@@ -32,6 +33,15 @@ internal sealed class CoverPlan:TrialPlan
             if(!r.Read()||!r.GetString(1).EndsWith(".mp3",StringComparison.OrdinalIgnoreCase)||r.GetInt64(2)<=0||r.GetInt32(3)!=0||r.GetInt32(4)!=1)throw new IOException("Der zugeordnete iPhone-Titel ist keine verfügbare lokale MP3.");
             plan.AlbumItem=r.GetInt64(0);
         }
+        Allocate(plan,cmd,saved);
+        return plan;
+    }
+    internal static CoverPlan ForNew(string path,CoverRequest request,byte[] saved,Mp3Plan audio){
+        var jpeg=File.ReadAllBytes(request.JpegPath);if(jpeg.Length<4||jpeg.Length>20*1024*1024||jpeg[0]!=255||jpeg[1]!=216||jpeg[^2]!=255||jpeg[^1]!=217||!string.Equals(Convert.ToHexString(SHA256.HashData(jpeg)),request.Sha256,StringComparison.OrdinalIgnoreCase))throw new IOException("Ungültiges oder geändertes Cover.");
+        var plan=new CoverPlan{Item=audio.Item,Sync=audio.Sync,AlbumItem=audio.AlbumId,Database=audio.Database,Container=audio.Container,Anchor=audio.Anchor,KnownAssetIds=audio.KnownAssetIds,Jpeg=jpeg,NewTrack=true};
+        using var db=Open(path);using var cmd=db.CreateCommand();Allocate(plan,cmd,saved);return plan;
+    }
+    static void Allocate(CoverPlan plan,SqliteCommand cmd,byte[] saved){
         var occupied=new HashSet<uint>();
         cmd.CommandText="SELECT artwork_token FROM artwork WHERE artwork_source_type=300 UNION SELECT artwork_token FROM artwork_token WHERE artwork_source_type=300";
         using(var r=cmd.ExecuteReader())while(r.Read())
@@ -41,7 +51,6 @@ internal sealed class CoverPlan:TrialPlan
         if(highest>=int.MaxValue-1)throw new IOException("Kein freier unterstützter Cover-ID-Bereich.");
         // Keep custom IDs far from the low sequential IDs a later PC sync host allocates.
         plan.Cache=Math.Max(highest+1,0x40000000u);
-        return plan;
     }
     public override XElement Operations()
     {
@@ -85,7 +94,7 @@ internal sealed class CoverPlan:TrialPlan
     public override string Verify(string before,string after)
     {
         var ignored=new HashSet<string>{"artwork","artwork_token","best_artwork_token"};
-        if(!Fingerprint(before,new HashSet<long>(),ignored).SequenceEqual(Fingerprint(after,new HashSet<long>(),ignored)))throw new IOException("Nachkontrolle: Musikdaten, Titel oder Favoriten wurden zusätzlich verändert. Kein vollständiger Erfolg bestätigt.");
+        if(!NewTrack&&!Fingerprint(before,new HashSet<long>(),ignored).SequenceEqual(Fingerprint(after,new HashSet<long>(),ignored)))throw new IOException("Nachkontrolle: Musikdaten, Titel oder Favoriten wurden zusätzlich verändert. Kein vollständiger Erfolg bestätigt.");
         foreach(string table in new[]{"artwork_token","best_artwork_token"})
             if(!Canonical(Rows(before,table).Where(r=>!Scope(r,table=="artwork_token"))).SequenceEqual(Canonical(Rows(after,table).Where(r=>!Scope(r,table=="artwork_token")))))throw new IOException("Nachkontrolle: Coverzuordnung eines anderen Titels wurde verändert.");
         var oldArt=Canonical(Rows(before,"artwork"));var newArt=Rows(after,"artwork");

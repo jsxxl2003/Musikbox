@@ -2,6 +2,7 @@
 using System.Security.Cryptography;using System.Xml.Linq;using System.Globalization;using Microsoft.Data.Sqlite;
 namespace AppleFavorites;
 internal sealed class Mp3Plan:TrialPlan {
+ internal CoverPlan Cover;internal bool WantsAudio,WantsCover;
  internal FavoriteRequest Request;internal long AlbumId,ArtistId;internal bool Existing,Sent;internal string Destination;internal long Size;internal byte[] Hash;internal int Rate,Channels,Bitrate;internal double Seconds;internal TagLib.Tag Tags;
  static bool Same(string a,string b)=>string.Equals((a??"").Trim().Normalize(),(b??"").Trim().Normalize(),StringComparison.OrdinalIgnoreCase);
  internal static Mp3Plan Build(string path,FavoriteRequest request,Stream source){
@@ -35,11 +36,13 @@ internal sealed class Mp3Plan:TrialPlan {
   Text("album_artist",Tags.FirstAlbumArtist);Text("sort_album_artist",Tags.FirstAlbumArtist);Text("genre",Tags.FirstGenre);Text("comment",Tags.Comment);Number("year",Tags.Year);Number("track_number",Tags.Track);Number("track_count",Tags.TrackCount);Number("disc_number",Tags.Disc);Number("disc_count",Tags.DiscCount);
   var av=Pl.D(("audio_format",Pl.N(Rate>=32000?301:Rate>=16000?302:303)),("bit_rate",Pl.N(Bitrate)),("sample_rate",new XElement("real",Rate.ToString(CultureInfo.InvariantCulture))),("channels",Pl.N(Channels)),("duration",Pl.N((long)Math.Round(Seconds*Rate))));
   var insert=Pl.D(("operation",Pl.S("insert_track")),("pid",Pl.N(Sync)),("item",item),("avformat_info",av),("location",Pl.D(("kind",Pl.S("MPEG audio file")))),("item_stats",Pl.D(("play_count_recent",Pl.N(0)),("play_count_user",Pl.N(0)),("skip_count_recent",Pl.N(0)),("skip_count_user",Pl.N(0)),("has_been_played",new XElement("false")))));
+  if(Request.ApplyFavorite){var stats=Pl.Get(insert,"item_stats");stats.Add(new XElement("key","liked_state"),Pl.N(Request.Favorite?2:1),new XElement("key","liked_state_changed"),Pl.N(1),new XElement("key","liked_state_changed_date"),new XElement("date",DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ")));}
+  if(Cover!=null){Pl.Get(item,"artwork_checksum").Value=(Cover.Jpeg.LongLength+1).ToString(CultureInfo.InvariantCulture);item.Add(new XElement("key","artwork_cache_id"),Pl.N(Cover.Cache));}
   return Pl.D(("revision",Pl.N(Anchor+1L)),("timestamp",new XElement("date",DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"))),("operations",new XElement("array",Pl.D(("operation",Pl.S("update_db_info")),("pid",Pl.N(Database)),("db_info",Pl.D(("primary_container_pid",Pl.N(Container))))),insert)));
  }
  internal XElement[] ManifestResponses(XElement frame){
-  if(Sent)throw new IOException("Doppelte MP3-Anforderung.");var manifest=Pl.Get(Pl.Get(frame,"Params"),"AssetManifest");var children=manifest.Elements().ToArray();if(children.Length!=2||children[0].Name!="key"||children[0].Value!="Media"||children[1].Name!="array")throw new IOException("Unbekannte MP3-Anforderung.");
-  bool own=false;var foreign=new List<XElement>();foreach(var entry in children[1].Elements()){string id=Pl.Get(entry,"AssetID").Value;if(id==Sync.ToString()){if(own||Pl.Get(entry,"AssetType").Value!="Music"||Pl.Get(entry,"IsDownload").Name!="true"||!new[]{"1","5"}.Contains(Pl.Get(Pl.Get(entry,"Variant"),"AssetParts").Value))throw new IOException("Unerwartete MP3-Teileanforderung.");own=true;}else foreign.Add(entry);}
+  WantsAudio=WantsCover=false;var manifest=Pl.Get(Pl.Get(frame,"Params"),"AssetManifest");var children=manifest.Elements().ToArray();if(children.Length!=2||children[0].Name!="key"||children[0].Value!="Media"||children[1].Name!="array")throw new IOException("Unbekannte MP3-Anforderung.");
+  bool own=false;var foreign=new List<XElement>();foreach(var entry in children[1].Elements()){string id=Pl.Get(entry,"AssetID").Value;if(id==Sync.ToString()){int parts=int.TryParse(Pl.Get(Pl.Get(entry,"Variant"),"AssetParts").Value,out var parsed)?parsed:0;WantsAudio=(parts&1)!=0;WantsCover=(parts&2)!=0;if(own||Pl.Get(entry,"AssetType").Value!="Music"||Pl.Get(entry,"IsDownload").Name!="true"||parts<1||parts>7||parts==4||(WantsAudio&&Sent)||(WantsCover&&(Cover==null||Cover.ImageSent)))throw new IOException("Unerwartete MP3-Teileanforderung.");own=true;}else foreign.Add(entry);}
   if(!own)throw new IOException("iPhone fordert die neue MP3 nicht an.");var refusals=Pl.DeclineAncillary(Pl.D(("Params",Pl.D(("AssetManifest",Pl.D(("Media",new XElement("array",foreign))))))),KnownAssetIds,_=>{});
   return new[]{Pl.D(("Session",Pl.N(2)),("Command",Pl.S("FileComplete")),("Params",Pl.D(("AssetID",Pl.S(Sync.ToString())),("Dataclass",Pl.S("Media")),("AssetPath",Pl.S(Destination)))))}.Concat(refusals).ToArray();
  }

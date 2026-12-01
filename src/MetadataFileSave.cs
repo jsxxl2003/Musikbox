@@ -36,7 +36,9 @@ namespace Musikbox {
   }
  }
  public partial class Controller {
-  async void SaveDialogTagChanges(List<Song> songs,Dictionary<string,string> edits){if(busy)return;bool started=false;try{var plan=MetadataFilePlan.Create(songs,edits);SetBusy(true);started=true;string root=Path.Combine(PortablePaths.Data,"Datei-Rueckgaengig");var action=await Task.Run(()=>FileTagAction.Apply(plan,root));fileActions[action.Id]=action;InvalidateArtwork();Changed("Dateiaktion:"+action.Id,true);PopulateLibrary();}catch(Exception ex){AppMessage.Show(v,ex.Message,"Tags konnten nicht gespeichert werden");}finally{if(started)SetBusy(false);}}
+  Action<int,int,string> TagSaveProgress(){return (done,total,text)=>v.BeginInvoke((Action)(()=>{if(v.IsDisposed||!busy)return;v.Progress.Value=Math.Min(100,done*100/Math.Max(1,total));v.Status.Text=text+" · "+v.Progress.Value+" %";}));}
+
+  async void SaveDialogTagChanges(List<Song> songs,Dictionary<string,string> edits){if(busy)return;bool started=false;try{SetBusy(true);started=true;v.Status.Text="Tags werden vorbereitet …";var plan=await Task.Run(()=>MetadataFilePlan.Create(songs,edits));string root=Path.Combine(PortablePaths.Data,"Datei-Rueckgaengig");var action=await Task.Run(()=>FileTagAction.Apply(plan,root,null,TagSaveProgress()));fileActions[action.Id]=action;InvalidateArtwork();Changed("Dateiaktion:"+action.Id,true);PopulateLibrary();}catch(Exception ex){AppMessage.Show(v,ex.Message,"Tags konnten nicht gespeichert werden");}finally{if(started)SetBusy(false);}}
 
   async void SaveSideTagsToFiles(){
    if(busy)return;
@@ -51,7 +53,10 @@ namespace Musikbox {
     if(edits.Any(x=>(x.Key=="artist"||x.Key=="title"||x.Key=="album")&&String.IsNullOrWhiteSpace(x.Value))&&AppMessage.Show(v,"Ein geändertes Feld ist leer. Dieses Feld bei den ausgewählten Dateien leeren?","Tags leeren",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
     // The upper button only stores settings; this final save executes the
     // selected filename-to-tag direction for each selected file independently.
-    var plan=OutputFormatSettings.ActiveMode==1?MetadataFilePlan.FromFilenames(selected,OutputFormatSettings.ForMode(1),edits,pendingFilenameRenames):MetadataFilePlan.Create(selected,edits);
+    sideCommitting=true;try{SetBusy(true);}finally{sideCommitting=false;}
+    v.Status.Text="Tags für "+selected.Count+" Dateien werden vorbereitet …";
+    int mode=OutputFormatSettings.ActiveMode;string pattern=OutputFormatSettings.ForMode(1);
+    var plan=await Task.Run(()=>mode==1?MetadataFilePlan.FromFilenames(selected,pattern,edits,pendingFilenameRenames):MetadataFilePlan.Create(selected,edits));
     foreach(var change in plan)if(pendingFilenameRenames.TryGetValue(change.Song,out var target))change.Target=target;
     plan=plan.Where(change=>change.Fields.Count>0||change.Target!=change.Source).ToList();
     if(plan.Count==0){v.Status.Text="Keine Metadatenänderungen zum Speichern.";return;}
@@ -62,7 +67,7 @@ namespace Musikbox {
      sideCommitting=true;try{SetBusy(true);started=true;}finally{sideCommitting=false;}
      if(playerSong!=null&&selected.Contains(playerSong)){resume=playback.Read();playerTimer.Stop();playback.Stop();}
      v.Status.Text="Metadaten werden in "+plan.Count+" Dateien gespeichert …";
-     var action=await Task.Run(()=>FileTagAction.Apply(plan,Path.Combine(PortablePaths.Data,"Datei-Rueckgaengig")));fileActions[action.Id]=action;InvalidateArtwork();
+     var action=await Task.Run(()=>FileTagAction.Apply(plan,Path.Combine(PortablePaths.Data,"Datei-Rueckgaengig"),null,TagSaveProgress()));fileActions[action.Id]=action;InvalidateArtwork();
      foreach(var song in selected)pendingFilenameRenames.Remove(song);
      v.TagEditor.ShowSelection(selected,Current==null?"":Current.Theme);Changed("Dateiaktion:"+action.Id,true);PopulateLibrary();PreserveEditedSongInLibrary(selected[0]);
      bool before=refresh;refresh=true;try{foreach(DataGridViewRow row in v.Songs.Rows)row.Selected=selected.Contains(row.Tag as Song);}finally{refresh=before;}
@@ -72,7 +77,7 @@ namespace Musikbox {
      if(started){sideCommitting=true;try{SetBusy(false);}finally{sideCommitting=false;}if(!saved){for(int i=0;i<fields.Length;i++){fields[i].Text=texts[i];flags[i].Checked=checkedFields[i];}}v.Songs.HorizontalScrollingOffset=horizontal;}
     }
     if(saved)v.Status.Text="Metadaten in "+plan.Count+" Dateien gespeichert";
-   }catch(Exception ex){AppMessage.Show(v,ex.Message,"Änderungen konnten nicht gespeichert werden");}
+   }catch(Exception ex){AppMessage.Show(v,ex.Message,"Änderungen konnten nicht gespeichert werden");}finally{if(busy){sideCommitting=true;try{SetBusy(false);}finally{sideCommitting=false;}}}
   }
  }
 }
