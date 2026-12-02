@@ -98,8 +98,22 @@ internal sealed class CoverPlan:TrialPlan
 
         var ignored=new HashSet<string>{"artwork","artwork_token","best_artwork_token"};
         if(batch==null&&!NewTrack&&!Fingerprint(before,new HashSet<long>(),ignored).SequenceEqual(Fingerprint(after,new HashSet<long>(),ignored)))throw new IOException("Nachkontrolle: Musikdaten, Titel oder Favoriten wurden zusätzlich verändert. Kein vollständiger Erfolg bestätigt.");
-        foreach(string table in new[]{"artwork_token","best_artwork_token"})
-            if(!Canonical(Read(before,table).Where(r=>!(batch==null?Scope(r,table=="artwork_token"):batch.Any(p=>p.Scope(r,table=="artwork_token"))))).SequenceEqual(Canonical(Read(after,table).Where(r=>!(batch==null?Scope(r,table=="artwork_token"):batch.Any(p=>p.Scope(r,table=="artwork_token")))))))throw new IOException("Nachkontrolle: Coverzuordnung eines anderen Titels wurde verändert.");
+        var plans=batch??new[]{this};var albums=plans.Select(p=>p.AlbumItem.ToString(CultureInfo.InvariantCulture)).ToHashSet();
+        var beforeItems=Read(before,"item").Select(r=>r.GetValueOrDefault("item_pid")).ToHashSet();
+        var membership=Read(after,"item").Where(r=>albums.Contains(r.GetValueOrDefault("album_pid"))).ToDictionary(r=>r.GetValueOrDefault("item_pid"),r=>r.GetValueOrDefault("album_pid"));
+        var albumTokens=new Dictionary<string,HashSet<string>>();foreach(string album in albums){var allowed=plans.Where(p=>p.AlbumItem.ToString(CultureInfo.InvariantCulture)==album).Select(p=>p.Cache.ToString(CultureInfo.InvariantCulture)).ToHashSet();foreach(var token in Read(before,"artwork_token").Where(r=>r.GetValueOrDefault("entity_pid")==album&&r.GetValueOrDefault("entity_type")=="4"&&r.GetValueOrDefault("artwork_type")=="6"&&r.GetValueOrDefault("artwork_source_type")=="300"))allowed.Add(token.GetValueOrDefault("artwork_token"));albumTokens[album]=allowed;}
+        bool Expected(SortedDictionary<string,string> row,string table){
+            if(plans.Any(p=>p.Scope(row,table=="artwork_token")))return true;
+            string pid=row.GetValueOrDefault("entity_pid");if(row.GetValueOrDefault("entity_type")!="0"||row.GetValueOrDefault("artwork_type")!="1"||pid==null||!membership.TryGetValue(pid,out string album))return false;
+            // iOS derives per-track display rows from a shared album cover. Old
+            // explicit track-cover source rows remain outside this allowance.
+            if(table=="artwork_token"&&(beforeItems.Contains(pid)||row.GetValueOrDefault("artwork_source_type")!="300"))return false;
+            string token=row.GetValueOrDefault(table=="artwork_token"?"artwork_token":"available_artwork_token");return token!=null&&albumTokens[album].Contains(token);
+        }
+        foreach(string table in new[]{"artwork_token","best_artwork_token"}){
+            var oldRows=Canonical(Read(before,table).Where(r=>!Expected(r,table)));var newRows=Canonical(Read(after,table).Where(r=>!Expected(r,table)));
+            if(!oldRows.SequenceEqual(newRows)){string delta=newRows.Except(oldRows).FirstOrDefault()??oldRows.Except(newRows).FirstOrDefault();throw new IOException("Nachkontrolle: Coverzuordnung außerhalb der bestätigten Titel/Alben verändert · "+table+" · "+delta);}
+        }
         var oldArt=Canonical(Read(before,"artwork"));var newArt=Read(after,"artwork");
         if(newArt.Count!=oldArt.Length+(batch==null?1:batch.Count)||!oldArt.All(x=>Canonical(newArt).Contains(x)))throw new IOException("Nachkontrolle: vorhandene Coverobjekte wurden verändert oder das neue Cover fehlt.");
         var tokens=Read(after,"artwork_token");var best=Read(after,"best_artwork_token");

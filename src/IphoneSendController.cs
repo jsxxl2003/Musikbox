@@ -53,7 +53,7 @@ namespace Musikbox {
      }catch(OperationCanceledException){status.Text="Abgebrochen · "+verified+" / "+selected.Count+" Übertragungsblöcke vollständig bestätigt. Noch ausstehende Titel wurden nicht gestartet. Bereits übertragene Titel bleiben erhalten.\r\nBericht: "+root;v.Status.Text=status.Text;if(!dialog.Visible)dialog.Show(v);dialog.Activate();
      }catch(Exception ex){status.Text=verified+" / "+selected.Count+" Übertragungsschritte bestätigt.\r\n"+ex.Message+"\r\nBericht: "+root;v.Status.Text="iPhone-Übertragung unvollständig: "+ex.Message;if(!dialog.Visible)dialog.Show(v);dialog.Activate();}
      finally{progressTimer.Stop();transferWatch.Stop();activeRoot=null;running=false;iphoneSending=false;dialog.CancelTransfer.Enabled=false;close.Enabled=reportOpen.Enabled=true;}
-     if(success)dialog.Close();
+     if(success){try{root=IphoneReportRetention.Complete(root);}catch(Exception ex){v.Status.Text+=" · Berichtsbereinigung nicht abgeschlossen: "+ex.Message;}dialog.Close();}
     };
     dialog.Show(v);
    }
