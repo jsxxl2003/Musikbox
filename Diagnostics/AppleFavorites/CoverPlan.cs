@@ -103,7 +103,7 @@ internal sealed class CoverPlan:TrialPlan
         var membership=Read(after,"item").Where(r=>albums.Contains(r.GetValueOrDefault("album_pid"))).ToDictionary(r=>r.GetValueOrDefault("item_pid"),r=>r.GetValueOrDefault("album_pid"));
         var albumTokens=new Dictionary<string,HashSet<string>>();foreach(string album in albums){var allowed=plans.Where(p=>p.AlbumItem.ToString(CultureInfo.InvariantCulture)==album).Select(p=>p.Cache.ToString(CultureInfo.InvariantCulture)).ToHashSet();foreach(var token in Read(before,"artwork_token").Where(r=>r.GetValueOrDefault("entity_pid")==album&&r.GetValueOrDefault("entity_type")=="4"&&r.GetValueOrDefault("artwork_type")=="6"&&r.GetValueOrDefault("artwork_source_type")=="300"))allowed.Add(token.GetValueOrDefault("artwork_token"));albumTokens[album]=allowed;}
         bool Expected(SortedDictionary<string,string> row,string table){
-            if(plans.Any(p=>p.Scope(row,table=="artwork_token")))return true;
+            if(AutonomousArtwork.Independent(table,row)||plans.Any(p=>p.Scope(row,table=="artwork_token")))return true;
             string pid=row.GetValueOrDefault("entity_pid");if(row.GetValueOrDefault("entity_type")!="0"||row.GetValueOrDefault("artwork_type")!="1"||pid==null||!membership.TryGetValue(pid,out string album))return false;
             // iOS derives per-track display rows from a shared album cover. Old
             // explicit track-cover source rows remain outside this allowance.
@@ -114,7 +114,7 @@ internal sealed class CoverPlan:TrialPlan
             var oldRows=Canonical(Read(before,table).Where(r=>!Expected(r,table)));var newRows=Canonical(Read(after,table).Where(r=>!Expected(r,table)));
             if(!oldRows.SequenceEqual(newRows)){string delta=newRows.Except(oldRows).FirstOrDefault()??oldRows.Except(newRows).FirstOrDefault();throw new IOException("Nachkontrolle: Coverzuordnung außerhalb der bestätigten Titel/Alben verändert · "+table+" · "+delta);}
         }
-        var oldArt=Canonical(Read(before,"artwork"));var newArt=Read(after,"artwork");
+        var oldArt=Canonical(Read(before,"artwork").Where(r=>!AutonomousArtwork.Independent("artwork",r)));var newArt=Read(after,"artwork").Where(r=>!AutonomousArtwork.Independent("artwork",r)).ToList();
         if(newArt.Count!=oldArt.Length+(batch==null?1:batch.Count)||!oldArt.All(x=>Canonical(newArt).Contains(x)))throw new IOException("Nachkontrolle: vorhandene Coverobjekte wurden verändert oder das neue Cover fehlt.");
         var tokens=Read(after,"artwork_token");var best=Read(after,"best_artwork_token");
         if(!tokens.Any(r=>r.GetValueOrDefault("entity_pid")==Item.ToString()&&r.GetValueOrDefault("entity_type")=="0"&&r.GetValueOrDefault("artwork_source_type")=="300"&&r.GetValueOrDefault("artwork_token")==Cache.ToString())||!best.Any(r=>r.GetValueOrDefault("entity_pid")==Item.ToString()&&r.GetValueOrDefault("entity_type")=="0"&&r.GetValueOrDefault("available_artwork_token")==Cache.ToString()))throw new IOException("Das neue Cover ist noch nicht als Titelcover verfügbar.");
