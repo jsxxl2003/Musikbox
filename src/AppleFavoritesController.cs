@@ -12,7 +12,8 @@ namespace Musikbox {public partial class Controller {
   v.Songs.CellToolTipTextNeeded+=(s,e)=>{if(e.RowIndex>=0&&e.ColumnIndex>=0&&v.Songs.Columns[e.ColumnIndex].Name=="Favorit")e.ToolTipText="Stern anklicken; danach an iPhone senden. Nicht markierte Titel bleiben unverändert.";};
   if(v.Songs.ContextMenuStrip!=null){v.Songs.ContextMenuStrip.Items.Add(new ToolStripSeparator());v.Songs.ContextMenuStrip.Items.Add("★ Favorit setzen (Auswahl)",null,(s,e)=>SetFavorite(SelectedSongs(),true));v.Songs.ContextMenuStrip.Items.Add("☆ Favorit entfernen (Auswahl)",null,(s,e)=>SetFavorite(SelectedSongs(),false));}
   v.TagEditor.AppleFavoritesRequested+=()=>Run(SendToIphone);
+  v.Groups.SelectionChanged+=(s,e)=>QueueSelectionCounters();
   v.FormClosed+=(s,e)=>{foreach(var song in AllSongs)if(song.Favorite.HasValue&&!favoriteChoices.Get(song.Source).HasValue)favoriteChoices.Set(song.Source,song.Favorite.Value);};
  }
- void SetFavorite(IEnumerable<Song> songs,bool value){if(busy)return;int count=0;foreach(var song in songs){song.Favorite=value;favoriteChoices.Set(song.Source,value);count++;}v.Songs.Invalidate();v.Status.Text=count+" Favoritenwünsche gespeichert · an iPhone senden zum Übertragen.";}
+ void SetFavorite(IEnumerable<Song> songs,bool value){if(busy)return;int count=0;foreach(var song in songs){song.Favorite=value;favoriteChoices.Set(song.Source,value);count++;}v.Songs.Invalidate();UpdateSelectionCounters(true);v.Status.Text=count+" Favoritenwünsche gespeichert · an iPhone senden zum Übertragen.";}
 }}

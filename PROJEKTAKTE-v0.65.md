@@ -297,3 +297,8 @@ Neuer Test führt den tatsächlichen nativen Serienprozess mit einem austauschba
 Die komplette Auswahl (1–499 Titel) wird in einer Audiositzung und anschließend einer Coversitzung verarbeitet. Gemeinsame Cover-Invarianten werden einmal je Prüfstand kontrolliert; vorhandene Coverobjekte werden über eine einmal erstellte kanonische Menge verglichen. Individuelle Titelzuordnung und permanente JPEG-Daten bleiben je Titel geprüft. Die drei gewünschten Vorfragen mit Modulweiterleitung bleiben erhalten.
 
 Regression: 96 unterschiedliche eingebettete Cover bei gemeinsamem Album, individuelle Favoriten, nur drei Datenbank-Prüfstände, keine Audio-Dubletten bei Wiederholung und sicherer Abbruch zwischen Audio- und Coverphase. Windows-Build und Tests werden über GitHub Actions ausgeführt; reale USB-Geschwindigkeit und Country-Dateien sind hier nicht abgenommen.
+
+
+## v0.65.33 – gemeinsame Zählerzeile
+
+Titel, Alben und Interpreten stehen kompakt nebeneinander; daneben Markiert (aktuelle Titelauswahl) und Favoriten (gesamte importierte Bibliothek). Dieselbe Zeile bleibt in Bibliothek und Werkzeugansichten sichtbar. Auswahlereignisse werden zusammengefasst; Favoriten werden nur bei Bibliotheks-/Sternänderungen neu gezählt. Windows-Steuerelementtest prüft Auswahlwechsel, Favoritenbestand und Sichtbarkeit in Bibliothek, Tag-Editor und MP3Gain.
