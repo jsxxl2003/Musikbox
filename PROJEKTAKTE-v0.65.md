@@ -290,3 +290,10 @@ Bisher wartete jede Zwölfergruppe auch auf ihre Coverprüfung, bevor weitere MP
 Abbrechen setzt einen lokalen Auftragshinweis; der Helfer stoppt vor der nächsten Audio-/Covergruppe, ohne einen laufenden Schreibvorgang abzuschießen. Fortschrittsbalken zeigt getrennte bestätigte MP3-/Coverzahlen. Gesamterfolg erfordert die angeforderte Titelanzahl und alle vorgesehenen Cover, auch wenn ein Helfer irrtümlich nur zwölf Titel als Erfolg melden sollte.
 
 Neuer Test führt den tatsächlichen nativen Serienprozess mit einem austauschbaren SQLite-/USB-Transport für 96 MP3s mit 96 unterschiedlichen eingebetteten Covern unter einem gemeinsamen Albumnamen sowie individuellen Sternen aus. Interne Titelkennungen unterscheiden sich absichtlich von Sync-IDs. Geprüft werden durchgängige Audio-vor-Cover-Reihenfolge, acht Audio-/acht Cover-Schreibgruppen, 17 Aufnahmen, unveränderte lokale Dateien, Abbruch nach 24 bestätigten Titeln und ein simulierter Gerätefehler während der Coverphase nach bereits vollständig übertragenen 96 MP3s. Windows-Hauptfenstertest prüft Vorbereitung, alle drei Weiterleitungen und erhaltene 96er-Auswahl; echte iPhone-Prüfung bleibt offen. Der zuletzt konkrete Nutzerfehlerstand 0.65.30 ist angefragt und noch nicht geliefert; kein erfundener Hardware-Erfolgsnachweis.
+
+
+## v0.65.32 – vollständige iPhone-Auswahl ohne Zwölferteilung
+
+Die komplette Auswahl (1–499 Titel) wird in einer Audiositzung und anschließend einer Coversitzung verarbeitet. Gemeinsame Cover-Invarianten werden einmal je Prüfstand kontrolliert; vorhandene Coverobjekte werden über eine einmal erstellte kanonische Menge verglichen. Individuelle Titelzuordnung und permanente JPEG-Daten bleiben je Titel geprüft. Die drei gewünschten Vorfragen mit Modulweiterleitung bleiben erhalten.
+
+Regression: 96 unterschiedliche eingebettete Cover bei gemeinsamem Album, individuelle Favoriten, nur drei Datenbank-Prüfstände, keine Audio-Dubletten bei Wiederholung und sicherer Abbruch zwischen Audio- und Coverphase. Windows-Build und Tests werden über GitHub Actions ausgeführt; reale USB-Geschwindigkeit und Country-Dateien sind hier nicht abgenommen.
