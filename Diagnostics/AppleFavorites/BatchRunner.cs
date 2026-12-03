@@ -23,6 +23,11 @@ internal sealed class FavoriteResult
 }
 internal sealed class BatchResponse
 {
+    public bool Cancelled {get;set;}
+    public int TotalTitles {get;set;}
+    public int AudioCompleted {get;set;}
+    public int TotalCovers {get;set;}
+    public int CoversCompleted {get;set;}
     public bool Success {get;set;}
     public bool Completed {get;set;}
     public string Message {get;set;}

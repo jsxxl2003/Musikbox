@@ -1,10 +1,10 @@
-# Musikbox-Werkstatt Studio v0.65.30
+# Musikbox-Werkstatt Studio v0.65.31
 
 C# / .NET 8 / Windows Forms, portable Windows x64. Grundlage: GitHub `jsxxl2003/Musikbox`, `main`, Ausgangscommit `0e4bff9`. Das bestehende Anthrazit-Lila-Studio und die gemeinsame Titelliste bleiben erhalten.
 
 ## Start und Paket
 
-Das GitHub-Actions-Artefakt `MW-065-30` (Download `MW-065-30.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
+Das GitHub-Actions-Artefakt `MW-065-31` (Download `MW-065-31.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
 
 ## Nachkorrektur vom 08.11.2026
 
@@ -279,3 +279,14 @@ Nutzerbericht 0.65.29: zwölf MP3s und Sterne kommen schnell an, aber keine Tite
 Auch bereits vorhandene ausgewählte MP3s erhalten bei erneuter Auswahl die lokalen Titelcover; sie werden nicht erneut als Audiodateien importiert. Dadurch können die bisherigen zwölf Titel ohne Dubletten vervollständigt werden. Gemeinsames Albumcover und individuelle Titelcover werden getrennt geprüft. Die nachträgliche Coveroption bleibt erhalten. Der MP3-Dialog wird nicht bereits nach dem ersten SyncFinished während der internen Coverphase ausgeblendet, sondern schließt nach Gesamterfolg. Bei Fehlern bleiben lokale Nachher-Snapshots für die Diagnose erhalten; fehlende Titelzuordnungen nennen Ziel-ID, erwartete Kennung und tatsächliche Titel-/Albumzeilen.
 
 Tests prüfen reine Cover-Updates für zwei bereits registrierte MP3s, zwei Bildanforderungen in einer Sitzung, Zurückweisung von Audioanforderungen und verschiedene Titelcover innerhalb desselben Albums. 96-Titel-/Abbruch-/Berichtsprüfungen bleiben erhalten. Die echte Wirkung des geänderten Zweiphasenwegs muss am iPhone geprüft werden; keine pauschale Erfolgsgarantie aus simulierten Datenbanktests.
+
+
+## v0.65.31 · Geführte Vorbereitung und durchgängiger Mehrtitel-Export
+
+Basis ist vollständige 0.65.30. Nutzer fordert Prüfung von Lautstärke, gewünschten Favoriten und Covern vor dem Versand mit direkter Weiterleitung zu den Bearbeitungsbereichen. Neuer dunkler Vorbereitungsdialog: drei bewusst bestätigte Punkte; Bearbeiten öffnet Lautstärkeanpassung, Favoritenspalte im Tag-Editor oder Coverzuweisung. Die Titelauswahl und bereits gegebenen Antworten bleiben beim Weg zur Bearbeitung erhalten. Neue Auswahl setzt die Antworten zurück. Kein automatisches Normalisieren oder Setzen von Sternen durch die Abfrage.
+
+Bisher wartete jede Zwölfergruppe auch auf ihre Coverprüfung, bevor weitere MP3s starteten. Der neue produktive Serienablauf erhält die gesamte Auswahl in einem Auftrag/einer USB-Verbindung und sendet zuerst sämtliche MP3s und Sterne; die Coverphase folgt danach. Sicherheitsgrenzen für geordnetes Abbrechen bleiben intern zwischen Schreibgruppen bestehen. Jeder bestätigte Datenbankstand wird als Ausgangspunkt der nächsten Gruppe wiederverwendet; keine erneute Vorher-Kopie pro Gruppe. Bei 96 neuen Titeln mit 96 Covern: 17 statt zuvor 24 Datenbankaufnahmen. Die reale Dauer hängt vom Gerät ab und ist hier nicht gemessen. Coverfehler stoppen dadurch keine noch ausstehenden MP3s mehr. Sie bleiben echte Fehler und werden mit getrennten bestätigten MP3-/Coverzahlen angezeigt.
+
+Abbrechen setzt einen lokalen Auftragshinweis; der Helfer stoppt vor der nächsten Audio-/Covergruppe, ohne einen laufenden Schreibvorgang abzuschießen. Fortschrittsbalken zeigt getrennte bestätigte MP3-/Coverzahlen. Gesamterfolg erfordert die angeforderte Titelanzahl und alle vorgesehenen Cover, auch wenn ein Helfer irrtümlich nur zwölf Titel als Erfolg melden sollte.
+
+Neuer Test führt den tatsächlichen nativen Serienprozess mit einem austauschbaren SQLite-/USB-Transport für 96 MP3s, individuelle Sterne und 96 Titelcover aus. Interne Titelkennungen unterscheiden sich absichtlich von Sync-IDs. Geprüft werden durchgängige Audio-vor-Cover-Reihenfolge, acht Audio-/acht Cover-Schreibgruppen, 17 Aufnahmen, unveränderte lokale Dateien, Abbruch nach 24 bestätigten Titeln und ein simulierter Gerätefehler während der Coverphase nach bereits vollständig übertragenen 96 MP3s. Windows-Hauptfenstertest prüft Vorbereitung, alle drei Weiterleitungen und erhaltene 96er-Auswahl; echte iPhone-Prüfung bleibt offen. Der zuletzt konkrete Nutzerfehlerstand 0.65.30 ist angefragt und noch nicht geliefert; kein erfundener Hardware-Erfolgsnachweis.

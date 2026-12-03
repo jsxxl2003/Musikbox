@@ -11,6 +11,7 @@ namespace Musikbox {
   [DataMember]public string Source;[DataMember]public string Artist;[DataMember]public string Title;[DataMember]public string Album;[DataMember]public double Duration;[DataMember]public bool Favorite;[DataMember]public bool ApplyFavorite;[DataMember]public string JpegPath;[DataMember]public string Sha256;
  }
  [DataContract] public sealed class FavoriteTransferResult {
+  [DataMember]public bool Cancelled;[DataMember]public int TotalTitles;[DataMember]public int AudioCompleted;[DataMember]public int TotalCovers;[DataMember]public int CoversCompleted;
   [DataMember]public bool Success;[DataMember]public bool Completed;[DataMember]public string Message;[DataMember]public List<FavoriteTransferStatus> Items;
  }
  [DataContract] public sealed class FavoriteTransferStatus {

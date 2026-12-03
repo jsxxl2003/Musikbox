@@ -8,7 +8,7 @@ using iMobileDevice.Lockdown;
 namespace AppleFavorites;
 
 // The live music database is only read. Scratch writes are restricted to fresh GUID-named test files.
-internal sealed class DeviceReader : IDisposable
+internal sealed class DeviceReader : IDisposable, ISeriesDevice
 {
     private iDeviceHandle device;
     private LockdownClientHandle lockdown;
@@ -82,7 +82,7 @@ internal sealed class DeviceReader : IDisposable
         using var input = File.OpenRead(path);
         return Convert.ToHexString(SHA256.HashData(input));
     }
-    internal byte[] ReadSmall(string path, int max = 1024*1024)
+    public byte[] ReadSmall(string path, int max = 1024*1024)
     {
         if(path!="/iTunes_Control/iTunes/iTunesPrefs" && path!="/iTunes_Control/iTunes/iTunesPrefs.plist" && path!="/iTunes_Control/Artwork/ArtworkDB" && !Pl.IsArtworkReadPath(path) && !Pl.IsSyncPath(path))throw new IOException("Test-Lesepfad unzulässig.");
         var api=LibiMobileDevice.Instance.Afc;ulong h=0;Check((int)api.afc_file_open(afc,path,AfcFileMode.FopenRdonly,ref h),"Sync-Datei lesen");
@@ -169,7 +169,7 @@ internal sealed class DeviceReader : IDisposable
         throw new IOException("Kein eindeutiger Sync-Abschluss. Keine automatische Wiederholung.");
     }
     internal void EnsureAbsent(string path){var code=LibiMobileDevice.Instance.Afc.afc_get_file_info(afc,path,out _);if((int)code!=8)throw new IOException("Dateiziel bereits vorhanden oder nicht sicher prüfbar. Kein Überschreiben.");}
-    internal byte[] ReadAudioHash(string path,long expected){
+    public byte[] ReadAudioHash(string path,long expected){
         if(!Mp3Paths.ReadAllowed(path))throw new IOException("Audio-Lesepfad gesperrt.");var api=LibiMobileDevice.Instance.Afc;ulong h=0;Check((int)api.afc_file_open(afc,path,AfcFileMode.FopenRdonly,ref h),"MP3 zurücklesen");
         try{using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);var buffer=new byte[256*1024];long total=0;while(true){uint n=0;var error=api.afc_file_read(afc,h,buffer,(uint)buffer.Length,ref n);if((int)error!=0&&(int)error!=14)Check((int)error,"MP3 zurücklesen");if(n==0)break;if(n>buffer.Length||(total+=n)>expected)throw new IOException("MP3-Länge stimmt nicht.");hash.AppendData(buffer,0,(int)n);}if(total!=expected)throw new IOException("MP3 unvollständig.");return hash.GetHashAndReset();}finally{api.afc_file_close(afc,h);}
     }
