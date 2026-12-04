@@ -375,3 +375,8 @@ Auftrag aus Nutzervideo: Titelliste beim Werkzeugwechsel auf Bibliothekshöhe ha
 ## v0.65.44 – ziehbare Listenhöhe pro Ansicht; YouTube
 
 Trennkante per linker Maustaste vertikal ziehen. Eigene Höhen für Bibliothek und jedes Werkzeug; logische Pixel, begrenzt auf verbleibende sichtbare Listenhöhe. Speicherung nach Loslassen und beim Schließen in Fensterlayout.json; Start lädt Werte. Ohne gespeicherten Wert natürliche Werkzeughöhe. YouTube öffnen im Video-Audio-Import zeigt integriertes WebView2-Fenster; Videolink übernehmen setzt das bestehende Importfeld. WebView2-Runtime erforderlich. Export unverändert. Windows-Prüfung und Live-YouTube-Abnahme getrennt bewerten.
+
+
+## v0.65.45 – Zeichenreste beim Ziehen
+
+Nutzervideo .44: violette Griffspuren, alte Tabellenposition und Werkzeugfragmente über Zählern. Layout setzte Module bei jedem Zug zunächst auf Y=0 und danach auf Y=32; jetzt einmalige endgültige Position. Nach Ziehen wird der betroffene Mittelbereich einschließlich nativer Kinder invalidiert und unmittelbar aktualisiert. Trennkante zeichnet gepuffert mit vollständigem Hintergrund. Keine Timer, kein Überdecken alter Controls. Persistenz und Export unverändert. Prüfung mit wiederholtem Ziehen in beide Richtungen.
