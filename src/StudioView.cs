@@ -147,19 +147,22 @@ namespace Musikbox {
   Song displayedSong;Image displayedArtwork;public Song DisplayedSong{get{return displayedSong;}}
   public void SetCurrentSong(Song song,Image artwork){displayedSong=song;displayedArtwork=artwork;RefreshStudioNow();}
   public void RefreshStudioNow(){if(studioBatch||IsDisposed||Disposing||nowTitle==null||nowTitle.IsDisposed)return;var song=displayedSong;nowArt.Cursor=LibraryMode!="Ordner"&&song!=null?Cursors.Hand:Cursors.Default;studioTips.SetToolTip(nowArt,LibraryMode!="Ordner"&&song!=null?"Doppelklick: Cover suchen":"");if(LibraryMode=="Ordner"){nowCard.Controls["NowHeading"].Text="Aktueller Ordner";nowTitle.Text=selectedFolderName??"Kein Ordner";nowArtist.Text=selectedFolderPath??"";nowAlbum.Text="";nowArt.Initials="▤";nowArt.Artwork=selectedFolderArtwork;nowArt.PaletteIndex=0;nowArt.Invalidate();LayoutStudio();return;}nowCard.Controls["NowHeading"].Text="Aktueller Titel";nowTitle.Text=song==null?"Kein Titel":song.Title;nowArtist.Text=song==null?"Musikbox-Werkstatt":song.Artist;nowAlbum.Text=song==null?"":song.Album;nowArt.Initials=song==null?"♫":song.Artist;nowArt.Artwork=displayedArtwork;nowArt.PaletteIndex=song==null?0:song.StudioColorIndex;nowArt.Invalidate();studioTips.SetToolTip(nowTitle,nowTitle.Text);studioTips.SetToolTip(nowArtist,nowArtist.Text);studioTips.SetToolTip(nowAlbum,nowAlbum.Text);LayoutStudio();}
-  int studioSwitchDepth;bool studioCommitting;string studioPage="Bibliothek",pendingStudioPage;StudioRedrawScope studioRedraw;
+  int studioSwitchDepth;bool studioCommitting;string studioPage="Bibliothek",pendingStudioPage;StudioRedrawScope studioRedraw;Control pendingModule;
   sealed class PageChange:IDisposable {MainView view;public PageChange(MainView view){this.view=view;}public void Dispose(){if(view!=null){var old=view;view=null;old.EndStudioPageChange();}}}
   public IDisposable BeginStudioPageChange(string page){if(studioSwitchDepth++==0){studioRedraw=new StudioRedrawScope(studioCenter);pendingStudioPage=page;}return new PageChange(this);}
-  void EndStudioPageChange(){if(--studioSwitchDepth>0)return;studioCommitting=true;try{ApplyStudioPage(pendingStudioPage??studioPage);LayoutStudio();}finally{studioCommitting=false;pendingStudioPage=null;if(studioRedraw!=null){studioRedraw.Dispose();studioRedraw=null;}}}
+  void EndStudioPageChange(){if(--studioSwitchDepth>0)return;studioCommitting=true;try{ApplyStudioPage(pendingStudioPage??studioPage);LayoutStudio();}finally{studioCommitting=false;pendingStudioPage=null;if(studioRedraw!=null){studioRedraw.Dispose();studioRedraw=null;}RevealModule();}}
   public void SelectStudioPage(string page){if(studioSwitchDepth>0){pendingStudioPage=page;return;}if(studioPage==page)return;using(BeginStudioPageChange(page)){} }
   void ApplyStudioPage(string page){studioPage=page;foreach(var pair in studioNav){var b=(StudioActionButton)pair.Value;bool active=pair.Key==page;if(b.Active!=active){b.Active=active;b.Invalidate();}}settingsPage=new[]{"Export","Statistiken","Wiedergabelisten","Einstellungen"}.Contains(page);bool library=page=="Bibliothek";studioLibrary.Visible=!settingsPage&&studioPage!="Video-Audio-Import";ModuleHost.Visible=!library;}
   Action<string[]> moduleFilesDropped;
+  void RevealModule(){var next=pendingModule;pendingModule=null;if(next!=null&&!next.IsDisposed){next.Visible=true;next.BringToFront();}}
   public void ShowModule(Control content,Action<string[]> filesDropped=null){
-   // Theme the complete tree before parenting can create or show native handles.
-   content.Visible=false;ModernTheme.Apply(content);content=new StudioModuleScroll(content);ModernTheme.Apply(content);content.Dock=DockStyle.Fill;
-   var old=ModuleHost.Controls.Cast<Control>().ToArray();ModuleHost.SuspendLayout();
-   try{moduleFilesDropped=filesDropped;ModuleHost.Controls.Add(content);content.BringToFront();ModuleHost.Visible=true;studioLibrary.Visible=!settingsPage;LayoutStudio();content.Visible=true;foreach(Control child in content.Controls)if(!(child is StudioScrollRail))child.Visible=true;foreach(var item in old){ModuleHost.Controls.Remove(item);item.Dispose();}}
-   finally{ModuleHost.ResumeLayout(true);}
+   content.Visible=false;ModernTheme.Apply(content);var next=new StudioModuleScroll(content){Visible=false,Dock=DockStyle.Fill};ModernTheme.Apply(next);
+   ModuleHost.SuspendLayout();try{
+    moduleFilesDropped=filesDropped;
+    foreach(var previous in ModuleHost.Controls.Cast<Control>().ToArray()){previous.Visible=false;ModuleHost.Controls.Remove(previous);previous.Dispose();}
+    pendingModule=next;ModuleHost.Controls.Add(next);content.Visible=true;
+   }finally{ModuleHost.ResumeLayout(true);}
+   if(studioSwitchDepth==0){ModuleHost.Visible=true;studioLibrary.Visible=!settingsPage;LayoutStudio();RevealModule();}
   }
   void UpdateStudioPanes(){if(nowCard==null)return;SongPane.Visible=!SongPane.IsHidden&&LibraryMode=="Titel";TagPane.Visible=!TagPane.IsHidden;PlayerPane.Visible=!PlayerPane.IsHidden;foreach(var item in paneItems)item.Value.Checked=!item.Key.IsHidden;}
   void RestoreStudioLayout(){foreach(var pane in Panes){pane.DockBack();pane.ShowPane();}LayoutStudio();}

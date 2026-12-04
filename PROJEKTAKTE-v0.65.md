@@ -356,3 +356,12 @@ Bei Bereinigung mehrerer unvollständiger Titel bestand ein zusätzliches 128-Na
 Nutzer bestätigt schnelle, abspielbare Übernahme zweier Ordner mit .40. Neuer Bericht Letzter-Export(1): 177 zuvor vorhandene Titel; item, item_extra, item_state, item_store und item_stats dieser Titel unverändert. 22 verwaiste Zeilen in item_extra/item_state ohne vorherigen item-Eintrag wurden unter Kennungen neuer importierter Titel wiederverwendet. Vorgängerbericht: 78 vorhandene Titel unverändert, 30 solche Restzeilen.
 
 Nur Nachprüfung geändert: Extra-/Status-Restzeilen werden aus dem Bestandsschutz ausgenommen, wenn vorab kein Titel unter der Kennung existierte und nachher dort ein Titel mit einer Sync-ID des aktuellen Importauftrags registriert ist. Alle zuvor vorhandenen Titel bleiben geschützt; jede neue MP3 wird weiterhin individuell geprüft. Regression für genau diese Restzeilen plus vorhandene Schutztests. Versand-/USB-/Coveroperationen unverändert. Erneute Geräteprüfung steht aus.
+
+
+## v0.65.42 – Werkzeugwechsel mit vollständig markierter Liste
+
+Nutzervideo: überlagerte, versetzte Dropdown-/Buttonfragmente beim Seitenwechsel und Hover, besonders bei Auswahl aller 262 Titel. Export ausdrücklich erfolgreich und unverändert zu lassen.
+
+Globale native WM_SETREDRAW-Sperre des Mittelbereichs entfernt. Seitenwechsel nutzt verwaltete Layoutsperre; alte Modulbäume werden verborgen und entsorgt, bevor neuer unsichtbarer Modulbaum hinzugefügt wird. Sichtbarkeit der neuen Ansicht erst nach abschließendem Seitenlayout. Keine Übermal-Timer, keine Theme-Umschaltungen, keine Exportänderung.
+
+Windows-Regression wechselt mit 262 vollständig markierten Titeln wiederholt zwischen Tag-Editor, MP3Gain, fre:ac, FFmpeg und Coveransichten; prüft verborgenen Vorbereitungszustand, entsorgte Altansicht, erhaltene Auswahl und stabile Geometrie bei Mausmeldungen. Echte Bildschirmaufnahmen der Windows-Testfenster werden zur Sichtprüfung ausgegeben. Endgültige Bestätigung auf Nutzerrechner bleibt offen.
