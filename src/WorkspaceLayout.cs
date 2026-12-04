@@ -12,6 +12,7 @@ namespace Musikbox {
   [DataMember] public int X,Y,Width,Height;
  }
  [DataContract] public class WorkspaceLayout {
+  [DataMember] public Dictionary<string,int> ModuleHeights=new Dictionary<string,int>();
   [DataMember] public int Version=2;
   [DataMember] public bool Magnetic=true;
   [DataMember] public int SidebarWidth=320,SidebarTop=310,FolderHeight=120;

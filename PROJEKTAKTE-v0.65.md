@@ -370,3 +370,8 @@ Windows-Regression wechselt mit 262 vollständig markierten Titeln wiederholt zw
 ## v0.65.43 – einheitliche Listenhöhe und Startansicht
 
 Auftrag aus Nutzervideo: Titelliste beim Werkzeugwechsel auf Bibliothekshöhe halten; zusätzliche 38 Pixel Innenabstand der Werkzeuglisten entfernen. Werkzeugbereich hat dieselbe feste verfügbare Höhe wie der Bibliothekskopf abzüglich der Zählerzeile; umfangreiche Werkzeuge verwenden den bestehenden eigenen Bildlauf. Start über Controller in MP3-Tag-Editierung. Exportcode unverändert. Windows-Test prüft Listenoberkante gegen Bibliothek mit 262 markierten Titeln bei jedem Werkzeugwechsel; Bildschirmaufnahmen zur Sichtkontrolle. Gerätebestätigung offen.
+
+
+## v0.65.44 – ziehbare Listenhöhe pro Ansicht; YouTube
+
+Trennkante per linker Maustaste vertikal ziehen. Eigene Höhen für Bibliothek und jedes Werkzeug; logische Pixel, begrenzt auf verbleibende sichtbare Listenhöhe. Speicherung nach Loslassen und beim Schließen in Fensterlayout.json; Start lädt Werte. Ohne gespeicherten Wert natürliche Werkzeughöhe. YouTube öffnen im Video-Audio-Import zeigt integriertes WebView2-Fenster; Videolink übernehmen setzt das bestehende Importfeld. WebView2-Runtime erforderlich. Export unverändert. Windows-Prüfung und Live-YouTube-Abnahme getrennt bewerten.
