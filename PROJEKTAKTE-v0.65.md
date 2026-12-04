@@ -317,3 +317,10 @@ Import-/Auswahlzähler aktualisieren nur ihren Text. Kein LayoutStudio-Aufruf me
 ## v0.65.36 – Markieren über den Listenrand
 
 Aufgezogene Zeilenauswahl hält den Starttitel als Zeilenindex fest. Ein 70-ms-UI-Timer scrollt weiter, auch wenn der Mauszeiger außerhalb der Liste ruht. Scrollschritte invalidieren die gesamte Tabelle gegen wiederholte Zeilenfragmente. Loslassen, Capture-Verlust und Dispose beenden den Timer. Windows-Test mit 200 Zeilen prüft beide Richtungen, erhaltenen Starttitel und Stopp beim Loslassen. Keine Änderung des iPhone-Transfers.
+
+
+## v0.65.37 – Nachprüfung gemischter Auswahl
+
+Nutzer bestätigt 1/5/10/15 und ganzen Ordner unter .35; Fehler beim Favoritenversand aus Gesamtbibliothek. Gelieferter Bericht 05-37-27: 13 gewählt, Amber Phoenix bereits vorhanden, 12 neue MP3s samt JPEG bytegenau im Staging gelesen; SyncFinished, erste Titel-/Audioprüfung passiert, Abbruch beim globalen Coververgleich. Daher keine Zwölferbegrenzung in diesem Bericht. Nachher-Prüfstand war vom Helfer gelöscht; genaue Tabellenabweichung aus diesem Bericht nicht rekonstruierbar.
+
+Fehlerhafte Gleichsetzung der Sync-ID mit interner Titelkennung wird in der Nachprüfung entfernt: einmal nach Registrierung die tatsächliche Titel- und Albumkennung lesen und für sämtliche Coverprüfungen verwenden. Keine Änderung der übertragenen Daten, keine neue Sitzung, keine getrennte Coverphase. Globale Cover-Invarianten einmal pro Serie; Titelcoverobjekt und Bildbytes weiterhin pro Titel. Bei Fehlern lokale Nachher-Prüfstände behalten. Regression mit abweichenden internen IDs und Zurückweisung mehrdeutiger Zuordnung. Tatsächliche Geräteabnahme bleibt offen. Bericht-ZIP-Vereinfachung weiterhin offen.
