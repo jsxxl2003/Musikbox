@@ -138,7 +138,6 @@ internal sealed class AtcWire : IDisposable
     readonly iDeviceConnectionHandle connection;
     readonly LockdownServiceDescriptorHandle service;
     readonly Action<string> log;
-    readonly DateTime deadline = DateTime.UtcNow.AddSeconds(60);
     int frames;
     public AtcWire(iDeviceHandle device, LockdownClientHandle lockdown, Action<string> log)
     {
@@ -159,7 +158,6 @@ internal sealed class AtcWire : IDisposable
         int offset=0;
         while(offset<bytes.Length)
         {
-            if(DateTime.UtcNow>deadline)throw new TimeoutException("ATC-Zeitlimit");
             byte[] part=bytes.AsSpan(offset).ToArray();uint sent=0;
             Check((int)LibiMobileDevice.Instance.iDevice.idevice_connection_send(connection,part,(uint)part.Length,ref sent),"ATC senden");
             if(sent==0||sent>part.Length)throw new IOException("ATC-Sendefehler"); offset+=(int)sent;
@@ -171,7 +169,6 @@ internal sealed class AtcWire : IDisposable
         byte[] result=new byte[size];int offset=0;
         while(offset<size)
         {
-            if(DateTime.UtcNow>deadline)throw new TimeoutException("ATC-Zeitlimit");
             byte[] part=new byte[size-offset];uint n=0;
             var code=LibiMobileDevice.Instance.iDevice.idevice_connection_receive_timeout(connection,part,(uint)part.Length,ref n,2000);
             if((int)code==-7 && n==0)continue;
@@ -182,7 +179,7 @@ internal sealed class AtcWire : IDisposable
     }
     public XElement Receive()
     {
-        if(++frames>256)throw new IOException("ATC-Nachrichtenlimit");
+        if(++frames>8192)throw new IOException("ATC-Nachrichtenlimit");
         int size=BitConverter.ToInt32(Read(4));if(size<=0||size>16*1024*1024)throw new IOException("ATC-Rahmengröße ungültig");
         var frame=Pl.Decode(Read(size)); log("ATC empfangen: "+Pl.Get(frame,"Command").Value);return frame;
     }

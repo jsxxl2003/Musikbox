@@ -8,7 +8,7 @@ using iMobileDevice.Lockdown;
 namespace AppleFavorites;
 
 // The live music database is only read. Scratch writes are restricted to fresh GUID-named test files.
-internal sealed class DeviceReader : IDisposable, ISeriesDevice
+internal sealed class DeviceReader : IDisposable
 {
     private iDeviceHandle device;
     private LockdownClientHandle lockdown;
@@ -82,7 +82,7 @@ internal sealed class DeviceReader : IDisposable, ISeriesDevice
         using var input = File.OpenRead(path);
         return Convert.ToHexString(SHA256.HashData(input));
     }
-    public byte[] ReadSmall(string path, int max = 1024*1024)
+    internal byte[] ReadSmall(string path, int max = 1024*1024)
     {
         if(path!="/iTunes_Control/iTunes/iTunesPrefs" && path!="/iTunes_Control/iTunes/iTunesPrefs.plist" && path!="/iTunes_Control/Artwork/ArtworkDB" && !Pl.IsArtworkReadPath(path) && !Pl.IsSyncPath(path))throw new IOException("Test-Lesepfad unzulässig.");
         var api=LibiMobileDevice.Instance.Afc;ulong h=0;Check((int)api.afc_file_open(afc,path,AfcFileMode.FopenRdonly,ref h),"Sync-Datei lesen");
@@ -157,19 +157,19 @@ internal sealed class DeviceReader : IDisposable, ISeriesDevice
         Stage(stagePath,operation);Stage(stagePath+".cig",signature);
         log(plan is Mp3Plan?"MP3-Import bereitgestellt.":plan is CoverPlan?"Coveraktualisierung bereitgestellt.":"Favoritenänderungen bereitgestellt.");
         wire.Send(Frame("FinishedSyncingMetadata",Pl.D(("DataclassAnchors",Pl.D(("Media",Pl.S((plan.Anchor+1).ToString())))),("SyncTypes",Pl.D(("Media",Pl.N(1)))))));
-        for(int i=0;i<(plan is Mp3BatchPlan||plan is CoverBatchPlan?8192:128);i++)
+        for(int i=0;i<(plan is Mp3BatchPlan?8192:128);i++)
         {
             var f=wire.Receive();string name=Pl.Get(f,"Command").Value;
             if(name=="Ping"){wire.Send(Frame("Pong"));continue;}
             if(name=="SyncFinished"){if(Pl.Get(f,"Session").Value!="2")throw new IOException("Falsche Sync-Abschlusssitzung.");log("Synchronisationsdienst meldet Abschluss. Ergebnis wird jetzt zurückgelesen.");return;}
             if(name=="SyncFailed")throw new IOException("iPhone meldet Sync-Fehler: "+Pl.Get(f,"Params").ToString());
-            if(name=="AssetManifest"){if(plan is CoverBatchPlan coverGroup){foreach(var response in coverGroup.Respond(f,cover=>{SendCoverFile(cover.Sync,cover.Jpeg);cover.ImageSent=true;}))wire.Send(response);}else if(plan is Mp3BatchPlan group){foreach(var response in group.Respond(f,audio=>{log("Titel "+(group.Tracks.IndexOf(audio)+1)+" / "+group.Tracks.Count+" · "+audio.Request.Artist+" – "+audio.Request.Title);if(audio.WantsAudio){SendAudioFile(audio);audio.Sent=true;}if(audio.WantsCover){SendCoverFile(audio.Sync,audio.Cover.Jpeg);audio.Cover.ImageSent=true;}}))wire.Send(response);}else if(plan is Mp3Plan audio){var responses=audio.ManifestResponses(f);if(audio.WantsAudio){SendAudioFile(audio);audio.Sent=true;}if(audio.WantsCover){SendCoverFile(audio.Sync,audio.Cover.Jpeg);audio.Cover.ImageSent=true;}foreach(var response in responses)wire.Send(response);}else if(plan is CoverPlan cover){var responses=cover.ManifestResponses(f);SendCoverFile(cover.Sync,cover.Jpeg);cover.ImageSent=true;foreach(var response in responses)wire.Send(response);}else foreach(var replyFrame in Pl.DeclineAncillary(f,plan.KnownAssetIds,log))wire.Send(replyFrame);continue;}
+            if(name=="AssetManifest"){if(plan is Mp3BatchPlan group){foreach(var response in group.Respond(f,audio=>{log("Titel "+(group.Tracks.IndexOf(audio)+1)+" / "+group.Tracks.Count+" · "+audio.Request.Artist+" – "+audio.Request.Title);if(audio.WantsAudio){SendAudioFile(audio);audio.Sent=true;}if(audio.WantsCover){SendCoverFile(audio.Sync,audio.Cover.Jpeg);audio.Cover.ImageSent=true;}}))wire.Send(response);}else if(plan is Mp3Plan audio){var responses=audio.ManifestResponses(f);if(audio.WantsAudio){SendAudioFile(audio);audio.Sent=true;}if(audio.WantsCover){SendCoverFile(audio.Sync,audio.Cover.Jpeg);audio.Cover.ImageSent=true;}foreach(var response in responses)wire.Send(response);}else if(plan is CoverPlan cover){var responses=cover.ManifestResponses(f);SendCoverFile(cover.Sync,cover.Jpeg);cover.ImageSent=true;foreach(var response in responses)wire.Send(response);}else foreach(var replyFrame in Pl.DeclineAncillary(f,plan.KnownAssetIds,log))wire.Send(replyFrame);continue;}
             if(name!="Progress"&&name!="AssetMetrics"&&name!="InstalledAssets"&&name!="SyncAllowed")throw new IOException("Unerwartete ATC-Nachricht: "+name);
         }
         throw new IOException("Kein eindeutiger Sync-Abschluss. Keine automatische Wiederholung.");
     }
     internal void EnsureAbsent(string path){var code=LibiMobileDevice.Instance.Afc.afc_get_file_info(afc,path,out _);if((int)code!=8)throw new IOException("Dateiziel bereits vorhanden oder nicht sicher prüfbar. Kein Überschreiben.");}
-    public byte[] ReadAudioHash(string path,long expected){
+    internal byte[] ReadAudioHash(string path,long expected){
         if(!Mp3Paths.ReadAllowed(path))throw new IOException("Audio-Lesepfad gesperrt.");var api=LibiMobileDevice.Instance.Afc;ulong h=0;Check((int)api.afc_file_open(afc,path,AfcFileMode.FopenRdonly,ref h),"MP3 zurücklesen");
         try{using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);var buffer=new byte[256*1024];long total=0;while(true){uint n=0;var error=api.afc_file_read(afc,h,buffer,(uint)buffer.Length,ref n);if((int)error!=0&&(int)error!=14)Check((int)error,"MP3 zurücklesen");if(n==0)break;if(n>buffer.Length||(total+=n)>expected)throw new IOException("MP3-Länge stimmt nicht.");hash.AppendData(buffer,0,(int)n);}if(total!=expected)throw new IOException("MP3 unvollständig.");return hash.GetHashAndReset();}finally{api.afc_file_close(afc,h);}
     }

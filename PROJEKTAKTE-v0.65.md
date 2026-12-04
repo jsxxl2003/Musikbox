@@ -302,3 +302,8 @@ Regression: 96 unterschiedliche eingebettete Cover bei gemeinsamem Album, indivi
 ## v0.65.33 – gemeinsame Zählerzeile
 
 Titel, Alben und Interpreten stehen kompakt nebeneinander; daneben Markiert (aktuelle Titelauswahl) und Favoriten (gesamte importierte Bibliothek). Dieselbe Zeile bleibt in Bibliothek und Werkzeugansichten sichtbar. Auswahlereignisse werden zusammengefasst; Favoriten werden nur bei Bibliotheks-/Sternänderungen neu gezählt. Windows-Steuerelementtest prüft Auswahlwechsel, Favoritenbestand und Sichtbarkeit in Bibliothek, Tag-Editor und MP3Gain.
+
+
+## v0.65.34 – Übertragungsweg wieder auf 2ff7d90
+
+Auf ausdrückliche Anweisung wird der iPhone-Übertragungscode einschließlich Protokollwerkzeug und zugehöriger Tests auf den ersten gemeinsamen Serienstand von v0.65.26 (2ff7d90) zurückgenommen. Dieser Stand übergibt bereits die ganze Auswahl ohne Zwölferteilung, MP3/Stern/eingebettetes Cover gemeinsam. Spätere separate Coverphasen und Serienumbauten werden entfernt. Übrige Oberfläche einschließlich Zähler bleibt erhalten. Das beanstandete absolute 60-Sekunden-Limit entfällt; das ATC-Rahmenlimit wird an die vorhandene Serienverarbeitung mit 8192 Nachrichten angeglichen. Kein direkter Schreibzugriff auf die iPhone-Datenbank. Reale Geräteabnahme bleibt offen.

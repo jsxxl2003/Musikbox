@@ -1,7 +1,7 @@
 name: Musikbox-Werkstatt Windows Build
 on:
   push:
-    branches: [main, entwicklung/bibliothekszaehler-06533]
+    branches: [main, entwicklung/iphone-rueckkehr-06534]
   workflow_dispatch:
 concurrency:
   group: musikbox-${{ github.ref }}
@@ -128,7 +128,7 @@ jobs:
       - name: Programm mit Sherpa-Sprachmodell ausliefern
         uses: actions/upload-artifact@v4
         with:
-          name: MW-065-33-Programm
+          name: MW-065-34-Programm
           path: build-output/
           if-no-files-found: error
       - name: Sherpa-Modell auch im vorhandenen Werkzeugpaket bereitstellen
@@ -137,10 +137,10 @@ jobs:
       - name: Vollstaendiges Paket und Entpackpruefung
         shell: pwsh
         run: ./Bauen.ps1 -WerkzeugePfad "$env:RUNNER_TEMP/MW-Werkzeuge" -PublishOrdner "$env:GITHUB_WORKSPACE/build-output" -Pruefprotokolle "$env:GITHUB_WORKSPACE/qs-output" -Ausgabeordner "$env:RUNNER_TEMP/Paket"
-      - name: Komplettpaket MW-065-33
+      - name: Komplettpaket MW-065-34
         uses: actions/upload-artifact@v4
         with:
-          name: MW-065-33
+          name: MW-065-34
           path: ${{ runner.temp }}/Paket/MW/
           include-hidden-files: true
           compression-level: 6

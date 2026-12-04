@@ -8,7 +8,7 @@ internal sealed class Mp3BatchPlan:TrialPlan {
   var manifest=Pl.Get(Pl.Get(frame,"Params"),"AssetManifest");var children=manifest.Elements().ToArray();if(children.Length!=2||children[0].Value!="Media"||children[1].Name!="array"||children[1].Elements().Count()>1024)throw new IOException("Ungültiges Serienmanifest.");
   var prepared=new List<(Mp3Plan Track,XElement[] Responses)>();var foreign=new List<XElement>();var seen=new HashSet<string>();foreach(var entry in children[1].Elements()){
    string id=Pl.Get(entry,"AssetID").Value;if(!seen.Add(id))throw new IOException("Doppelte Dateianforderung in einem Manifest.");var track=Tracks.SingleOrDefault(p=>p.Sync.ToString()==id);if(track==null){foreign.Add(entry);continue;}
-   var media=Pl.D(("Media",new XElement("array",new XElement(entry))));var parameters=Pl.D(("AssetManifest",media));var own=Pl.D(("Params",parameters));prepared.Add((track,track.ManifestResponses(own)));
+   var own=Pl.D(("Params",Pl.D(("AssetManifest",Pl.D(("Media",new XElement("array",new XElement(entry)))))))));prepared.Add((track,track.ManifestResponses(own)));
   }
   // Validate every entry before the first write; foreign requests retain the existing allowlist.
   var declined=Pl.DeclineAncillary(Pl.D(("Params",Pl.D(("AssetManifest",Pl.D(("Media",new XElement("array",foreign))))))),KnownAssetIds,_=>{}).ToArray();var responses=new List<XElement>();foreach(var part in prepared){send(part.Track);responses.AddRange(part.Responses);}responses.AddRange(declined);return responses;

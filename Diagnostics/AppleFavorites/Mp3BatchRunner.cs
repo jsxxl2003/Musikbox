@@ -1,12 +1,28 @@
-using System.Text;using System.Text.Json;
+using System.Security.Cryptography;using System.Text;using System.Text.Json;
 namespace AppleFavorites;
 internal static class Mp3BatchRunner {
  internal static int Run(string input,string folder){
   Directory.CreateDirectory(folder);var result=new BatchResponse();string work=Path.Combine(folder,"Lokale-Kopien");void Log(string text)=>TransferLog.Append(Path.Combine(folder,"Protokoll.txt"),DateTime.Now.ToString("HH:mm:ss")+"  "+text);
-  try{var requests=JsonSerializer.Deserialize<List<FavoriteRequest>>(File.ReadAllText(input));using var reader=new DeviceReader(Log);reader.Connect();Mp3Series.Process(reader,requests,folder,result,Log);}
-  catch(OperationCanceledException ex){result.Cancelled=true;result.Success=false;result.Message=ex.Message+" MP3s bestätigt: "+result.AudioCompleted+" / "+result.TotalTitles+"; Titelcover bestätigt: "+result.CoversCompleted+" / "+result.TotalCovers;Log(result.Message);}
-  catch(Exception ex){result.Success=false;result.Message="Übertragung nicht vollständig bestätigt · MP3s: "+result.AudioCompleted+" / "+result.TotalTitles+" · Titelcover: "+result.CoversCompleted+" / "+result.TotalCovers+". "+ex.Message;Log(result.Message);}
-  finally{try{if(result.Success&&Directory.Exists(work))Directory.Delete(work,true);}catch{}TransferResultFile.Write(folder,result);File.WriteAllText(Path.Combine(folder,"Bericht.txt"),result.Message,Encoding.UTF8);try{Report.Package(folder);}catch{}}
+  try{
+   var requests=JsonSerializer.Deserialize<List<FavoriteRequest>>(File.ReadAllText(input));if(requests==null||requests.Count<1||requests.Count>499||requests.Select(x=>Path.GetFullPath(x.Source)).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=requests.Count)throw new IOException("Bitte eindeutige MP3-Dateien wählen.");
+   using var reader=new DeviceReader(Log);reader.Connect();string before=reader.Capture(Path.Combine(work,"Vorher"));string backup=Path.Combine(folder,"Sicherung-Vorher");Directory.CreateDirectory(backup);foreach(string name in new[]{"MediaLibrary.sqlitedb","MediaLibrary.sqlitedb-wal"}){string path=Path.Combine(Path.GetDirectoryName(before),name);if(File.Exists(path))File.Copy(path,Path.Combine(backup,name));}
+   var fresh=new List<Mp3Plan>();var existingFavorites=new List<FavoriteRequest>();var artists=new Dictionary<string,long>(StringComparer.OrdinalIgnoreCase);var albums=new Dictionary<string,long>(StringComparer.OrdinalIgnoreCase);byte[] saved=null;uint nextCache=0;
+   foreach(var request in requests){Log("Vorbereiten "+(fresh.Count+existingFavorites.Count+1)+" / "+requests.Count+" · "+request.Artist+" – "+request.Title);using var source=File.OpenRead(request.Source);var plan=Mp3Plan.Build(before,request,source);if(plan.Existing){Log("Bereits vorhanden: keine MP3 und kein eingebettetes Cover erneut übertragen.");if(request.ApplyFavorite)existingFavorites.Add(request);continue;}
+    string artist=request.Artist.Trim().Normalize();if(artists.TryGetValue(artist,out long artistId))plan.ArtistId=artistId;else artists[artist]=plan.ArtistId;string album=request.Album.Trim().Normalize()+"\0"+(string.IsNullOrWhiteSpace(plan.Tags.FirstAlbumArtist)?request.Artist:plan.Tags.FirstAlbumArtist).Trim().Normalize();if(albums.TryGetValue(album,out long albumId))plan.AlbumId=albumId;else albums[album]=plan.AlbumId;
+    if(!string.IsNullOrEmpty(request.JpegPath)){saved??=reader.ReadSavedArtworkDb();plan.Cover=CoverPlan.ForNew(before,new CoverRequest{Track=request,JpegPath=request.JpegPath,Sha256=request.Sha256},saved,plan);plan.Cover.Cache=Math.Max(plan.Cover.Cache,nextCache);nextCache=checked(plan.Cover.Cache+1);}
+    fresh.Add(plan);
+   }
+   result.Completed=true;
+   if(fresh.Count>0){var batch=Mp3BatchPlan.Create(fresh);Log(fresh.Count+" neue Titel in einer Sitzung; gemeinsame Datenbankprüfung erst nach der Serie.");result.Completed=false;try{reader.SendFavorite(batch);result.Completed=true;}catch(Exception ex){Log("Sitzungsabschluss nicht bestätigt: "+ex.Message);}
+    string after=reader.Capture(Path.Combine(work,"Nachher"));var covers=fresh.Where(x=>x.Cover!=null).Select(x=>x.Cover).ToList();for(int i=0;i<fresh.Count;i++){var plan=fresh[i];Log("Gemeinsam prüfen · Titel "+(i+1)+" / "+fresh.Count+" · "+plan.Request.Title);if(!plan.Sent)throw new IOException("MP3 wurde nicht angefordert: "+plan.Request.Title);plan.VerifyInstalled(before,after,i>0,covers.Count>0);if(!reader.ReadAudioHash("/"+plan.Destination,plan.Size).SequenceEqual(plan.Hash))throw new IOException("MP3 nicht bytegenau bestätigt: "+plan.Request.Title);
+     if(plan.Request.ApplyFavorite){using var db=TrialPlan.Open(after);using var cmd=db.CreateCommand();cmd.CommandText="SELECT st.liked_state FROM item_stats st JOIN item_store s USING(item_pid) WHERE s.sync_id=$id";cmd.Parameters.AddWithValue("$id",plan.Sync);if(Convert.ToInt32(cmd.ExecuteScalar())!=(plan.Request.Favorite?2:1))throw new IOException("Favoritenstatus nicht bestätigt: "+plan.Request.Title);result.Items.Add(new FavoriteResult{Source=plan.Request.Source,Favorite=plan.Request.Favorite,Verified=true});}
+     if(plan.Cover!=null){if(!plan.Cover.ImageSent)throw new IOException("Cover wurde nicht angefordert: "+plan.Request.Title);string remote=plan.Cover.VerifyBatch(before,after,covers);if(!SHA256.HashData(reader.ReadSmall(remote,32*1024*1024)).SequenceEqual(SHA256.HashData(plan.Cover.Jpeg)))throw new IOException("Cover nicht bytegenau bestätigt: "+plan.Request.Title);}
+    }
+   }
+   if(existingFavorites.Count>0){string sub=Path.Combine(folder,"Vorhandene-Favoriten");Directory.CreateDirectory(sub);string job=Path.Combine(sub,"Auftrag.json");File.WriteAllText(job,JsonSerializer.Serialize(existingFavorites));if(BatchRunner.Run(job,sub)!=0)throw new IOException("Favoriten vorhandener Titel nicht bestätigt; siehe Unterbericht.");var response=JsonSerializer.Deserialize<BatchResponse>(File.ReadAllText(Path.Combine(sub,"Ergebnis.json")));if(!response.Success||!response.Completed||response.Items.Any(x=>!x.Verified))throw new IOException("Favoritenauftrag unvollständig bestätigt.");result.Items.AddRange(response.Items);}
+   result.Success=true;result.Message=fresh.Count+" neue MP3-Titel gemeinsam übertragen und geprüft; "+(requests.Count-fresh.Count)+" vorhandene MP3s übersprungen.";Log(result.Message);
+  }catch(Exception ex){result.Success=false;result.Message="MP3-Serie nicht vollständig bestätigt: "+ex.Message;Log(result.Message);}
+  finally{try{if(Directory.Exists(work))Directory.Delete(work,true);}catch{}TransferResultFile.Write(folder,result);File.WriteAllText(Path.Combine(folder,"Bericht.txt"),result.Message,Encoding.UTF8);try{Report.Package(folder);}catch{}}
   return result.Success?0:1;
  }
 }

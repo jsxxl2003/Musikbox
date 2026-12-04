@@ -57,7 +57,6 @@ internal class TrialPlan
             while(r.Read())
             {
                 var row=new SortedDictionary<string,string>();for(int i=0;i<r.FieldCount;i++)row[r.GetName(i)]=r.IsDBNull(i)?"NULL":r.GetValue(i) is byte[] b?"B:"+Convert.ToBase64String(b):r.GetFieldType(i).Name+":"+Convert.ToString(r.GetValue(i),System.Globalization.CultureInfo.InvariantCulture);
-                if(AutonomousArtwork.Independent(table,row))continue;
                 if(table=="_MLDatabaseProperties" && new[]{"MLSyncClientSyncAnchor","MLSyncClientLastSyncedRevision","MLArtistHeroImageImportDatabaseRevision","MLSyncClientGenerationID"}.Any(k=>row.GetValueOrDefault("key")=="String:"+k))continue;
                 if(table=="item_stats"){row.Remove("play_count_recent");row.Remove("skip_count_recent");}
                 if(row.TryGetValue("item_pid",out var pidText) && pidText.StartsWith("Int64:") && long.TryParse(pidText.Substring(6),out var parsedId) && targets.Contains(parsedId))
