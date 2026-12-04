@@ -1,10 +1,10 @@
-# Musikbox-Werkstatt Studio v0.65.34
+# Musikbox-Werkstatt Studio v0.65.35
 
 C# / .NET 8 / Windows Forms, portable Windows x64. Grundlage: GitHub `jsxxl2003/Musikbox`, `main`, Ausgangscommit `0e4bff9`. Das bestehende Anthrazit-Lila-Studio und die gemeinsame Titelliste bleiben erhalten.
 
 ## Start und Paket
 
-Das GitHub-Actions-Artefakt `MW-065-34` (Download `MW-065-34.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
+Das GitHub-Actions-Artefakt `MW-065-35` (Download `MW-065-35.zip`) vollstaendig in einen neuen Ordner entpacken. Die ZIP-Datei enthaelt Anwendung, Werkzeuge, Quellcode und Pruefbericht gemeinsam, ohne ein zweites ZIP im ZIP. `Musikbox-Werkstatt-Studio.exe` im Hauptordner starten. `Programm`, `Werkzeuge`, `Daten`, `Dokumentation` und `Quellcode` gehören zusammen. Bisherige Einstellungen bei geschlossenem Programm über den bisherigen Ordner `Daten` übernehmen. Originaldateien enthalten weiterhin ihre gespeicherten Tags und Cover.
 
 ## Nachkorrektur vom 08.11.2026
 
@@ -281,7 +281,7 @@ Auch bereits vorhandene ausgewählte MP3s erhalten bei erneuter Auswahl die loka
 Tests prüfen reine Cover-Updates für zwei bereits registrierte MP3s, zwei Bildanforderungen in einer Sitzung, Zurückweisung von Audioanforderungen und verschiedene Titelcover innerhalb desselben Albums. 96-Titel-/Abbruch-/Berichtsprüfungen bleiben erhalten. Die echte Wirkung des geänderten Zweiphasenwegs muss am iPhone geprüft werden; keine pauschale Erfolgsgarantie aus simulierten Datenbanktests.
 
 
-## v0.65.34 · Geführte Vorbereitung und durchgängiger Mehrtitel-Export
+## v0.65.35 · Geführte Vorbereitung und durchgängiger Mehrtitel-Export
 
 Basis ist vollständige 0.65.30. Nutzer fordert Prüfung von Lautstärke, gewünschten Favoriten und Covern vor dem Versand mit direkter Weiterleitung zu den Bearbeitungsbereichen. Neuer dunkler Vorbereitungsdialog: drei bewusst bestätigte Punkte; Bearbeiten öffnet Lautstärkeanpassung, Favoritenspalte im Tag-Editor oder Coverzuweisung. Die Titelauswahl und bereits gegebenen Antworten bleiben beim Weg zur Bearbeitung erhalten. Neue Auswahl setzt die Antworten zurück. Kein automatisches Normalisieren oder Setzen von Sternen durch die Abfrage.
 

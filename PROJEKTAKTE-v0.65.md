@@ -307,3 +307,8 @@ Titel, Alben und Interpreten stehen kompakt nebeneinander; daneben Markiert (akt
 ## v0.65.34 – Übertragungsweg wieder auf 2ff7d90
 
 Auf ausdrückliche Anweisung wird der iPhone-Übertragungscode einschließlich Protokollwerkzeug und zugehöriger Tests auf den ersten gemeinsamen Serienstand von v0.65.26 (2ff7d90) zurückgenommen. Dieser Stand übergibt bereits die ganze Auswahl ohne Zwölferteilung, MP3/Stern/eingebettetes Cover gemeinsam. Spätere separate Coverphasen und Serienumbauten werden entfernt. Übrige Oberfläche einschließlich Zähler bleibt erhalten. Das beanstandete absolute 60-Sekunden-Limit entfällt; das ATC-Rahmenlimit wird an die vorhandene Serienverarbeitung mit 8192 Nachrichten angeglichen. Kein direkter Schreibzugriff auf die iPhone-Datenbank. Reale Geräteabnahme bleibt offen.
+
+
+## v0.65.35 – ruhende Geometrie bei Zähleraktualisierung
+
+Import-/Auswahlzähler aktualisieren nur ihren Text. Kein LayoutStudio-Aufruf mehr pro Zählerrückmeldung. Zählerpositionen werden ausschließlich bei regulärem Layout mit reservierten sechsstelligen Zahlbreiten berechnet. Windows-Test aktualisiert alle Zähler wiederholt in Bibliothek, Tag-Editor und MP3Gain und prüft unveränderte Control-Grenzen sowie null Tabellen-Layoutaufrufe. iPhone-Übertragungscode gegenüber 0.65.34 unverändert.
