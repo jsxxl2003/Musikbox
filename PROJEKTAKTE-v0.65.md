@@ -312,3 +312,8 @@ Auf ausdrückliche Anweisung wird der iPhone-Übertragungscode einschließlich P
 ## v0.65.35 – ruhende Geometrie bei Zähleraktualisierung
 
 Import-/Auswahlzähler aktualisieren nur ihren Text. Kein LayoutStudio-Aufruf mehr pro Zählerrückmeldung. Zählerpositionen werden ausschließlich bei regulärem Layout mit reservierten sechsstelligen Zahlbreiten berechnet. Windows-Test aktualisiert alle Zähler wiederholt in Bibliothek, Tag-Editor und MP3Gain und prüft unveränderte Control-Grenzen sowie null Tabellen-Layoutaufrufe. iPhone-Übertragungscode gegenüber 0.65.34 unverändert.
+
+
+## v0.65.36 – Markieren über den Listenrand
+
+Aufgezogene Zeilenauswahl hält den Starttitel als Zeilenindex fest. Ein 70-ms-UI-Timer scrollt weiter, auch wenn der Mauszeiger außerhalb der Liste ruht. Scrollschritte invalidieren die gesamte Tabelle gegen wiederholte Zeilenfragmente. Loslassen, Capture-Verlust und Dispose beenden den Timer. Windows-Test mit 200 Zeilen prüft beide Richtungen, erhaltenen Starttitel und Stopp beim Loslassen. Keine Änderung des iPhone-Transfers.

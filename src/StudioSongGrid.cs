@@ -2,7 +2,7 @@ using System;using System.Drawing;using System.Linq;using System.Windows.Forms;
 namespace Musikbox {
  public class StudioSongGrid:DataGridView {
   bool desiredVisible=true;public bool DesiredVisible{get{return desiredVisible;}}
-  public StudioSongGrid(){ScrollBars=ScrollBars.None;DoubleBuffered=true;RowHeadersVisible=true;RowHeadersWidth=26;RowHeadersWidthSizeMode=DataGridViewRowHeadersWidthSizeMode.DisableResizing;}
+  public StudioSongGrid(){selectionScroll.Tick+=(s,e)=>SelectionScrollTick();ScrollBars=ScrollBars.None;DoubleBuffered=true;RowHeadersVisible=true;RowHeadersWidth=26;RowHeadersWidthSizeMode=DataGridViewRowHeadersWidthSizeMode.DisableResizing;}
   protected override CreateParams CreateParams{get{var p=base.CreateParams;p.Style&=~StudioScrollbars.NativeStyles;return p;}}
   protected override void OnParentChanged(EventArgs e){base.OnParentChanged(e);StudioScrollbars.EnsureFrame(this);}
   protected override void SetVisibleCore(bool value){desiredVisible=value;if(Parent is StudioScrollFrame frame&&!frame.SynchronizingVisibility){frame.SetContentVisible(value);return;}base.SetVisibleCore(value);}
@@ -17,14 +17,14 @@ namespace Musikbox {
    BeginInvoke((Action)(()=>{if(!IsDisposed&&generation==filenameEditGeneration&&CurrentCell==cell&&IsCurrentCellInEditMode&&EditingControl==editor&&editor.Text==filename)editor.Select(0,length);}));
   }
   protected override void OnCellEndEdit(DataGridViewCellEventArgs e){filenameEditGeneration++;base.OnCellEndEdit(e);}
-  DataGridViewRow deferredClick;Point pressed;bool rubberSelecting;Point rubberStart;
+  DataGridViewRow deferredClick;Point pressed;bool rubberSelecting;int selectionAnchor=-1;readonly Timer selectionScroll=new Timer{Interval=70};
   void PreserveHorizontalPosition(Action action){int offset=HorizontalScrollingOffset;try{action();}finally{if(!IsDisposed&&HorizontalScrollingOffset!=offset)HorizontalScrollingOffset=offset;}}
   public override void Sort(DataGridViewColumn column,System.ComponentModel.ListSortDirection direction){PreserveHorizontalPosition(()=>base.Sort(column,direction));}
   protected override void OnMouseDown(MouseEventArgs e){PreserveHorizontalPosition(()=>HandleMouseDown(e));}
   protected override void OnMouseDoubleClick(MouseEventArgs e){PreserveHorizontalPosition(()=>base.OnMouseDoubleClick(e));}
   void HandleMouseDown(MouseEventArgs e){
    var hit=HitTest(e.X,e.Y);
-   if(rubberSelecting){rubberSelecting=false;Capture=false;}
+   if(rubberSelecting){StopRubberSelection();}
    if(e.Button==MouseButtons.Right&&hit.RowIndex>=0){
     var row=Rows[hit.RowIndex];
     if(!row.Selected){ClearSelection();row.Selected=true;}
@@ -32,7 +32,7 @@ namespace Musikbox {
     return;
    }
    if(e.Button==MouseButtons.Left&&ModifierKeys==Keys.None&&((hit.RowIndex<0&&hit.Type==DataGridViewHitTestType.None)||hit.Type==DataGridViewHitTestType.RowHeader)){
-    rubberSelecting=true;rubberStart=e.Location;Capture=true;ClearSelection();return;
+    rubberSelecting=true;selectionAnchor=SelectionRowAt(e.Y);Capture=true;ClearSelection();SelectThrough(e.Y);selectionScroll.Start();return;
    }
    bool single=e.Button==MouseButtons.Left&&ModifierKeys==Keys.None&&hit.RowIndex>=0;
    var selection=single&&MultiSelect&&Rows[hit.RowIndex].Selected&&SelectedRows.Count>1?SelectedRows.Cast<DataGridViewRow>().ToArray():null;
@@ -42,19 +42,18 @@ namespace Musikbox {
   }
   protected override void OnMouseMove(MouseEventArgs e){
    if(rubberSelecting){
-    int top=Math.Min(rubberStart.Y,e.Y),bottom=Math.Max(rubberStart.Y,e.Y);
-    if(e.Y<ColumnHeadersHeight&&FirstDisplayedScrollingRowIndex>0)FirstDisplayedScrollingRowIndex=Math.Max(0,FirstDisplayedScrollingRowIndex-1);
-    else if(e.Y>ClientSize.Height-12&&Rows.Count>0){int first=FirstDisplayedScrollingRowIndex;if(first>=0&&first<Rows.Count-1)FirstDisplayedScrollingRowIndex=first+1;}
-    foreach(DataGridViewRow row in Rows){
-     if(!row.Visible)continue;
-     var rect=GetRowDisplayRectangle(row.Index,false);
-     row.Selected=rect.Bottom>=top&&rect.Top<=bottom;
-    }
+    SelectThrough(e.Y);
     return;
    }
    var size=SystemInformation.DragSize;if(!new Rectangle(pressed.X-size.Width/2,pressed.Y-size.Height/2,size.Width,size.Height).Contains(e.Location))deferredClick=null;base.OnMouseMove(e);}
+  int SelectionRowAt(int y){if(Rows.Count==0)return -1;int first=FirstDisplayedScrollingRowIndex;if(first<0)return -1;int last=Rows.GetLastRow(DataGridViewElementStates.Displayed);if(y<ColumnHeadersHeight)return first;if(y>=ClientSize.Height-2)return Math.Max(first,last);var hit=HitTest(Math.Min(ClientSize.Width-1,RowHeadersVisible?RowHeadersWidth+2:2),Math.Max(ColumnHeadersHeight,y));return hit.RowIndex>=0?hit.RowIndex:Math.Max(first,last);}
+  void SelectThrough(int y){int target=SelectionRowAt(y);if(selectionAnchor<0||target<0)return;int first=Math.Min(selectionAnchor,target),last=Math.Max(selectionAnchor,target);foreach(DataGridViewRow row in Rows)if(row.Visible){bool selected=row.Index>=first&&row.Index<=last;if(row.Selected!=selected)row.Selected=selected;}}
+  void SelectionScrollTick(){if(!rubberSelecting||!Capture||IsDisposed){selectionScroll.Stop();return;}var point=PointToClient(Control.MousePosition);int first=FirstDisplayedScrollingRowIndex,next=first;if(first<0)return;if(point.Y<ColumnHeadersHeight)next=Rows.GetPreviousRow(first,DataGridViewElementStates.Visible);else if(point.Y>=ClientSize.Height-12)next=Rows.GetNextRow(first,DataGridViewElementStates.Visible);if(next>=0&&next!=first&&!Rows[next].Frozen){FirstDisplayedScrollingRowIndex=next;SelectThrough(point.Y);Invalidate();}}
+  void StopRubberSelection(){rubberSelecting=false;selectionScroll.Stop();selectionAnchor=-1;Capture=false;}
+  protected override void OnMouseCaptureChanged(EventArgs e){base.OnMouseCaptureChanged(e);if(!Capture){rubberSelecting=false;selectionScroll.Stop();selectionAnchor=-1;}}
+  protected override void Dispose(bool disposing){if(disposing)selectionScroll.Dispose();base.Dispose(disposing);}
   protected override void OnRowPostPaint(DataGridViewRowPostPaintEventArgs e){base.OnRowPostPaint(e);if(!RowHeadersVisible)return;using(var brush=new SolidBrush(ModernTheme.Navy))e.Graphics.FillRectangle(brush,0,e.RowBounds.Top,RowHeadersWidth,e.RowBounds.Height);}
   protected override void OnMouseUp(MouseEventArgs e){PreserveHorizontalPosition(()=>HandleMouseUp(e));}
-  void HandleMouseUp(MouseEventArgs e){if(rubberSelecting){rubberSelecting=false;Capture=false;base.OnMouseUp(e);return;}base.OnMouseUp(e);var row=deferredClick;deferredClick=null;if(e.Button==MouseButtons.Left&&row!=null&&row.DataGridView==this){ClearSelection();row.Selected=true;}}
+  void HandleMouseUp(MouseEventArgs e){if(rubberSelecting){StopRubberSelection();base.OnMouseUp(e);return;}base.OnMouseUp(e);var row=deferredClick;deferredClick=null;if(e.Button==MouseButtons.Left&&row!=null&&row.DataGridView==this){ClearSelection();row.Selected=true;}}
  }
 }
