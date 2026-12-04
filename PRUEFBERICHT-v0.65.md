@@ -285,3 +285,10 @@ Fehlerhafte Gleichsetzung der Sync-ID mit interner Titelkennung wird in der Nach
 Neuer Bericht .37: 443 neue Titel, keine übersprungenen; alle Staging-Schreibvorgänge bytegenau, aber keine FileComplete-Meldung gesendet, Sitzung nach vier Minuten mit Gerätefehler -6 gescheitert. Serienmanifest wurde vollständig vorab validiert, danach jedoch erst alle Dateien gesendet und erst ganz am Ende alle Antworten ausgegeben. Antworten werden nun je Titel unmittelbar nach dessen Schreiben ausgegeben; vollständige Manifestvalidierung vor erster Mutation bleibt erhalten. Keine Zwölferteilung, keine Favoritenpflicht. Test prüft erste Antwort vor zweitem Dateischreiben. Reale Abspielbarkeit bleibt Geräteprüfung.
 
 Nach jedem Versuch erzeugt die Anwendung im Hintergrund Letzter-Export.zip mit allen Bericht-Unterdateien ohne verschachtelte ZIP-Duplikate. Erst vollständiges Archiv erstellen und lesen, dann altes ZIP ersetzen und generierte lose Berichtsordner entfernen. Fehler beim Packen erhält Rohdaten und alten Bericht. Bericht öffnen führt zum ZIP. Tests prüfen Inhalt, Ersatz und genau eine ZIP ohne lose Ordner.
+
+
+## v0.65.39 – flache Berichts-ZIP und erneute Übernahme defekter Einträge
+
+ZIP-Einträge enthalten keine Verzeichnisse; alle Dateien liegen direkt im Archiv, mit eindeutiger Nummer und Herkunft im Dateinamen. Vorherigen Bericht weiterhin erst nach validierter neuer ZIP ersetzen.
+
+Eindeutig ausgewählte, bereits registrierte MP3-Titel ohne verfügbares Audio blockieren nicht mehr pauschal. Nach Prüfung aller lokalen Quellen werden genau diese unvollständigen Einträge über native delete_track-Synchronisation entfernt, Entfernung und übrige Titel geprüft, anschließend dieselben lokalen Quellen normal neu übertragen. Keine direkten Datenbankschreibzugriffe oder AFC-Überschreibung vorhandener Audiodateien. Gesunde vorhandene Titel werden weiterhin erhalten; dies ist keine allgemeine Ersetzung gesunder Titel. Wiederhergestellte Einträge erhalten neue Kennungen; Verweise auf die alten defekten Einträge können entfallen. Grundlage: gepinnter rustunes-MIT-Code/Receiver-Dokumentation 70f7da8, replacement/removal. Geräteabnahme bleibt offen.
