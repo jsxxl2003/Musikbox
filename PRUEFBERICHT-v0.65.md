@@ -294,3 +294,12 @@ ZIP-Einträge enthalten keine Verzeichnisse; alle Dateien liegen direkt im Archi
 Eindeutig ausgewählte, bereits registrierte MP3-Titel ohne verfügbares Audio blockieren nicht mehr pauschal. Nach Prüfung aller lokalen Quellen werden genau diese unvollständigen Einträge über native delete_track-Synchronisation entfernt, Entfernung und übrige Titel geprüft, anschließend dieselben lokalen Quellen normal neu übertragen. Keine direkten Datenbankschreibzugriffe oder AFC-Überschreibung vorhandener Audiodateien. Gesunde vorhandene Titel werden weiterhin erhalten; dies ist keine allgemeine Ersetzung gesunder Titel. Wiederhergestellte Einträge erhalten neue Kennungen; Verweise auf die alten defekten Einträge können entfallen. Grundlage: gepinnter rustunes-MIT-Code/Receiver-Dokumentation 70f7da8, replacement/removal. Geräteabnahme bleibt offen.
 
 Zusätzliche Nutzerrückmeldung: schwarze Zählerhintergründe an Studio-Hintergrund angepasst; explizite stabile Bereichsauswahl für Umschalt+Pfeil hoch/runter mit Windows-Test für Erweitern und Verkleinern. Übernahmedialog zeigt Zählwerk und Fortschrittsbalken für bereitgestellte neue MP3s; protokolliert nach gesendetem FileComplete und erst wenn Audio sowie vorgesehenes Cover bereitgestellt sind. Bereitstellung wird klar von Abschlussprüfung unterschieden.
+
+
+## v0.65.40 – Auswahl, Dialog und Berichtsordner
+
+Bericht öffnen öffnet ausschließlich das Verzeichnis mit Letzter-Export.zip, nicht das Archiv. ZIP enthält weiterhin die vollständigen flachen Berichtsdateien. Frühere Ankündigung einer Reduktion der Inhalte wird durch Nutzerpräzisierung ersetzt.
+
+Fortschritt ist ein eigener Control ohne natives ProgressBar-Fenster; Protokoll verwendet StudioTextBox samt bestehender Scrollverwaltung. Umschalt+Mausklick bekommt einen expliziten Starttitel, konsistent zur Tastaturauswahl.
+
+Bei Bereinigung mehrerer unvollständiger Titel bestand ein zusätzliches 128-Nachrichtenlimit gegenüber 8192 für MP3-Serien. Alle Synchronisationsaufträge verwenden nun dieselbe Nachrichtenkapazität, ohne Titelaufteilung oder absolutes Zeitlimit. Fehler im Nutzerbericht .39 ohne neues Protokoll nicht abschließend zugeordnet. Reale Geräteabnahme bleibt offen.

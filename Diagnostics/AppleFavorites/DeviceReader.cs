@@ -158,7 +158,7 @@ internal sealed class DeviceReader : IDisposable
         log(plan is Mp3Plan?"MP3-Import bereitgestellt.":plan is CoverPlan?"Coveraktualisierung bereitgestellt.":"Favoritenänderungen bereitgestellt.");
         wire.Send(Frame("FinishedSyncingMetadata",Pl.D(("DataclassAnchors",Pl.D(("Media",Pl.S((plan.Anchor+1).ToString())))),("SyncTypes",Pl.D(("Media",Pl.N(1)))))));
         var completedMp3s=new HashSet<long>();
-        for(int i=0;i<(plan is Mp3BatchPlan?8192:128);i++)
+        for(int i=0;i<8192;i++)
         {
             var f=wire.Receive();string name=Pl.Get(f,"Command").Value;
             if(name=="Ping"){wire.Send(Frame("Pong"));continue;}

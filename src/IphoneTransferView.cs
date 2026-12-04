@@ -1,15 +1,20 @@
 using System;using System.Drawing;using System.IO;using System.Windows.Forms;
 namespace Musikbox {
+ public sealed class IphoneTransferProgress:Control {
+  int value;public int Minimum{get;set;}public int Maximum{get;set;}=100;public int Value{get{return value;}set{this.value=value;Invalidate();}}
+  public IphoneTransferProgress(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);BackColor=ModernTheme.Navy;Tag="StudioExact";}
+  protected override void OnPaint(PaintEventArgs e){e.Graphics.Clear(ModernTheme.Navy);int width=(int)(ClientSize.Width*Math.Max(0,Math.Min(1,(Value-Minimum)/(double)Math.Max(1,Maximum-Minimum))));using(var fill=new SolidBrush(ModernTheme.Accent))e.Graphics.FillRectangle(fill,0,0,width,ClientSize.Height);}
+ }
  public sealed class IphoneTransferView:ModernForm {
   public readonly Label Instructions=new Label{AutoSize=true,Dock=DockStyle.Fill,Padding=new Padding(12),Margin=Padding.Empty};
-  public readonly TextBox Status=new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,Margin=Padding.Empty};
+  public readonly TextBox Status=new StudioTextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,BorderStyle=BorderStyle.None,Margin=Padding.Empty};
   public readonly Button StartTransfer=MainView.StudioButton("Auf iPhone übernehmen",()=>{},true),CloseTransfer=MainView.StudioButton("Schließen",()=>{}),OpenReport=MainView.StudioButton("Berichtordner öffnen",()=>{});
   public readonly CheckBox Files=new CheckBox{Text="MP3-Dateien",AutoSize=true};
   public void BackgroundVerification(){Hide();}
   public readonly CheckBox Favorites=new CheckBox{Text="Favoriten",AutoSize=true},Covers=new CheckBox{Text="Cover",AutoSize=true};
   public readonly Button ChooseCover=MainView.StudioButton("Cover auswählen",()=>{});
   public readonly Label TransferCount=new Label{Dock=DockStyle.Top,Height=25,Text="Übertragung noch nicht gestartet",Padding=new Padding(5,3,0,0)};
-  public readonly ProgressBar TransferProgress=new ProgressBar{Dock=DockStyle.Bottom,Height=10,Minimum=0,Maximum=100};
+  public readonly IphoneTransferProgress TransferProgress=new IphoneTransferProgress{Dock=DockStyle.Bottom,Height=10,Minimum=0,Maximum=100};
   public void SetFileProgress(int done,int total){TransferCount.Text="Neue MP3s bereitgestellt: "+done+" / "+total+" · Abschlussprüfung folgt";TransferProgress.Value=total<=0?0:Math.Max(0,Math.Min(100,(int)(100L*done/total)));}
   readonly PictureBox picture=new PictureBox{Dock=DockStyle.Left,Width=240,SizeMode=PictureBoxSizeMode.Zoom,Visible=false};
   public void SetPreview(byte[] bytes){var previous=picture.Image;picture.Image=null;if(bytes!=null)using(var stream=new MemoryStream(bytes))using(var image=Image.FromStream(stream))picture.Image=new Bitmap(image);previous?.Dispose();picture.Visible=picture.Image!=null;}

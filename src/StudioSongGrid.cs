@@ -27,7 +27,7 @@ namespace Musikbox {
   public override void Sort(DataGridViewColumn column,System.ComponentModel.ListSortDirection direction){PreserveHorizontalPosition(()=>base.Sort(column,direction));}
   protected override void OnMouseDown(MouseEventArgs e){PreserveHorizontalPosition(()=>HandleMouseDown(e));}
   protected override void OnMouseDoubleClick(MouseEventArgs e){PreserveHorizontalPosition(()=>base.OnMouseDoubleClick(e));}
-  void HandleMouseDown(MouseEventArgs e){keyboardAnchor=-1;
+  void HandleMouseDown(MouseEventArgs e){if(ModifierKeys!=Keys.Shift)keyboardAnchor=-1;
    var hit=HitTest(e.X,e.Y);
    if(rubberSelecting){StopRubberSelection();}
    if(e.Button==MouseButtons.Right&&hit.RowIndex>=0){
@@ -39,6 +39,7 @@ namespace Musikbox {
    if(e.Button==MouseButtons.Left&&ModifierKeys==Keys.None&&((hit.RowIndex<0&&hit.Type==DataGridViewHitTestType.None)||hit.Type==DataGridViewHitTestType.RowHeader)){
     rubberSelecting=true;selectionAnchor=SelectionRowAt(e.Y);Capture=true;ClearSelection();SelectThrough(e.Y);selectionScroll.Start();return;
    }
+   if(e.Button==MouseButtons.Left&&ModifierKeys==Keys.Shift&&MultiSelect&&hit.RowIndex>=0){deferredClick=null;int anchor=keyboardAnchor>=0&&keyboardAnchor<Rows.Count?keyboardAnchor:CurrentCell?.RowIndex??hit.RowIndex;keyboardAnchor=anchor;int target=hit.RowIndex;int column=hit.ColumnIndex>=0?hit.ColumnIndex:CurrentCell?.ColumnIndex??Columns.GetFirstColumn(DataGridViewElementStates.Visible).Index;CurrentCell=Rows[target].Cells[column];int first=Math.Min(anchor,target),last=Math.Max(anchor,target);foreach(DataGridViewRow row in Rows)if(row.Visible)row.Selected=row.Index>=first&&row.Index<=last;return;}
    bool single=e.Button==MouseButtons.Left&&ModifierKeys==Keys.None&&hit.RowIndex>=0;
    var selection=single&&MultiSelect&&Rows[hit.RowIndex].Selected&&SelectedRows.Count>1?SelectedRows.Cast<DataGridViewRow>().ToArray():null;
    deferredClick=null;pressed=e.Location;base.OnMouseDown(e);
