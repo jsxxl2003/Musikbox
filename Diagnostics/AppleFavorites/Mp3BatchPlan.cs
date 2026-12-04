@@ -11,6 +11,6 @@ internal sealed class Mp3BatchPlan:TrialPlan {
    var media=Pl.D(("Media",new XElement("array",new XElement(entry))));var parameters=Pl.D(("AssetManifest",media));var own=Pl.D(("Params",parameters));prepared.Add((track,track.ManifestResponses(own)));
   }
   // Validate every entry before the first write; foreign requests retain the existing allowlist.
-  var declined=Pl.DeclineAncillary(Pl.D(("Params",Pl.D(("AssetManifest",Pl.D(("Media",new XElement("array",foreign))))))),KnownAssetIds,_=>{}).ToArray();var responses=new List<XElement>();foreach(var part in prepared){send(part.Track);responses.AddRange(part.Responses);}responses.AddRange(declined);return responses;
+  var declined=Pl.DeclineAncillary(Pl.D(("Params",Pl.D(("AssetManifest",Pl.D(("Media",new XElement("array",foreign))))))),KnownAssetIds,_=>{}).ToArray();foreach(var part in prepared){send(part.Track);foreach(var response in part.Responses)yield return response;}foreach(var response in declined)yield return response;
  }
 }
