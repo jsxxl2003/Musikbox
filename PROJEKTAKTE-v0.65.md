@@ -365,3 +365,8 @@ Nutzervideo: überlagerte, versetzte Dropdown-/Buttonfragmente beim Seitenwechse
 Globale native WM_SETREDRAW-Sperre des Mittelbereichs entfernt. Seitenwechsel nutzt verwaltete Layoutsperre; alte Modulbäume werden verborgen und entsorgt, bevor neuer unsichtbarer Modulbaum hinzugefügt wird. Sichtbarkeit der neuen Ansicht erst nach abschließendem Seitenlayout. Keine Übermal-Timer, keine Theme-Umschaltungen, keine Exportänderung.
 
 Windows-Regression wechselt mit 262 vollständig markierten Titeln wiederholt zwischen Tag-Editor, MP3Gain, fre:ac, FFmpeg und Coveransichten; prüft verborgenen Vorbereitungszustand, entsorgte Altansicht, erhaltene Auswahl und stabile Geometrie bei Mausmeldungen. Echte Bildschirmaufnahmen der Windows-Testfenster werden zur Sichtprüfung ausgegeben. Endgültige Bestätigung auf Nutzerrechner bleibt offen.
+
+
+## v0.65.43 – einheitliche Listenhöhe und Startansicht
+
+Auftrag aus Nutzervideo: Titelliste beim Werkzeugwechsel auf Bibliothekshöhe halten; zusätzliche 38 Pixel Innenabstand der Werkzeuglisten entfernen. Werkzeugbereich hat dieselbe feste verfügbare Höhe wie der Bibliothekskopf abzüglich der Zählerzeile; umfangreiche Werkzeuge verwenden den bestehenden eigenen Bildlauf. Start über Controller in MP3-Tag-Editierung. Exportcode unverändert. Windows-Test prüft Listenoberkante gegen Bibliothek mit 262 markierten Titeln bei jedem Werkzeugwechsel; Bildschirmaufnahmen zur Sichtkontrolle. Gerätebestätigung offen.
