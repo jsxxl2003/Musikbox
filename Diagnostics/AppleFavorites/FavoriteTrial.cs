@@ -45,7 +45,7 @@ internal class TrialPlan
         return Pl.D(("revision",Pl.N(Anchor+1L)), ("timestamp",new XElement("date",DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"))), ("operations",new XElement("array",dbInfo,track)));
     }
     public static string[] Fingerprint(string path,long target) => Fingerprint(path,new HashSet<long>{target});
-    public static string[] Fingerprint(string path,HashSet<long> targets,HashSet<string> ignoredTables=null)
+    public static string[] Fingerprint(string path,HashSet<long> targets,HashSet<string> ignoredTables=null,HashSet<long> reusedOrphans=null)
     {
         using var db=Open(path);var tables=new List<string>();
         using(var cmd=db.CreateCommand()){cmd.CommandText="SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name";using var r=cmd.ExecuteReader();while(r.Read())tables.Add(r.GetString(0));}
@@ -58,6 +58,7 @@ internal class TrialPlan
             {
                 var row=new SortedDictionary<string,string>();for(int i=0;i<r.FieldCount;i++)row[r.GetName(i)]=r.IsDBNull(i)?"NULL":r.GetValue(i) is byte[] b?"B:"+Convert.ToBase64String(b):r.GetFieldType(i).Name+":"+Convert.ToString(r.GetValue(i),System.Globalization.CultureInfo.InvariantCulture);
                 if(table=="_MLDatabaseProperties" && new[]{"MLSyncClientSyncAnchor","MLSyncClientLastSyncedRevision","MLArtistHeroImageImportDatabaseRevision","MLSyncClientGenerationID"}.Any(k=>row.GetValueOrDefault("key")=="String:"+k))continue;
+                if(reusedOrphans!=null&&(table=="item_extra"||table=="item_state")&&row.TryGetValue("item_pid",out var orphan)&&orphan.StartsWith("Int64:")&&long.TryParse(orphan.Substring(6),out long orphanId)&&reusedOrphans.Contains(orphanId))continue;
                 if(table=="item_stats"){row.Remove("play_count_recent");row.Remove("skip_count_recent");}
                 if(row.TryGetValue("item_pid",out var pidText) && pidText.StartsWith("Int64:") && long.TryParse(pidText.Substring(6),out var parsedId) && targets.Contains(parsedId))
                 {
