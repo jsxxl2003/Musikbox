@@ -156,7 +156,7 @@ namespace Musikbox {
   Action<string[]> moduleFilesDropped;
   void RevealModule(){var next=pendingModule;pendingModule=null;if(next!=null&&!next.IsDisposed){next.Visible=true;next.BringToFront();}}
   public void ShowModule(Control content,Action<string[]> filesDropped=null){
-   content.Visible=false;ModernTheme.Apply(content);var next=new StudioModuleScroll(content){Visible=false,Dock=DockStyle.Fill};ModernTheme.Apply(next);
+   content.Visible=false;content.Font=ModuleHost.Font;ModernTheme.Apply(content);var next=new StudioModuleScroll(content){Visible=false,Dock=DockStyle.Fill};ModernTheme.Apply(next);
    ModuleHost.SuspendLayout();try{
     moduleFilesDropped=filesDropped;
     foreach(var previous in ModuleHost.Controls.Cast<Control>().ToArray()){previous.Visible=false;ModuleHost.Controls.Remove(previous);previous.Dispose();}
