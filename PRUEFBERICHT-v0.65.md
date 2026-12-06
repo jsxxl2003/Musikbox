@@ -344,3 +344,8 @@ Nutzer bestätigt YouTube und Linkübernahme. Browserfenster nun nichtmodal, ble
 ## v0.65.47 – verbindliche gemeinsame Listenoberkante
 
 Aktueller Nutzerauftrag ersetzt Einzelhöhen: alle Ansichten mit Titelliste erhalten dieselbe Höhe anhand der echten Audiobearbeitungs-Werkzeugleiste. Mindesthöhe 196 logische Pixel, bei schmalen Fenstern gemeinsam anhand umgebrochener Audiobearbeitungs-Controls berechnet. Bibliothek ebenfalls gleiche Tabellenoberkante. Einzelhöhen und Ziehgriffe entfernt/ignoriert. Oberer Modulcontainer ist nun ein Panel ohne Scrollmechanismus, kein bloß versteckter Scrollbalken. Videoimport und Einstellungsansichten ohne Titelliste bleiben Vollbereich. Export unverändert. Windows-Test prüft identische Bildschirm-Y-Koordinate über Seitenwechsel und alten gespeicherten Einzelwerten.
+
+
+## v0.65.48 – Leerraum unter Audiobearbeitung entfernen
+
+196-Pixel-Mindesthöhe und zusätzliche bevorzugte/Containerhöhe entfernt. Gemeinsame Werkzeughöhe aus tatsächlicher Unterkante sichtbarer Bedienelemente der Audio-Referenz plus acht logischen Pixeln berechnen. Identische Listenoberkante und obere Bereiche ohne Scrollen erhalten. Windows-Test prüft zusätzlich maximal 24 logische Pixel Restabstand unter Audio-Buttons. Export und YouTube unverändert.
