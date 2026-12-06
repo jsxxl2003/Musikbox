@@ -6,6 +6,10 @@ namespace Musikbox {
   protected override CreateParams CreateParams{get{var p=base.CreateParams;p.Style&=~StudioScrollbars.NativeStyles;return p;}}
   protected override void OnParentChanged(EventArgs e){base.OnParentChanged(e);StudioScrollbars.EnsureFrame(this);}
   protected override void SetVisibleCore(bool value){desiredVisible=value;if(Parent is StudioScrollFrame frame&&!frame.SynchronizingVisibility){frame.SetContentVisible(value);return;}base.SetVisibleCore(value);}
+  System.Collections.Generic.HashSet<object> headerSelection;
+  void RestoreHeaderSelection(){if(headerSelection==null)return;foreach(DataGridViewRow row in Rows){bool keep=headerSelection.Contains(row.Tag??(object)row);if(row.Selected!=keep)row.Selected=keep;}}
+  protected override void OnColumnHeaderMouseClick(DataGridViewCellMouseEventArgs e){base.OnColumnHeaderMouseClick(e);RestoreHeaderSelection();}
+  protected override void OnSorted(EventArgs e){base.OnSorted(e);RestoreHeaderSelection();}
   int keyboardAnchor=-1;
   protected override bool ProcessCmdKey(ref Message message,Keys keyData){
    Keys key=keyData&Keys.KeyCode;if((keyData&Keys.Modifiers)==Keys.Shift&&(key==Keys.Up||key==Keys.Down)&&MultiSelect&&!IsCurrentCellInEditMode&&CurrentCell!=null){int current=CurrentCell.RowIndex;if(keyboardAnchor<0||keyboardAnchor>=Rows.Count)keyboardAnchor=current;int target=key==Keys.Down?Rows.GetNextRow(current,DataGridViewElementStates.Visible):Rows.GetPreviousRow(current,DataGridViewElementStates.Visible);if(target<0)return true;int column=CurrentCell.ColumnIndex;PreserveHorizontalPosition(()=>{CurrentCell=Rows[target].Cells[column];int first=Math.Min(keyboardAnchor,target),last=Math.Max(keyboardAnchor,target);foreach(DataGridViewRow row in Rows)if(row.Visible){bool selected=row.Index>=first&&row.Index<=last;if(row.Selected!=selected)row.Selected=selected;}});return true;}if((keyData&Keys.Modifiers)!=Keys.Shift)keyboardAnchor=-1;return base.ProcessCmdKey(ref message,keyData);
@@ -28,7 +32,7 @@ namespace Musikbox {
   protected override void OnMouseDown(MouseEventArgs e){PreserveHorizontalPosition(()=>HandleMouseDown(e));}
   protected override void OnMouseDoubleClick(MouseEventArgs e){PreserveHorizontalPosition(()=>base.OnMouseDoubleClick(e));}
   void HandleMouseDown(MouseEventArgs e){if(ModifierKeys!=Keys.Shift)keyboardAnchor=-1;
-   var hit=HitTest(e.X,e.Y);
+   var hit=HitTest(e.X,e.Y);headerSelection=e.Button==MouseButtons.Left&&hit.Type==DataGridViewHitTestType.ColumnHeader?new System.Collections.Generic.HashSet<object>(SelectedRows.Cast<DataGridViewRow>().Select(r=>r.Tag??(object)r)):null;
    if(rubberSelecting){StopRubberSelection();}
    if(e.Button==MouseButtons.Right&&hit.RowIndex>=0){
     var row=Rows[hit.RowIndex];
@@ -61,6 +65,6 @@ namespace Musikbox {
   protected override void Dispose(bool disposing){if(disposing)selectionScroll.Dispose();base.Dispose(disposing);}
   protected override void OnRowPostPaint(DataGridViewRowPostPaintEventArgs e){base.OnRowPostPaint(e);if(!RowHeadersVisible)return;using(var brush=new SolidBrush(ModernTheme.Navy))e.Graphics.FillRectangle(brush,0,e.RowBounds.Top,RowHeadersWidth,e.RowBounds.Height);}
   protected override void OnMouseUp(MouseEventArgs e){PreserveHorizontalPosition(()=>HandleMouseUp(e));}
-  void HandleMouseUp(MouseEventArgs e){if(rubberSelecting){StopRubberSelection();base.OnMouseUp(e);return;}base.OnMouseUp(e);var row=deferredClick;deferredClick=null;if(e.Button==MouseButtons.Left&&row!=null&&row.DataGridView==this){ClearSelection();row.Selected=true;}}
+  void HandleMouseUp(MouseEventArgs e){if(rubberSelecting){StopRubberSelection();base.OnMouseUp(e);return;}base.OnMouseUp(e);RestoreHeaderSelection();var row=deferredClick;deferredClick=null;if(e.Button==MouseButtons.Left&&row!=null&&row.DataGridView==this){ClearSelection();row.Selected=true;}}
  }
 }
