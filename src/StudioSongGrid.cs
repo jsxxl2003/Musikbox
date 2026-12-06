@@ -8,8 +8,7 @@ namespace Musikbox {
   protected override void SetVisibleCore(bool value){desiredVisible=value;if(Parent is StudioScrollFrame frame&&!frame.SynchronizingVisibility){frame.SetContentVisible(value);return;}base.SetVisibleCore(value);}
   System.Collections.Generic.HashSet<object> headerSelection;
   void RestoreHeaderSelection(){if(headerSelection==null)return;foreach(DataGridViewRow row in Rows){bool keep=headerSelection.Contains(row.Tag??(object)row);if(row.Selected!=keep)row.Selected=keep;}}
-  protected override void OnColumnHeaderMouseClick(DataGridViewCellMouseEventArgs e){base.OnColumnHeaderMouseClick(e);RestoreHeaderSelection();}
-  protected override void OnSorted(EventArgs e){base.OnSorted(e);RestoreHeaderSelection();}
+  protected override void WndProc(ref Message message){base.WndProc(ref message);if(message.Msg==0x202){RestoreHeaderSelection();headerSelection=null;}}
   int keyboardAnchor=-1;
   protected override bool ProcessCmdKey(ref Message message,Keys keyData){
    Keys key=keyData&Keys.KeyCode;if((keyData&Keys.Modifiers)==Keys.Shift&&(key==Keys.Up||key==Keys.Down)&&MultiSelect&&!IsCurrentCellInEditMode&&CurrentCell!=null){int current=CurrentCell.RowIndex;if(keyboardAnchor<0||keyboardAnchor>=Rows.Count)keyboardAnchor=current;int target=key==Keys.Down?Rows.GetNextRow(current,DataGridViewElementStates.Visible):Rows.GetPreviousRow(current,DataGridViewElementStates.Visible);if(target<0)return true;int column=CurrentCell.ColumnIndex;PreserveHorizontalPosition(()=>{CurrentCell=Rows[target].Cells[column];int first=Math.Min(keyboardAnchor,target),last=Math.Max(keyboardAnchor,target);foreach(DataGridViewRow row in Rows)if(row.Visible){bool selected=row.Index>=first&&row.Index<=last;if(row.Selected!=selected)row.Selected=selected;}});return true;}if((keyData&Keys.Modifiers)!=Keys.Shift)keyboardAnchor=-1;return base.ProcessCmdKey(ref message,keyData);
