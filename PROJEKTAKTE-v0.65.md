@@ -380,3 +380,8 @@ Trennkante per linker Maustaste vertikal ziehen. Eigene Höhen für Bibliothek u
 ## v0.65.45 – Zeichenreste beim Ziehen
 
 Nutzervideo .44: violette Griffspuren, alte Tabellenposition und Werkzeugfragmente über Zählern. Layout setzte Module bei jedem Zug zunächst auf Y=0 und danach auf Y=32; jetzt einmalige endgültige Position. Nach Ziehen wird der betroffene Mittelbereich einschließlich nativer Kinder invalidiert und unmittelbar aktualisiert. Trennkante zeichnet gepuffert mit vollständigem Hintergrund. Keine Timer, kein Überdecken alter Controls. Persistenz und Export unverändert. Prüfung mit wiederholtem Ziehen in beide Richtungen.
+
+
+## v0.65.46 – YouTube bleibt offen; violette Vorschau-Regler
+
+Nutzer bestätigt YouTube und Linkübernahme. Browserfenster nun nichtmodal, bleibt bei Übernahme und Import geöffnet; erneuter Aufruf aktiviert vorhandenes Fenster. ModernForm, dunkle Gestaltung vor Handle, dunkler WebView-Hintergrund und explizites dunkles Browserprofil. Fremde Webseiten können eigene Bilder/Inhalte enthalten; keine Garantie über Fremdinhalte. Native TrackBars der Videovorschau durch StudioSlider ersetzt; fester Platz für Vorschautitel, Lautstärke und Wiedergabeposition. Position aktualisiert außer während tatsächlichem Ziehen. iPhone-Export unverändert. Windows-Prüfung prüft Linkübernahme ohne Schließen sowie Steuerelementtypen und dunkle Aufnahme; Live-YouTube separat.
