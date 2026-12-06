@@ -22,7 +22,7 @@ namespace Musikbox {
    v.LibraryModeChanged+=SwitchLibraryMode;v.FolderSaveRequested+=(path,name,number)=>Run(()=>SaveSelectedFolder(path,name,number));v.Groups.SelectionChanged+=(s,e)=>SelectGroupFolder();
    v.TagPathsDropped+=paths=>{var wanted=AllSongs.Where(song=>paths.Any(path=>String.Equals(song.Source,path,StringComparison.OrdinalIgnoreCase)||(Directory.Exists(path)&&Path.GetFullPath(song.Source).StartsWith(Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)))).ToList();
     if(wanted.Count==0)return;v.SearchBox.Clear();v.LibraryMode="Titel";libraryFolder=null;groupField=groupValue=null;PopulateLibrary();v.Songs.ClearSelection();foreach(DataGridViewRow row in v.Songs.Rows)row.Selected=wanted.Contains(row.Tag as Song);SyncSideTags();};
-   v.StudioAction+=OpenStudioModule;
+   v.StudioAction+=OpenStudioModule;v.SetToolbarReference(CreateAudioEngine(false));
    v.Groups.CellDoubleClick+=(s,e)=>{if(e.RowIndex<0)return;var entry=v.Groups.Rows[e.RowIndex].Tag as Tuple<string,string>;if(entry==null)return;if(entry.Item1=="folder")libraryFolder=p.Folders.FirstOrDefault(f=>f.Name==entry.Item2);else{groupField=entry.Item1;groupValue=entry.Item2;}v.LibraryMode="Titel";PopulateLibrary();};
    v.Microphone.Click+=async(s,e)=>{if(chromeSpeech.Active){chromeSpeech.Stop();v.SetVoiceState(false,"Google-Sprachsuche beendet");return;}if(voice.Active){voice.Stop();return;}if(busy){v.SetVoiceState(false,"Bitte zuerst den laufenden Vorgang beenden.");return;}if(preferChromeSpeech){chromeSpeech.Start();return;}await voice.Start(AllSongs.ToArray());};
    chromeSpeech.Recognized+=result=>UI(()=>{HandleVoice(new[]{result});v.SetVoiceState(false,"Google erkannt: "+result);});

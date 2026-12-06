@@ -339,3 +339,8 @@ Nutzervideo .44: violette Griffspuren, alte Tabellenposition und Werkzeugfragmen
 ## v0.65.46 – YouTube bleibt offen; violette Vorschau-Regler
 
 Nutzer bestätigt YouTube und Linkübernahme. Browserfenster nun nichtmodal, bleibt bei Übernahme und Import geöffnet; erneuter Aufruf aktiviert vorhandenes Fenster. ModernForm, dunkle Gestaltung vor Handle, dunkler WebView-Hintergrund und explizites dunkles Browserprofil. Fremde Webseiten können eigene Bilder/Inhalte enthalten; keine Garantie über Fremdinhalte. Native TrackBars der Videovorschau durch StudioSlider ersetzt; fester Platz für Vorschautitel, Lautstärke und Wiedergabeposition. Position aktualisiert außer während tatsächlichem Ziehen. iPhone-Export unverändert. Windows-Prüfung prüft Linkübernahme ohne Schließen sowie Steuerelementtypen und dunkle Aufnahme; Live-YouTube separat.
+
+
+## v0.65.47 – verbindliche gemeinsame Listenoberkante
+
+Aktueller Nutzerauftrag ersetzt Einzelhöhen: alle Ansichten mit Titelliste erhalten dieselbe Höhe anhand der echten Audiobearbeitungs-Werkzeugleiste. Mindesthöhe 196 logische Pixel, bei schmalen Fenstern gemeinsam anhand umgebrochener Audiobearbeitungs-Controls berechnet. Bibliothek ebenfalls gleiche Tabellenoberkante. Einzelhöhen und Ziehgriffe entfernt/ignoriert. Oberer Modulcontainer ist nun ein Panel ohne Scrollmechanismus, kein bloß versteckter Scrollbalken. Videoimport und Einstellungsansichten ohne Titelliste bleiben Vollbereich. Export unverändert. Windows-Test prüft identische Bildschirm-Y-Koordinate über Seitenwechsel und alten gespeicherten Einzelwerten.
