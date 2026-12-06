@@ -24,7 +24,7 @@ namespace Musikbox {
   protected override void OnCellEndEdit(DataGridViewCellEventArgs e){filenameEditGeneration++;base.OnCellEndEdit(e);}
   DataGridViewRow deferredClick;Point pressed;bool rubberSelecting;int selectionAnchor=-1;readonly Timer selectionScroll=new Timer{Interval=70};
   void PreserveHorizontalPosition(Action action){int offset=HorizontalScrollingOffset;try{action();}finally{if(!IsDisposed&&HorizontalScrollingOffset!=offset)HorizontalScrollingOffset=offset;}}
-  public override void Sort(DataGridViewColumn column,System.ComponentModel.ListSortDirection direction){PreserveHorizontalPosition(()=>base.Sort(column,direction));}
+  public override void Sort(DataGridViewColumn column,System.ComponentModel.ListSortDirection direction){var selected=SelectedRows.Cast<DataGridViewRow>().Select(r=>r.Tag??(object)r).ToArray();PreserveHorizontalPosition(()=>{base.Sort(column,direction);foreach(DataGridViewRow row in Rows){bool keep=selected.Any(item=>ReferenceEquals(item,row.Tag??(object)row));if(row.Selected!=keep)row.Selected=keep;}});}
   protected override void OnMouseDown(MouseEventArgs e){PreserveHorizontalPosition(()=>HandleMouseDown(e));}
   protected override void OnMouseDoubleClick(MouseEventArgs e){PreserveHorizontalPosition(()=>base.OnMouseDoubleClick(e));}
   void HandleMouseDown(MouseEventArgs e){if(ModifierKeys!=Keys.Shift)keyboardAnchor=-1;
