@@ -10,8 +10,8 @@ namespace Musikbox {
     if(fieldList){
      // The field chooser also controls the visible metadata fields. Album,
      // genre, year etc. do not have to be encoded in an artist-title filename.
-     int split=name.IndexOf(" - ",StringComparison.Ordinal);
-     if(split>0&&split+3<name.Length){if(keys.Contains("artist"))fields["artist"]=name.Substring(0,split).Trim();fields["title"]=name.Substring(split+3).Trim();}
+     var separator=System.Text.RegularExpressions.Regex.Match(name,@"\s+[-–—]\s+");int split=separator.Success?separator.Index:-1;int separatorLength=separator.Length;
+     if(split>0&&split+separatorLength<name.Length){if(keys.Contains("artist"))fields["artist"]=name.Substring(0,split).Trim();fields["title"]=name.Substring(split+separatorLength).Trim();}
      else if(keys.Length==1&&keys[0]=="title")fields["title"]=name;
     }else foreach(var pair in TagFormat.Parse(name,pattern))if(TagSchema.Fields.Any(field=>field.Writable&&String.Equals(field.Key,pair.Key,StringComparison.OrdinalIgnoreCase)))fields[pair.Key]=pair.Value;
     // Deliberate edits in the table or side editor remain authoritative.
