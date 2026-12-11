@@ -1,7 +1,7 @@
 name: Musikbox-Werkstatt Windows Build
 on:
   push:
-    branches: [main, entwicklung/kompakte-listenhoehe-06548]
+    branches: [main, entwicklung/kompakte-listenhoehe-06548, entwicklung/dateiname-tag-korrektur]
   workflow_dispatch:
 concurrency:
   group: musikbox-${{ github.ref }}
