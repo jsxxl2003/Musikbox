@@ -15,8 +15,8 @@ namespace Musikbox {
      else if(keys.Length==1&&keys[0]=="title")fields["title"]=name;
     }else foreach(var pair in TagFormat.Parse(name,pattern))if(TagSchema.Fields.Any(field=>field.Writable&&String.Equals(field.Key,pair.Key,StringComparison.OrdinalIgnoreCase)))fields[pair.Key]=pair.Value;
     // Deliberate edits in the table or side editor remain authoritative.
-    if(song.PendingTags!=null)foreach(var pair in song.PendingTags)fields[pair.Key]=pair.Value;
-    foreach(var pair in edits)fields[pair.Key]=pair.Value;
+    if(song.PendingTags!=null)foreach(var pair in song.PendingTags)if(!fields.ContainsKey(pair.Key))fields[pair.Key]=pair.Value;
+    foreach(var pair in edits)if(!fields.ContainsKey(pair.Key))fields[pair.Key]=pair.Value;
     result.AddRange(Create(new[]{song},fields));
    }return result;
   }
@@ -58,7 +58,7 @@ namespace Musikbox {
     v.Status.Text="Tags für "+selected.Count+" Dateien werden vorbereitet …";
     int mode=OutputFormatSettings.ActiveMode;string pattern=OutputFormatSettings.ForMode(1);string renamePattern=OutputFormatSettings.ForMode(0);
     var plan=await Task.Run(()=>mode==1?MetadataFilePlan.FromFilenames(selected,pattern,edits,pendingFilenameRenames):MetadataFilePlan.Create(selected,edits));
-    foreach(var change in plan){if(pendingFilenameRenames.TryGetValue(change.Song,out var target))change.Target=target;else if(mode==0){var values=TagFields.Read(change.Source);foreach(var pair in change.Fields)values[pair.Key]=pair.Value;string name=TagFormat.Expand(renamePattern,values)+Path.GetExtension(change.Source);TagFormat.FileName(name);change.Target=Path.Combine(Path.GetDirectoryName(change.Source),name);}}
+    foreach(var change in plan){if(mode==0){var values=TagFields.Read(change.Source);foreach(var pair in change.Fields)values[pair.Key]=pair.Value;string name=TagFormat.Expand(renamePattern,values)+Path.GetExtension(change.Source);TagFormat.FileName(name);change.Target=Path.Combine(Path.GetDirectoryName(change.Source),name);}else if(pendingFilenameRenames.TryGetValue(change.Song,out var target))change.Target=target;}
     plan=plan.Where(change=>change.Fields.Count>0||change.Target!=change.Source).ToList();
     if(plan.Count==0){v.Status.Text="Keine Metadatenänderungen zum Speichern.";return;}
     TagConversion.Validate(plan);
