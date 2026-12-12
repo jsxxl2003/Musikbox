@@ -12,12 +12,12 @@ namespace Musikbox {
   List<Song> BatchSelection(){var songs=SelectedSongs();return songs.Count>0?songs:AllSongs.ToList();}
   readonly AudioInputSelection gainInputs=new AudioInputSelection(true),conversionInputs=new AudioInputSelection();
   void OpenAudioTools(){
-   var panel=ModulePage("Lautstärkeanpassung","Verlustfreie Lautstärkeanpassung der zentral ausgewählten Original-MP3-Dateien.");var buttons=ModuleButtons(panel);
+   var panel=ModulePage("Lautstärkeanpassung","Verlustfreie Lautstärkeanpassung der zentral ausgewählten Original-MP3-Dateien.");var buttons=ModuleButtons(panel);buttons.WrapContents=false;buttons.Padding=new Padding(0,2,0,2);
    var target=new StudioNumericUpDown{Minimum=75,Maximum=105,Value=89,Width=75};buttons.Controls.Add(new Label{Text="Zielpegel (dB)",AutoSize=true});buttons.Controls.Add(target);
    var log=ModuleLog(panel);var display=new GainProgressView{Name="MP3Gain-Fortschritt",Dock=DockStyle.Top,Height=0,Visible=false};panel.Controls.Add(display);display.BringToFront();var actions=new List<Control>();
    Action<string> perform=async mode=>{
     if(busy)return;var songs=SelectedSongs();if(songs.Count==0){AppMessage.Show(v,"Bitte MP3-Titel in der zentralen Liste auswählen.");return;}
-    double db=(double)target.Value;display.Height=88;display.Visible=true;display.ShowProgress(new GainProgress{Total=songs.Count,File=songs[0].Artist+" - "+songs[0].Title,Phase="Vorbereiten"});log.Clear();v.RefreshStudioLibrary();
+    double db=(double)target.Value;display.Height=54;display.Visible=true;display.ShowProgress(new GainProgress{Total=songs.Count,File=songs[0].Artist+" - "+songs[0].Title,Phase="Vorbereiten"});log.Clear();v.RefreshStudioLibrary();
     foreach(var control in actions)control.Enabled=false;PlaybackInfo resume=null;Song resumeSong=playerSong;
     try{
      if(mode!="Analyse"&&mode!="Albumanalyse"&&playerSong!=null&&songs.Contains(playerSong)){resume=playback.Read();playerTimer.Stop();playback.Stop();}
