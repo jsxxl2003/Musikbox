@@ -7,13 +7,13 @@ namespace Musikbox {
   public readonly Label Summary=new Label{Name="MP3Gain-Zaehler",AutoEllipsis=true},Current=new Label{Name="MP3Gain-AktuellerTitel",AutoEllipsis=true};
   public readonly StudioProgressBar Overall=new StudioProgressBar{Name="MP3Gain-Gesamtfortschritt",Maximum=100},FileProgress=new StudioProgressBar{Name="MP3Gain-Dateifortschritt",Maximum=100};
   public GainProgressView(){BackColor=ModernTheme.Background;ForeColor=ModernTheme.Ink;Controls.AddRange(new Control[]{Summary,Current,Overall,FileProgress});Resize+=(s,e)=>Arrange();Arrange();}
-  void Arrange(){int width=Math.Max(1,ClientSize.Width-24);Summary.SetBounds(12,3,width,22);Current.SetBounds(12,25,width,22);Overall.SetBounds(12,51,width,14);FileProgress.SetBounds(12,69,width,10);}
+  void Arrange(){int width=Math.Max(1,ClientSize.Width-24);Summary.SetBounds(12,0,width,18);Current.SetBounds(12,18,width,20);Overall.SetBounds(12,40,width,6);FileProgress.SetBounds(12,48,width,5);}
   public void ShowProgress(GainProgress state){
    int percent=state.Completed*100/Math.Max(1,state.Total);Overall.Value=Math.Max(0,Math.Min(100,percent));Overall.Invalidate();
    Summary.Text=state.Completed+" / "+state.Total+" Dateien · "+percent+" % insgesamt";
    Current.Text=state.Completed>=state.Total?"Abgeschlossen":state.Phase+" · Datei "+Math.Min(state.Total,state.Completed+1)+" / "+state.Total+" · "+state.File+" · "+((int)state.Elapsed.TotalMinutes).ToString("00")+":"+state.Elapsed.Seconds.ToString("00")+(state.Percent>=0?" · "+state.Percent+" %":" · läuft");
    FileProgress.Visible=state.Percent>=0&&state.Completed<state.Total;if(state.Percent>=0){FileProgress.Value=Math.Min(100,state.Percent);FileProgress.Invalidate();}
   }
-  public void Finish(string message){Current.Text=message;FileProgress.Visible=false;}
+  public void Finish(string message){Current.Text=message.Replace("\r"," ").Replace("\n"," ");var tip=new ToolTip();tip.SetToolTip(Current,message);Current.Disposed+=(s,e)=>tip.Dispose();FileProgress.Visible=false;}
  }
 }
