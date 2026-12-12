@@ -31,7 +31,7 @@ namespace Musikbox {
   int Px(float value){return (int)Math.Round(value*StudioScale);}
   static Label TextLabel(string text,float pixels,bool bold=false){return new StudioLabel{Text=text,TextPixels=pixels,Bold=bold,Font=StudioDrawing.Font(pixels,bold),ForeColor=ModernTheme.Ink,BackColor=Color.Transparent,Tag="StudioExact",AutoEllipsis=true};}
   public void OpenProjectPath(string file){if(ProjectPathRequested!=null)ProjectPathRequested(file);}
-  public static Button StudioButton(string text,Action action,bool primary=false){var b=new StudioActionButton{Text=text,Primary=primary,AutoSize=false,Height=38,Width=Math.Max(78,TextRenderer.MeasureText(text,StudioDrawing.Font(16)).Width+32),MinimumSize=new Size(35,36),Margin=new Padding(0,0,7,0)};b.Click+=(s,e)=>action();return b;}
+  public static Button StudioButton(string text,Action action,bool primary=false){var b=new StudioActionButton{Text=text,Primary=primary,AutoSize=false,Height=32,Width=Math.Max(68,TextRenderer.MeasureText(text,StudioDrawing.Font(14)).Width+24),MinimumSize=new Size(35,30),Margin=new Padding(0,0,4,0),Font=StudioDrawing.Font(14)};b.Click+=(s,e)=>action();return b;}
   void InstallStudioLayout(){
    SuspendLayout();studioInstalled=true;Controls.Clear();Text=AppIdentity.WindowTitle;Font=StudioDrawing.Font(16);BackColor=ModernTheme.Background;MinimumSize=new Size(1000,680);FormBorderStyle=FormBorderStyle.Sizable;WindowState=FormWindowState.Maximized;
    studioHeader=new StudioPanel{Radius=0,Fill=ModernTheme.ChromeDark,End=ModernTheme.ChromeDark,Gradient=false,Border=Color.Transparent,Tag="StudioExact"};Controls.Add(studioHeader);
