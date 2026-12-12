@@ -56,9 +56,9 @@ namespace Musikbox {
     // selected filename-to-tag direction for each selected file independently.
     sideCommitting=true;try{SetBusy(true);}finally{sideCommitting=false;}
     v.Status.Text="Tags für "+selected.Count+" Dateien werden vorbereitet …";
-    int mode=OutputFormatSettings.ActiveMode;string pattern=OutputFormatSettings.ForMode(1);
+    int mode=OutputFormatSettings.ActiveMode;string pattern=OutputFormatSettings.ForMode(1);string renamePattern=OutputFormatSettings.ForMode(0);
     var plan=await Task.Run(()=>mode==1?MetadataFilePlan.FromFilenames(selected,pattern,edits,pendingFilenameRenames):MetadataFilePlan.Create(selected,edits));
-    foreach(var change in plan)if(pendingFilenameRenames.TryGetValue(change.Song,out var target))change.Target=target;
+    foreach(var change in plan){if(mode==0){var values=TagFields.Read(change.Source);foreach(var pair in change.Fields)values[pair.Key]=pair.Value;string name=TagFormat.Expand(renamePattern,values)+Path.GetExtension(change.Source);TagFormat.FileName(name);change.Target=Path.Combine(Path.GetDirectoryName(change.Source),name);}else if(pendingFilenameRenames.TryGetValue(change.Song,out var target))change.Target=target;}
     plan=plan.Where(change=>change.Fields.Count>0||change.Target!=change.Source).ToList();
     if(plan.Count==0){v.Status.Text="Keine Metadatenänderungen zum Speichern.";return;}
     TagConversion.Validate(plan);
