@@ -17,6 +17,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      - name: Paketversion ermitteln
+        id: version
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content MusikboxWerkstatt.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $parts = $version.Split('.')
+          "package=MW-$($parts[0])$($parts[1])-$($parts[2])" >> $env:GITHUB_OUTPUT
       - name: Release-Build
         shell: pwsh
         run: |
@@ -128,7 +135,7 @@ jobs:
       - name: Programm mit Sherpa-Sprachmodell ausliefern
         uses: actions/upload-artifact@v4
         with:
-          name: MW-065-48-Programm
+          name: ${{ steps.version.outputs.package }}-Programm
           path: build-output/
           if-no-files-found: error
       - name: Sherpa-Modell auch im vorhandenen Werkzeugpaket bereitstellen
@@ -137,10 +144,10 @@ jobs:
       - name: Vollstaendiges Paket und Entpackpruefung
         shell: pwsh
         run: ./Bauen.ps1 -WerkzeugePfad "$env:RUNNER_TEMP/MW-Werkzeuge" -PublishOrdner "$env:GITHUB_WORKSPACE/build-output" -Pruefprotokolle "$env:GITHUB_WORKSPACE/qs-output" -Ausgabeordner "$env:RUNNER_TEMP/Paket"
-      - name: Komplettpaket MW-065-48
+      - name: Komplettpaket ${{ steps.version.outputs.package }}
         uses: actions/upload-artifact@v4
         with:
-          name: MW-065-48
+          name: ${{ steps.version.outputs.package }}
           path: ${{ runner.temp }}/Paket/MW/
           include-hidden-files: true
           compression-level: 6
