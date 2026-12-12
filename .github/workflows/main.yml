@@ -21,9 +21,24 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $version = ([xml](Get-Content MusikboxWerkstatt.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-          $parts = $version.Split('.')
-          "package=MW-$($parts[0])$($parts[1])-$($parts[2])" >> $env:GITHUB_OUTPUT
+          # Windows build 309 produced v0.65.54. A retry keeps its run number.
+          $build = 54 + ([int]$env:GITHUB_RUN_NUMBER - 309)
+          $version = "0.65.$build"
+          $assemblyVersion = "$version.0"
+          $projectPath = 'MusikboxWerkstatt.csproj'
+          $assemblyPath = 'src/AssemblyInfo.cs'
+          $project = Get-Content $projectPath -Raw
+          $assembly = Get-Content $assemblyPath -Raw
+          $sourceVersion = ([xml]$project).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $sourceAssemblyVersion = '"{0}.0"' -f $sourceVersion
+          if (-not $sourceVersion -or -not $assembly.Contains("AssemblyVersion($sourceAssemblyVersion)") -or -not $assembly.Contains("AssemblyFileVersion($sourceAssemblyVersion)")) {
+            throw 'Die Versionen in Projektdatei und AssemblyInfo stimmen nicht überein.'
+          }
+          $project.Replace("<Version>$sourceVersion</Version>", "<Version>$version</Version>") | Set-Content $projectPath -NoNewline -Encoding utf8
+          $assembly.Replace($sourceAssemblyVersion, ('"{0}"' -f $assemblyVersion)) | Set-Content $assemblyPath -NoNewline -Encoding utf8
+          "assembly=$assemblyVersion" >> $env:GITHUB_OUTPUT
+          "package=MW-065-$build" >> $env:GITHUB_OUTPUT
+          Write-Host "Musikbox-Werkstatt v$version"
       - name: Release-Build
         shell: pwsh
         run: |
@@ -69,6 +84,10 @@ jobs:
         run: |
           dotnet publish MusikboxWerkstatt.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:NuGetAudit=false -o build-output
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $assembly = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path 'build-output/Musikbox-Werkstatt-Studio.dll').Path)
+          if ($assembly.Version.ToString() -ne '${{ steps.version.outputs.assembly }}') {
+            throw "Veröffentlichte Assembly hat die falsche Version $($assembly.Version)."
+          }
           New-Item -ItemType Directory -Force build-output/Werkzeuge/Apple-Favoriten | Out-Null
           Copy-Item "$env:RUNNER_TEMP/Apple-Favoriten/*" build-output/Werkzeuge/Apple-Favoriten/ -Recurse -Force
       - name: Werkzeug-Cache
