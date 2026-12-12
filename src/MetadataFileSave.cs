@@ -52,12 +52,19 @@ namespace Musikbox {
     var texts=fields.Select(x=>x.Text).ToArray();var checkedFields=flags.Select(x=>x.Checked).ToArray();string[] names={"artist","title","album","year","genre","comment","albumartist","discnumber","track","acoustid_id"};
     var edits=new Dictionary<string,string>();for(int i=0;i<names.Length;i++)if(checkedFields[i])edits[names[i]]=texts[i];
     if(edits.Any(x=>(x.Key=="artist"||x.Key=="title"||x.Key=="album")&&String.IsNullOrWhiteSpace(x.Value))&&AppMessage.Show(v,"Ein geändertes Feld ist leer. Dieses Feld bei den ausgewählten Dateien leeren?","Tags leeren",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
-    // The upper button only stores settings; this final save executes the
-    // selected filename-to-tag direction for each selected file independently.
+    int mode=OutputFormatSettings.ActiveMode;
+    bool usePattern=edits.Count==0&&selected.All(song=>song.PendingTags==null||song.PendingTags.Count==0);
+    // Explicit filename and tag drafts take priority over a generated filename.
+    bool generateFilename=v.IsTagEditorPage&&mode!=1&&usePattern&&!selected.Any(pendingFilenameRenames.ContainsKey);
+    string pattern=OutputFormatSettings.ForMode(mode);
+    string inputPattern=generateFilename&&mode==2?OutputFormatSettings.InputPattern:"";
     sideCommitting=true;try{SetBusy(true);}finally{sideCommitting=false;}
     v.Status.Text="Tags für "+selected.Count+" Dateien werden vorbereitet …";
-    int mode=OutputFormatSettings.ActiveMode;string pattern=OutputFormatSettings.ForMode(1);string renamePattern=OutputFormatSettings.ForMode(0);
-    var plan=await Task.Run(()=>mode==1&&edits.Count==0&&selected.All(song=>song.PendingTags==null||song.PendingTags.Count==0)?MetadataFilePlan.FromFilenames(selected,pattern,edits,pendingFilenameRenames):MetadataFilePlan.Create(selected,edits));
+    var plan=await Task.Run(()=>{
+     if(generateFilename)return TagConversion.Plan(selected,mode,inputPattern,pattern,"");
+     if(mode==1&&usePattern)return MetadataFilePlan.FromFilenames(selected,pattern,edits,pendingFilenameRenames);
+     return MetadataFilePlan.Create(selected,edits);
+    });
     foreach(var change in plan)if(pendingFilenameRenames.TryGetValue(change.Song,out var target))change.Target=target;
     plan=plan.Where(change=>change.Fields.Count>0||change.Target!=change.Source).ToList();
     if(plan.Count==0){v.Status.Text="Keine Metadatenänderungen zum Speichern.";return;}

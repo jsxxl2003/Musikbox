@@ -32,6 +32,39 @@ class QsWindows {
    firstRow=view.Songs.Rows.Cast<DataGridViewRow>().Single(r=>r.Tag==first);view.Songs.Columns["Quelle"].Visible=true;view.Songs.CurrentCell=firstRow.Cells["Quelle"];Check(view.Songs.BeginEdit(true),"Dateiname vor endgueltigem Speichern bearbeiten");((TextBox)view.Songs.EditingControl).Text="Goldie Boone - Eigener Dateiname";view.Songs.EndEdit();Pump();settings.PerformClick();Pump();Check(File.Exists(paths[first])&&first.Source==paths[first],"Auch eine Dateinamen-Aenderung wird durch den oberen Button nicht geschrieben "+mode);save.PerformClick();Wait(()=>!(bool)Field(controller,"busy")&&Path.GetFileName(first.Source)=="Goldie Boone - Eigener Dateiname.mp3");using(var file=TagLib.File.Create(first.Source))Check(!File.Exists(paths[first])&&file.Tag.Title==(mode==1?"Eigener Dateiname":"Genau mein bearbeiteter Titel"),"Rechts bestaetigt den Dateinamen und wendet die ausgewaehlte Richtung an "+mode);
   }
  }
+ static void TestFilenamePatternsFromMetadataSave(MainView view,Controller controller,string root,string template){
+  stage="Dateinamenmuster ueber Speichern im Metadatenfeld";Console.WriteLine(stage);
+  int previousMode=OutputFormatSettings.ActiveMode;
+  var previousPatterns=new[]{OutputFormatSettings.ForMode(0),OutputFormatSettings.ForMode(2)};
+  string previousInput=OutputFormatSettings.InputPattern;
+  try{
+   foreach(int mode in new[]{0,2}){
+    OutputFormatSettings.ActiveMode=mode;
+    string dir=Path.Combine(root,"Muster-"+mode);Directory.CreateDirectory(dir);
+    string path=Path.Combine(dir,"Dateikuenstler - Dateititel.mp3");File.Copy(template,path);
+    using(var file=TagLib.File.Create(path)){file.Tag.Performers=new[]{"Tagkuenstler"};file.Tag.Title="Tagtitel";file.Save();}
+    byte[] original=File.ReadAllBytes(path);
+    var song=MediaMetadata.Read(path);
+    var project=new Project();
+    project.Folders.Add(new BoxFolder{Name="Muster",Theme="Muster",SourceDirectory=dir,Songs=new List<Song>{song}});
+    Call(controller,"ReplaceProject",project,null,true);Call(controller,"OpenStudioModule","Tag-Editor");Pump();
+    view.Songs.Rows[0].Selected=true;Call(controller,"SyncSideTags",true);Pump();
+    var buttons=All(view.ModuleHost).OfType<Button>().ToList();
+    Check(!buttons.Any(b=>b.Text=="Konvertieren"||b.Text.StartsWith("Metadaten bearbeiten")),"Keine separaten Konvertierungs- oder Metadatenbuttons "+mode);
+    All(view.ModuleHost).OfType<TextBox>().Single(t=>t.Name=="Tag-Muster").Text="%title% - %artist%";
+    if(mode==2)All(view.ModuleHost).OfType<TextBox>().Single(t=>t.Name=="Tag-Eingabemuster").Text="%artist% - %title%";
+    buttons.Single(b=>b.Text=="Änderungen speichern").PerformClick();Pump();
+    Check(song.Source==path&&File.ReadAllBytes(path).SequenceEqual(original),"Musterspeicherung belaesst Originaldatei "+mode);
+    All(view.TagEditor).OfType<Button>().Single(b=>b.Text=="Speichern").PerformClick();
+    Wait(()=>!(bool)Field(controller,"busy")&&view.Status.Text.StartsWith("Metadaten in "));
+    string expected=Path.Combine(dir,mode==0?"Tagtitel - Tagkuenstler.mp3":"Dateititel - Dateikuenstler.mp3");
+    Check(song.Source==expected&&!File.Exists(path)&&File.ReadAllBytes(expected).SequenceEqual(original),"Rechtes Speichern wendet Dateinamenmuster auf Originaldatei an "+mode);
+   }
+  }finally{
+   OutputFormatSettings.SaveForMode(0,previousPatterns[0]);OutputFormatSettings.SaveForMode(2,previousPatterns[1]);
+   OutputFormatSettings.InputPattern=previousInput;OutputFormatSettings.ActiveMode=previousMode;
+  }
+ }
  static string ColumnSnapshot(DataGridView grid){return String.Join("|",grid.Columns.Cast<DataGridViewColumn>().OrderBy(c=>c.DisplayIndex).Select(c=>c.Name+":"+c.Width+":"+c.Visible));}
  static void TestColumnPersistence(string root){
   stage="Spaltenanordnung nach Neustart und Update";Console.WriteLine(stage);string layout=Path.Combine(root,"Spalten-Neustart.json"),oldPortable=Path.Combine(root,"Version-alt","Daten","Spalten-Studio.tsv"),shared=Path.Combine(root,"Benutzerprofil","Spalten-Studio.tsv");string snapshot;
@@ -76,7 +109,7 @@ class QsWindows {
  grid.CurrentCell=renamedRow.Cells["Quelle"];Check(grid.BeginEdit(true),"Dateiname erneut bearbeiten");Pump();Check(((TextBox)grid.EditingControl).SelectedText==Path.GetFileNameWithoutExtension(first.Source),"Auch erneuter Bearbeitungsstart markiert nur den Namen");((TextBox)grid.EditingControl).Text=Path.GetFileNameWithoutExtension(second.Source);bool duplicateAccepted=grid.EndEdit();Pump();Check(File.Exists(first.Source)&&File.Exists(second.Source)&&File.ReadAllBytes(first.Source).SequenceEqual(originalBytes)&&(!duplicateAccepted||Convert.ToString(renamedRow.Cells["Quelle"].Value)==Path.GetFileNameWithoutExtension(first.Source)),"Vorhandene Zieldatei wird bei Bearbeitung nicht ueberschrieben und Dateiname bleibt korrekt");grid.CancelEdit();Pump();Check(File.ReadAllBytes(first.Source).SequenceEqual(originalBytes)&&grid.HorizontalScrollingOffset==position,"Abbruch laesst Datei und Ansicht unveraendert");bool rejectedPath=false;try{FileRename.Plan(first,"../andere.mp3");}catch(ArgumentException){rejectedPath=true;}Check(rejectedPath,"Dateiname erlaubt keinen Verzeichniswechsel");Check(FileRename.Plan(first,"Ohne Endung").Target.EndsWith("Ohne Endung.mp3"),"Fehlende Dateiendung wird beibehalten");Snapshot(saveView,"Dateiname-Bildlauf-v0658");
 
  }finally{OutputFormatSettings.SaveForMode(1,choicesPattern);OutputFormatSettings.ActiveMode=choicesMode;saveView.TagEditor.ApplyFormat();}
-TestSeparatedTagSave(saveView,controller,root,((Project)Field(controller,"p")).Folders[0].Songs[0].Source);saveView.Close();}
+TestSeparatedTagSave(saveView,controller,root,((Project)Field(controller,"p")).Folders[0].Songs[0].Source);TestFilenamePatternsFromMetadataSave(saveView,controller,root,((Project)Field(controller,"p")).Folders[0].Songs[0].Source);saveView.Close();}
  }
  stage="Cover aus Zwischenablage";Console.WriteLine(stage);Check(MainView.ExternalDragEffects==DragDropEffects.Copy&&(MainView.ExternalDragEffects&DragDropEffects.Move)==0,"Ausgehender Dateidrag erlaubt ausschliesslich Kopieren, kein Verschieben");using(var clipboardImage=new Bitmap(32,32)){using(var graphics=Graphics.FromImage(clipboardImage))graphics.Clear(Color.FromArgb(210,35,60));Clipboard.SetImage(clipboardImage);using(var pasted=new CoverSearchView("Vada Hollis","Better in the Rearview",false)){pasted.Show();Pump();var menu=pasted.PreviewImage.ContextMenuStrip;Check(menu!=null&&menu.Items[0].Text=="Bild einfügen","Covervorschau bietet Rechtsklick Bild einfuegen");menu.Items[0].PerformClick();Pump();Check(pasted.PreviewImage.Image!=null&&pasted.Apply.Enabled&&File.Exists(pasted.SelectedArtwork),"Kopiertes Bild erscheint als uebernehmbarer Vorschlag");Check(pasted.DialogResult!=DialogResult.OK,"Einfuegen allein bestaetigt kein Cover");var preview=(Bitmap)pasted.PreviewImage.Image;Check(preview.GetPixel(0,0).R>180&&preview.GetPixel(0,0).G<70,"Eingefuegtes Bild behaelt die Bildpixel");pasted.Apply.PerformClick();Pump();Check(pasted.DialogResult==DialogResult.OK&&File.Exists(pasted.SelectedArtwork),"Cover uebernehmen bestaetigt eingefuegtes Bild");}
  Clipboard.SetImage(clipboardImage);using(var cancelled=new CoverSearchView("","",false)){cancelled.Show();Pump();Call(cancelled,"PasteArtwork");cancelled.Close();Check(cancelled.SelectedArtwork==null,"Abbruch uebernimmt kein eingefuegtes Cover");}
