@@ -84,7 +84,7 @@ jobs:
         run: |
           dotnet publish MusikboxWerkstatt.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:NuGetAudit=false -o build-output
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $assembly = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path 'build-output/Musikbox-Werkstatt-Studio.dll').Path)
+          $assembly = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path 'build-output/Programm/Musikbox-Werkstatt-Studio.dll').Path)
           if ($assembly.Version.ToString() -ne '${{ steps.version.outputs.assembly }}') {
             throw "Veröffentlichte Assembly hat die falsche Version $($assembly.Version)."
           }
