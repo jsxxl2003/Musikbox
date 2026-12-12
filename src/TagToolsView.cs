@@ -12,6 +12,6 @@ namespace Musikbox {public partial class Controller {
  options.Controls.Add(MainView.StudioButton("Tags auswählen",()=>{using(var d=new OutputFormatView(pattern.Text))if(d.ShowDialog(v)==DialogResult.OK){pattern.Text=d.Pattern;savePattern();}}));
  options.Controls.Add(MainView.StudioButton("Änderungen speichern",()=>{try{savePattern();v.Status.Text="Tag-Einstellungen und Muster gespeichert.";}catch(Exception ex){AppMessage.Show(v,ex.Message,"Tag-Einstellungen konnten nicht gespeichert werden");}},true));
  v.TagEditor.ApplyFormat();
-options.Controls.Add(MainView.StudioButton("Metadaten bearbeiten …",()=>Run(EditTags)));v.ShowModule(panel,paths=>SelectWorkingPaths(paths));
+options.Controls.Add(MainView.StudioButton("Konvertieren",()=>{try{var songs=SelectedSongs();var plan=TagConversion.Plan(songs,loadedMode,inputPattern.Text,pattern.Text,"");SaveFileChanges(plan,"Konvertierung");}catch(Exception ex){AppMessage.Show(v,ex.Message,"Konvertierung");}},true));options.Controls.Add(MainView.StudioButton("Metadaten bearbeiten …",()=>Run(EditTags)));v.ShowModule(panel,paths=>SelectWorkingPaths(paths));
  }
 }}
