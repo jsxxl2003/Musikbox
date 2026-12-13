@@ -1,5 +1,44 @@
 using System;using System.Drawing;using System.Linq;using System.Windows.Forms;
 namespace Musikbox {
+ // The caption measurements use the same pixel font as the painted buttons.
+ internal sealed class StudioToolRow:FlowLayoutPanel {
+  readonly Control owner;
+  readonly bool alignFields;
+  bool arranging;
+  public StudioToolRow(Control owner,bool alignFields){this.owner=owner;this.alignFields=alignFields;}
+  protected override void OnLayout(LayoutEventArgs e){
+   if(arranging)return;
+   arranging=true;
+   try{
+    float scale=StudioDrawing.Scale(owner);
+    int height=(int)Math.Round(32*scale),gap=(int)Math.Round(8*scale),rowGap=(int)Math.Round(4*scale);
+    foreach(Control control in Controls){
+     if(control is StudioActionButton button){
+      button.Width=Math.Max(button.Width,StudioActionButton.CaptionWidth(button.Text,scale));
+      button.Height=height;
+      button.Margin=new Padding(0,0,gap,rowGap);
+     }else if(alignFields){
+      if(control is Label label){
+       label.AutoSize=false;
+       label.Size=new Size(TextRenderer.MeasureText(label.Text,label.Font).Width,height);
+       label.TextAlign=ContentAlignment.MiddleLeft;
+      }else if(control is StudioComboBox combo){
+       combo.ItemHeight=Math.Max(combo.Font.Height+4,height-6);
+       int textWidth=combo.Items.Cast<object>().Select(item=>TextRenderer.MeasureText(combo.GetItemText(item),combo.Font).Width).DefaultIfEmpty().Max();
+       combo.Width=Math.Max(combo.Width,textWidth+(int)Math.Ceiling(36*scale));
+       combo.Height=height;
+      }else if(control is TextBoxBase||control is NumericUpDown){
+       control.AutoSize=false;
+       control.Height=height;
+      }
+      int remaining=Math.Max(0,height-control.Height);
+      control.Margin=new Padding(0,remaining/2,gap,rowGap+remaining-remaining/2);
+     }
+    }
+    base.OnLayout(e);
+   }finally{arranging=false;}
+  }
+ }
  // One scrollable toolbar region above the shared list. Tall wrapped toolbars
  // remain reachable without adding another file list or covering the table.
  public sealed class StudioModuleScroll:StudioBufferedPanel {

@@ -69,7 +69,26 @@ namespace Musikbox {
   public StudioActionButton(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.SupportsTransparentBackColor,true);FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;BackColor=Color.Transparent;ForeColor=ModernTheme.Ink;Font=StudioDrawing.Font(15);Cursor=Cursors.Hand;UseVisualStyleBackColor=false;SetStyle(ControlStyles.Opaque|ControlStyles.ResizeRedraw,true);}
   protected override void OnPaintBackground(PaintEventArgs e){}
   protected override void OnMouseEnter(EventArgs e){hover=true;Invalidate();base.OnMouseEnter(e);}protected override void OnMouseLeave(EventArgs e){hover=false;Invalidate();base.OnMouseLeave(e);}
-  protected override void OnPaint(PaintEventArgs e){StudioDrawing.ParentBackground(e.Graphics,this);var g=e.Graphics;float scale=StudioDrawing.Scale(this);g.SmoothingMode=SmoothingMode.AntiAlias;var r=new RectangleF(.5f,.5f,Width-1,Height-1);bool color=Primary||Active;if(color||!Transparent&&!Navigation||hover){using(var path=StudioDrawing.Round(r,Radius*StudioDrawing.Scale(this))){if(color)using(var b=new LinearGradientBrush(r,StudioDrawing.Hex(Navigation?"#6222b9":"#7e2bdd"),StudioDrawing.Hex(Navigation?"#a73ff0":"#bb58ff"),0f))g.FillPath(b,path);else using(var b=new SolidBrush(StudioDrawing.Hex(hover?"#322545":"#252235")))g.FillPath(b,path);}}
+  internal static int CaptionWidth(string text,float scale){
+   using(var font=StudioDrawing.Font(16*scale))
+    return TextRenderer.MeasureText(text,font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPadding).Width+(int)Math.Ceiling(20*scale);
+  }
+  protected override void OnEnabledChanged(EventArgs e){base.OnEnabledChanged(e);Invalidate();}
+  protected override void OnPaint(PaintEventArgs e){
+   StudioDrawing.ParentBackground(e.Graphics,this);
+   if(Width<2||Height<2)return;
+   var g=e.Graphics;float scale=StudioDrawing.Scale(this);g.SmoothingMode=SmoothingMode.AntiAlias;
+   var r=new RectangleF(.5f,.5f,Width-1,Height-1);
+   if(Enabled||!Transparent&&!Navigation){
+    using(var path=StudioDrawing.Round(r,Radius*scale)){
+     if(Enabled){
+      bool emphasized=Primary||Active;
+      Color start=StudioDrawing.Hex(emphasized?(hover?"#943bef":"#7e2bdd"):(hover?"#623095":"#482371"));
+      Color end=StudioDrawing.Hex(emphasized?(hover?"#cd73ff":"#bb58ff"):(hover?"#914ac2":"#7436a5"));
+      using(var brush=new LinearGradientBrush(r,start,end,0f))g.FillPath(brush,path);
+     }else using(var brush=new SolidBrush(StudioDrawing.Hex("#252235")))g.FillPath(brush,path);
+    }
+   }
    Color ink=Enabled?ForeColor:ModernTheme.Muted;int left=0;if(!String.IsNullOrEmpty(Symbol)){var icon=Navigation?new Rectangle((int)(12*scale),(Height-(int)(22*scale))/2,(int)(22*scale),(int)(22*scale)):new Rectangle((Width-(int)(22*scale))/2,(Height-(int)(22*scale))/2,(int)(22*scale),(int)(22*scale));StudioDrawing.Icon(g,Symbol,icon,ink);if(Navigation)left=(int)(42*scale);}
    if(!String.IsNullOrEmpty(Text)){var rect=new Rectangle(Navigation?left+0:0,0,Width-(Navigation?left+8:0),Height);using(var f=StudioDrawing.Font((Navigation?15:16)*scale,Navigation&&Active))TextRenderer.DrawText(g,Text,f,rect,ink,TextFormatFlags.PreserveGraphicsClipping|TextFormatFlags.PreserveGraphicsTranslateTransform|TextFormatFlags.VerticalCenter|(WrapText?TextFormatFlags.WordBreak:TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine)|TextFormatFlags.NoPadding|(Navigation?TextFormatFlags.Left:TextFormatFlags.HorizontalCenter));}
    if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-4,-4));

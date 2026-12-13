@@ -2,6 +2,45 @@ using System;using System.IO;using System.Linq;using System.Drawing;using System
 class Workspace64 {
  static int count;static Exception uiError;static void Check(bool ok,string name){if(!ok)throw new Exception(name);count++;Console.WriteLine("PASS "+name);}static object Field(object o,string n){return o.GetType().GetField(n,BindingFlags.Instance|BindingFlags.NonPublic).GetValue(o);}static object Call(object o,string n,params object[] a){return o.GetType().GetMethod(n,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(o,a);}
  static void Wait(Func<bool> ready){var watch=Stopwatch.StartNew();while(watch.ElapsedMilliseconds<5000){Application.DoEvents();if(uiError!=null)throw uiError;if(watch.ElapsedMilliseconds>100&&ready())return;System.Threading.Thread.Sleep(10);}throw new Exception("UI-Zeitlimit");}static System.Collections.Generic.IEnumerable<Control> All(Control c){yield return c;foreach(Control x in c.Controls)foreach(var y in All(x))yield return y;}
+ static void TestSharedToolbarLayout(MainView view,Controller controller){
+  var previousSize=view.ClientSize;
+  int previousMode=OutputFormatSettings.ActiveMode;
+  try{
+   OutputFormatSettings.ActiveMode=2;
+   foreach(var size in new[]{new Size(1000,680),new Size(1700,900)}){
+    view.ClientSize=size;
+    Call(controller,"OpenStudioModule","Bibliothek");Application.DoEvents();
+    int listTop=view.Songs.PointToScreen(Point.Empty).Y;
+    foreach(string page in new[]{"Tag-Editor","MP3Gain","FFmpeg","fre:ac","Konvertierung","Coversuche","Coverbearbeitung","Covergestaltung","Cover zuweisen / exportieren","Musikerkennung"}){
+     Call(controller,"OpenStudioModule",page);Application.DoEvents();
+     Check(view.Songs.Visible&&view.Songs.PointToScreen(Point.Empty).Y==listTop,"Gemeinsame Listenoberkante: "+page+" "+size);
+    }
+    foreach(string page in new[]{"Tag-Editor","MP3Gain","Video-Audio-Import"}){
+     Call(controller,"OpenStudioModule",page);Application.DoEvents();
+     var bar=All(view.ModuleHost).OfType<FlowLayoutPanel>().First(row=>row.Dock==DockStyle.Top);
+     float scale=StudioDrawing.Scale(view);
+     var buttons=bar.Controls.OfType<Button>().Where(b=>b.Visible).ToArray();
+     using(var font=StudioDrawing.Font(16*scale)){
+      foreach(var button in buttons){
+       int width=TextRenderer.MeasureText(button.Text,font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPadding).Width;
+       Check(button.Width>=width+12*scale&&button.Right<=bar.ClientSize.Width,"Voll lesbarer Button: "+button.Text);
+       using(var rendered=new Bitmap(button.Width,button.Height)){
+        button.DrawToBitmap(rendered,button.ClientRectangle);
+        var fill=rendered.GetPixel(button.Width/2,4);
+        Check(fill.B>fill.R&&fill.R>fill.G+15,"Lila Button: "+button.Text);
+       }
+      }
+     }
+     if(page=="MP3Gain"&&size.Width==1000)
+      Check(buttons.Select(button=>button.Top).Distinct().Count()>1,"MP3Gain-Buttons umbrechen bei schmalem Fenster");
+     if(page=="Video-Audio-Import"){
+      var quality=bar.Controls.OfType<ComboBox>().Single(box=>box.Text=="Standard (V2)");
+      Check(quality.Width>=TextRenderer.MeasureText(quality.Text,quality.Font).Width+31,"Video-Qualitaet voll lesbar");
+     }
+    }
+   }
+  }finally{OutputFormatSettings.ActiveMode=previousMode;view.ClientSize=previousSize;}
+ }
  [DllImport("user32.dll",EntryPoint="GetWindowLongW")]static extern int Style(IntPtr h,int index);
  [STAThread] static int Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);int result=1;using(var host=new Form{ShowInTaskbar=false,Opacity=0,Size=new Size(1,1)}){host.Shown+=(s,e)=>host.BeginInvoke((Action)(()=>{result=RunTests();host.Close();}));Application.Run(host);}return result;}
  static int RunTests(){using var watchdog=new System.Threading.Timer(_=>{Console.Error.WriteLine("Workspace-UI-Zeitlimit");Environment.Exit(2);},null,120000,System.Threading.Timeout.Infinite);Application.ThreadException+=(s,e)=>uiError=e.Exception;string root=Path.Combine(Path.GetTempPath(),"Musikbox64-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);try{string red=Path.Combine(root,"red.png"),blue=Path.Combine(root,"blue.png");using(var bitmap=new Bitmap(2,2)){using(var g=Graphics.FromImage(bitmap))g.Clear(Color.Red);bitmap.Save(red);using(var g=Graphics.FromImage(bitmap))g.Clear(Color.Blue);bitmap.Save(blue);}
@@ -11,6 +50,7 @@ class Workspace64 {
  foreach(string page in new[]{"Bibliothek","Coversuche","Coverbearbeitung","Covergestaltung","Cover zuweisen / exportieren","MP3Gain","fre:ac","FFmpeg","Video-Audio-Import","Tag-Editor"}){Call(c,"OpenStudioModule",page);var buttons=All(v).OfType<Button>().Where(b=>b.AccessibleName=="Titel anzeigen"||b.AccessibleName=="Ordner anzeigen").ToArray();Check(buttons.Length==0,page+" keine doppelten Titel/Ordner-Buttons");if(page=="Video-Audio-Import"){Wait(()=>v.ModuleHost.Visible&&!v.Songs.Visible&&!v.Groups.Visible);Check(v.ModuleHost.Height>=400,"Video-Audio-Import nutzt grossen Arbeitsbereich");Check(v.DisplayedSong==edited,"Video-Audio-Import behaelt bearbeiteten Titel");continue;}Call(c,"SwitchLibraryMode","Ordner");Wait(()=>v.Groups.Visible);Check(!v.Groups.RowHeadersVisible,"Gruppenliste ohne uebermalten Zeilenkopf");if(page=="Bibliothek"){var editor=All(v).OfType<TextBox>().Where(x=>x.AccessibleName=="Ordnername"||x.AccessibleName=="Ordnernummer").ToArray();Check(editor.Length==2&&editor.All(x=>x.BackColor.R<100&&x.BackColor.G<100&&x.BackColor.B<100),"Ordnerfelder dunkel statt weiss");Check(All(v).OfType<Label>().Any(x=>x.Text=="Ordnername")&&All(v).OfType<Label>().Any(x=>x.Text=="Ordnernummer"),"Ordnerfelder beschriftet");}Check(v.DisplayedSong==edited,page+" zuletzt bearbeiteter Titel bleibt gespeichert");Check(v.Groups.Parent is StudioScrollFrame&&((StudioScrollFrame)v.Groups.Parent).Content==v.Groups,page+" eigene Ordner-Scrollfläche");Call(c,"SwitchLibraryMode","Titel");Wait(()=>v.Songs.Visible&&v.Songs.SelectedRows.Count>0);Check(v.Songs.SelectedRows.Cast<DataGridViewRow>().Any(r=>r.Tag==edited),page+" bearbeiteter Titel wieder markiert");Check(v.Songs.Rows.Cast<DataGridViewRow>().Single(r=>r.Tag==edited).Displayed,page+" bearbeiteter Titel sichtbar");Check(v.Songs.SortedColumn.Name=="Titel"&&v.Songs.SortOrder==SortOrder.Descending,page+" Sortierung erhalten");Console.WriteLine(page+" Scrollwert: "+v.Songs.FirstDisplayedScrollingRowIndex+"/"+v.Songs.HorizontalScrollingOffset+" erwartet "+top+"/"+horizontal);Check(v.Songs.FirstDisplayedScrollingRowIndex==top&&v.Songs.HorizontalScrollingOffset==horizontal,page+" Scrollposition erhalten");Wait(()=>v.TitleCover.Image!=null);Check(((Bitmap)v.TitleCover.Image).GetPixel(0,0).R==255,page+" passendes Cover bleibt zugeordnet");Call(c,"PopulateLibrary");Check(v.Songs.FirstDisplayedScrollingRowIndex==top,page+" Aktualisierung nach Dateispeichern erhält Position");}
  foreach(var audioPage in new[]{"MP3Gain","fre:ac","FFmpeg","Video-Audio-Import","Tag-Editor"}){Call(c,"SwitchLibraryMode","Ordner");Call(c,"OpenStudioModule",audioPage);if(audioPage=="Video-Audio-Import"){Wait(()=>v.ModuleHost.Visible&&!v.Songs.Visible&&!v.Groups.Visible);Check(v.LibraryMode=="Titel","Video-Audio-Import ohne sichtbare Listen");continue;}Wait(()=>v.Songs.Visible);Check(v.LibraryMode=="Titel"&&!v.Groups.Visible,audioPage+" ausschliesslich Titelansicht");}
  foreach(var size in new[]{new Size(1000,680),new Size(1700,1000)}){v.ClientSize=size;Call(c,"OpenStudioModule","FFmpeg");Application.DoEvents();var table=(Control)Field(v,"studioLibrary");Check(!table.Bounds.IntersectsWith(v.ModuleHost.Bounds),"Werkzeug und Liste überlappen nicht "+size);var frame=(StudioScrollFrame)v.Songs.Parent;frame.RefreshRange();Check(v.Songs.ClientSize.Height>v.Songs.ColumnHeadersHeight+v.Songs.RowTemplate.Height,"Mindestens eine vollständige Titelzeile bleibt sichtbar "+size);Check(frame.Vertical.Maximum>0&&frame.Horizontal.Maximum>0,"Beide eigenen Scrollrichtungen vorhanden "+size);int target=Math.Min(frame.Vertical.Maximum,30);frame.Vertical.Value=target;Console.WriteLine("Scrollgriff: Zeile="+v.Songs.FirstDisplayedScrollingRowIndex+" Ziel="+target+" Griff="+frame.Vertical.Value+" Grid="+v.Songs.ClientSize+" Rahmen="+frame.Size);Check(v.Songs.FirstDisplayedScrollingRowIndex==target,"Eigener vertikaler Griff bewegt echte Zeilen");frame.Horizontal.Value=Math.Min(frame.Horizontal.Maximum,100);Check(v.Songs.HorizontalScrollingOffset==frame.Horizontal.Value,"Eigener horizontaler Griff bewegt echte Spalten");Check(v.Songs.ScrollBars==ScrollBars.None,"Native Grid-Scrollleisten ausgeschaltet");}
+ TestSharedToolbarLayout(v,c);
  foreach(Control control in All(v).Where(x=>x is DataGridView||x is ListBox||x is ListView||x is TextBoxBase)){if(control.IsHandleCreated)Check((Style(control.Handle,-16)&StudioScrollbars.NativeStyles)==0,"Keine nativen Scrollbar-Stile: "+control.GetType().Name);}
  ((ProjectHistory)Field(c,"history")).MarkSaved();typeof(Controller).GetField("dirty",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(c,false);v.Close();}
  Console.WriteLine("BESTANDEN: "+count+" echte UI-Prüfungen auf dem ausführenden Windows-PC. Keine Mikrofonaufnahme.");return 0;}catch(Exception e){Console.Error.WriteLine(e);return 1;}finally{try{Directory.Delete(root,true);}catch{}}}
