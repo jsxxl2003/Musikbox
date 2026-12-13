@@ -73,6 +73,23 @@ namespace Musikbox {
    using(var font=StudioDrawing.Font(16*scale))
     return TextRenderer.MeasureText(text,font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPadding).Width+(int)Math.Ceiling(20*scale);
   }
+  const TextFormatFlags NavigationCaptionFlags=TextFormatFlags.WordBreak|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix;
+  int NavigationCaptionLeft(float scale)=>(int)Math.Round((String.IsNullOrEmpty(Symbol)?10:42)*scale);
+  int NavigationCaptionWidth(int width,float scale)=>Math.Max(1,width-NavigationCaptionLeft(scale)-(int)Math.Round(9*scale));
+  Font NavigationCaptionFont(int width,float scale){
+   var font=StudioDrawing.Font(15*scale,true);
+   int widest=0;
+   foreach(string word in Text.Split(' '))
+    widest=Math.Max(widest,TextRenderer.MeasureText(word,font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPadding).Width);
+   if(widest<=width)return font;
+   font.Dispose();
+   return StudioDrawing.Font(Math.Max(1f,15*scale*(width-1)/widest),true);
+  }
+  internal int NavigationHeight(int width,float scale){
+   int captionWidth=NavigationCaptionWidth(width,scale);
+   using(var font=NavigationCaptionFont(captionWidth,scale))
+    return TextRenderer.MeasureText(Text,font,new Size(captionWidth,32767),NavigationCaptionFlags).Height+(int)Math.Ceiling(14*scale);
+  }
   protected override void OnEnabledChanged(EventArgs e){base.OnEnabledChanged(e);Invalidate();}
   protected override void OnPaint(PaintEventArgs e){
    StudioDrawing.ParentBackground(e.Graphics,this);
@@ -89,8 +106,26 @@ namespace Musikbox {
      }else using(var brush=new SolidBrush(StudioDrawing.Hex("#252235")))g.FillPath(brush,path);
     }
    }
-   Color ink=Enabled?ForeColor:ModernTheme.Muted;int left=0;if(!String.IsNullOrEmpty(Symbol)){var icon=Navigation?new Rectangle((int)(12*scale),(Height-(int)(22*scale))/2,(int)(22*scale),(int)(22*scale)):new Rectangle((Width-(int)(22*scale))/2,(Height-(int)(22*scale))/2,(int)(22*scale),(int)(22*scale));StudioDrawing.Icon(g,Symbol,icon,ink);if(Navigation)left=(int)(42*scale);}
-   if(!String.IsNullOrEmpty(Text)){var rect=new Rectangle(Navigation?left+0:0,0,Width-(Navigation?left+8:0),Height);using(var f=StudioDrawing.Font((Navigation?15:16)*scale,Navigation&&Active))TextRenderer.DrawText(g,Text,f,rect,ink,TextFormatFlags.PreserveGraphicsClipping|TextFormatFlags.PreserveGraphicsTranslateTransform|TextFormatFlags.VerticalCenter|(WrapText?TextFormatFlags.WordBreak:TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine)|TextFormatFlags.NoPadding|(Navigation?TextFormatFlags.Left:TextFormatFlags.HorizontalCenter));}
+   Color ink=Enabled?ForeColor:ModernTheme.Muted;
+   if(!String.IsNullOrEmpty(Symbol)){
+    var icon=Navigation?new Rectangle((int)(12*scale),(Height-(int)(22*scale))/2,(int)(22*scale),(int)(22*scale)):new Rectangle((Width-(int)(22*scale))/2,(Height-(int)(22*scale))/2,(int)(22*scale),(int)(22*scale));
+    StudioDrawing.Icon(g,Symbol,icon,ink);
+   }
+   var preserve=TextFormatFlags.PreserveGraphicsClipping|TextFormatFlags.PreserveGraphicsTranslateTransform;
+   if(!String.IsNullOrEmpty(Text)){
+    if(Navigation){
+     int width=NavigationCaptionWidth(Width,scale);
+     using(var measuredFont=NavigationCaptionFont(width,scale))
+     using(var font=Active?new Font(measuredFont,FontStyle.Bold):new Font(measuredFont,FontStyle.Regular)){
+      int height=TextRenderer.MeasureText(Text,font,new Size(width,32767),NavigationCaptionFlags).Height;
+      var rect=new Rectangle(NavigationCaptionLeft(scale),Math.Max(0,(Height-height)/2),width,height);
+      TextRenderer.DrawText(g,Text,font,rect,ink,NavigationCaptionFlags|preserve);
+     }
+    }else{
+     using(var font=StudioDrawing.Font(16*scale))
+      TextRenderer.DrawText(g,Text,font,ClientRectangle,ink,preserve|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.HorizontalCenter|(WrapText?TextFormatFlags.WordBreak:TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine));
+    }
+   }
    if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-4,-4));
   }
  }

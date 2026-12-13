@@ -7,8 +7,21 @@ class Workspace64 {
   int previousMode=OutputFormatSettings.ActiveMode;
   try{
    OutputFormatSettings.ActiveMode=2;
+   var navigation=(StudioScrollPanel)Field(view,"studioNavigation");
+   var tips=(ToolTip)Field(view,"studioTips");
+   var covers=navigation.Controls.OfType<Button>().Single(button=>button.Text=="Cover-Studio");
+   var audio=navigation.Controls.OfType<Button>().Single(button=>button.Text=="Audio-Werkzeuge");
+   covers.PerformClick();audio.PerformClick();
    foreach(var size in new[]{new Size(1000,680),new Size(1700,900)}){
     view.ClientSize=size;
+    var navButtons=navigation.Controls.OfType<StudioActionButton>().Where(button=>button.Visible).OrderBy(button=>button.Top).ToArray();
+    Check(navButtons.Length==18,"Beide Navigationsgruppen ausgeklappt");
+    for(int index=0;index<navButtons.Length;index++){
+     var button=navButtons[index];
+     int captionHeight=(int)Call(button,"NavigationHeight",button.Width,StudioDrawing.Scale(view));
+     Check(button.Height>=captionHeight&&button.Right<=navigation.Width-navigation.RailWidth&&(index==0||button.Top>=navButtons[index-1].Bottom),"Navigationsbeschriftung hat Platz: "+button.Text);
+     Check(String.IsNullOrEmpty(tips.GetToolTip(button)),"Kein doppelter Navigationstooltip: "+button.Text);
+    }
     Call(controller,"OpenStudioModule","Bibliothek");Application.DoEvents();
     int listTop=view.Songs.PointToScreen(Point.Empty).Y;
     foreach(string page in new[]{"Tag-Editor","MP3Gain","FFmpeg","fre:ac","Konvertierung","Coversuche","Coverbearbeitung","Covergestaltung","Cover zuweisen / exportieren","Musikerkennung"}){
@@ -29,6 +42,11 @@ class Workspace64 {
         var fill=rendered.GetPixel(button.Width/2,4);
         Check(fill.B>fill.R&&fill.R>fill.G+15,"Lila Button: "+button.Text);
        }
+      }
+     }
+     if(page=="Tag-Editor"){
+      foreach(var editor in All(bar).OfType<TextBox>().Where(box=>box.Name=="Tag-Muster"||box.Name=="Tag-Eingabemuster")){
+       Check(editor.Left>0&&editor.Top>0&&Math.Abs(editor.Top-(editor.Parent.ClientSize.Height-editor.Bottom))<=1,"Mustertext mittig im Eingabefeld: "+editor.Name);
       }
      }
      if(page=="MP3Gain"&&size.Width==1000)
