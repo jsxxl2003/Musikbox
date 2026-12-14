@@ -13,19 +13,17 @@ namespace Musikbox {
   LibraryViewState titleViewState=new LibraryViewState();readonly Dictionary<string,LibraryViewState> groupViewStates=new Dictionary<string,LibraryViewState>();string renderedGroupMode;Song editedSong;
   void SaveSelectedFolder(string oldPath,string name,string number){
    if(busy||v.LibraryMode!="Ordner")return;
-   var row=v.Groups.CurrentRow;var entry=row?.Tag as Tuple<string,string>;
-   if(entry==null||entry.Item1!="folder")throw new InvalidOperationException("Bitte zuerst einen Ordner auswählen.");
-   var folder=p.Folders.FirstOrDefault(f=>f.Name==entry.Item2&&String.Equals(f.SourceDirectory,oldPath,StringComparison.OrdinalIgnoreCase));
-   if(folder==null)throw new InvalidOperationException("Der ausgewählte Ordner wurde nicht gefunden.");
+   var folder=Current;
+   if(folder==null||!String.Equals(folder.SourceDirectory,oldPath,StringComparison.OrdinalIgnoreCase))
+    throw new InvalidOperationException("Bitte zuerst einen Ordner auswählen.");
    name=(name??"").Trim();number=(number??"").Trim();
    if(name.Length==0||name.IndexOfAny(Path.GetInvalidFileNameChars())>=0||name=="."||name=="..")throw new InvalidOperationException("Ungültiger Ordnername.");
-   if(number.Length!=3||!number.All(Char.IsDigit))throw new InvalidOperationException("Die Ordnernummer muss genau drei Ziffern enthalten.");
-   string newName=number+" "+name;
+   bool hasNumber=number.Length!=0;
+   if(hasNumber&&(number.Length!=3||!number.All(Char.IsDigit)))throw new InvalidOperationException("Eine eingegebene Ordnernummer muss aus drei Ziffern bestehen.");
+   string newName=hasNumber?number+" "+name:name;
    if(p.Folders.Any(f=>f!=folder&&String.Equals(f.Name,newName,StringComparison.OrdinalIgnoreCase)))throw new InvalidOperationException("Dieser Ordnername ist bereits vorhanden.");
-   if(p.Folders.Any(f=>f!=folder&&f.Name!=null&&f.Name.StartsWith(number+" ",StringComparison.OrdinalIgnoreCase)))throw new InvalidOperationException("Diese Ordnernummer ist bereits vergeben.");
+   if(hasNumber&&p.Folders.Any(f=>f!=folder&&f.Name!=null&&f.Name.StartsWith(number+" ",StringComparison.OrdinalIgnoreCase)))throw new InvalidOperationException("Diese Ordnernummer ist bereits vergeben.");
    string source=folder.SourceDirectory,target=source;
-   if(!String.IsNullOrWhiteSpace(source)&&p.Folders.Any(f=>f!=folder&&String.Equals(f.SourceDirectory,source,StringComparison.OrdinalIgnoreCase)))
-    throw new InvalidOperationException("Dieser Quellordner wird von mehreren Musikbox-Ordnern verwendet und darf nicht automatisch umbenannt werden.");
    if(!String.IsNullOrWhiteSpace(source)&&Directory.Exists(source)){
     string parent=Path.GetDirectoryName(Path.GetFullPath(source).TrimEnd(Path.DirectorySeparatorChar));
     if(String.IsNullOrWhiteSpace(parent))throw new InvalidOperationException("Der Stammordner darf nicht umbenannt werden.");
@@ -33,31 +31,38 @@ namespace Musikbox {
     if(!String.Equals(source,target,StringComparison.OrdinalIgnoreCase)&&Directory.Exists(target))throw new IOException("Der Zielordner existiert bereits.");
    }
    if(String.Equals(folder.Name,newName,StringComparison.Ordinal)&&String.Equals(source,target,StringComparison.Ordinal))return;
-   var updates=new List<Tuple<Song,string,string>>();
-   if(!String.IsNullOrWhiteSpace(source)&&Directory.Exists(source)&&!String.Equals(source,target,StringComparison.Ordinal)){
-    string prefix=Path.GetFullPath(source).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
-    foreach(var song in AllSongs){
-     if(String.IsNullOrWhiteSpace(song.Source))continue;
-     string full=Path.GetFullPath(song.Source);
-     if(full.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))updates.Add(Tuple.Create(song,song.Source,Path.Combine(target,full.Substring(prefix.Length))));
-    }
-    Directory.Move(source,target);
+   bool moveDirectory=Directory.Exists(source)&&!String.Equals(source,target,StringComparison.Ordinal);
+   if(moveDirectory&&p.Folders.Any(f=>f!=folder&&String.Equals(f.SourceDirectory,source,StringComparison.OrdinalIgnoreCase)))
+    throw new InvalidOperationException("Dieser Quellordner wird von mehreren Musikbox-Ordnern verwendet und darf nicht automatisch umbenannt werden.");
+   string sourceFull=moveDirectory?Path.GetFullPath(source).TrimEnd(Path.DirectorySeparatorChar):null;
+   string prefix=sourceFull==null?null:sourceFull+Path.DirectorySeparatorChar;
+   string MovedPath(string path){
+    if(!moveDirectory||String.IsNullOrWhiteSpace(path))return path;
+    string full=Path.GetFullPath(path);
+    if(String.Equals(full.TrimEnd(Path.DirectorySeparatorChar),sourceFull,StringComparison.OrdinalIgnoreCase))return target;
+    return full.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)?Path.Combine(target,full.Substring(prefix.Length)):path;
    }
+   var songPaths=AllSongs.Select(song=>(Song:song,OldSource:song.Source,OldArtwork:song.Artwork,Source:MovedPath(song.Source),Artwork:MovedPath(song.Artwork))).ToArray();
+   var folderPaths=p.Folders.Select(item=>(Folder:item,OldDirectory:item.SourceDirectory,OldCover:item.Cover,Directory:MovedPath(item.SourceDirectory),Cover:MovedPath(item.Cover))).ToArray();
+   string oldName=folder.Name,oldTheme=folder.Theme;
+   if(moveDirectory)Directory.Move(source,target);
    try{
-    foreach(var item in updates)item.Item1.Source=item.Item3;
-    foreach(var f in p.Folders){
-     if(String.IsNullOrWhiteSpace(f.SourceDirectory)||String.IsNullOrWhiteSpace(source))continue;
-     string full=Path.GetFullPath(f.SourceDirectory);
-     string prefix=Path.GetFullPath(source).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
-     if(String.Equals(full,Path.GetFullPath(source),StringComparison.OrdinalIgnoreCase))f.SourceDirectory=target;
-     else if(full.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))f.SourceDirectory=Path.Combine(target,full.Substring(prefix.Length));
-    }
+    foreach(var item in songPaths){item.Song.Source=item.Source;item.Song.Artwork=item.Artwork;}
+    foreach(var item in folderPaths){item.Folder.SourceDirectory=item.Directory;item.Folder.Cover=item.Cover;}
     folder.Name=newName;folder.Theme=name;foreach(var song in folder.Songs)song.FolderName=newName;
-    Changed("Ordner bearbeiten");int index=p.Folders.IndexOf(folder);RefreshFolders(index);v.LibraryMode="Ordner";PopulateLibrary();
    }catch{
-    foreach(var item in updates)item.Item1.Source=item.Item2;
-    if(!String.Equals(source,target,StringComparison.Ordinal)&&Directory.Exists(target)&&!Directory.Exists(source))Directory.Move(target,source);
+    foreach(var item in songPaths){item.Song.Source=item.OldSource;item.Song.Artwork=item.OldArtwork;}
+    foreach(var item in folderPaths){item.Folder.SourceDirectory=item.OldDirectory;item.Folder.Cover=item.OldCover;}
+    folder.Name=oldName;folder.Theme=oldTheme;foreach(var song in folder.Songs)song.FolderName=oldName;
+    if(moveDirectory)Directory.Move(target,source);
     throw;
+   }
+   InvalidateArtwork();Changed("Ordner bearbeiten");
+   RefreshFolders(p.Folders.IndexOf(folder));
+   var renamedRow=v.Groups.Rows.Cast<DataGridViewRow>().FirstOrDefault(row=>row.Tag is Tuple<string,string> group&&group.Item1=="folder"&&group.Item2==newName);
+   if(renamedRow!=null){
+    refresh=true;try{v.Groups.CurrentCell=renamedRow.Cells["Name"];v.Groups.ClearSelection();renamedRow.Selected=true;}finally{refresh=false;}
+    SelectGroupFolder();
    }
   }
   void SwitchLibraryMode(string mode){if(busy)return;v.Songs.EndEdit();CommitSideTags();recentImportPaths=null;libraryFolder=null;groupField=groupValue=null;v.LibraryMode=mode=="Alle"?"Titel":mode;PopulateLibrary();}

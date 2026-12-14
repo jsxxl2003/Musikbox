@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 namespace Musikbox {
  public static class FolderArtwork {
+  internal static string Resolve(BoxFolder folder)=>File.Exists(folder.Cover)?folder.Cover:Find(folder.SourceDirectory);
   public static string Find(string directory) {
    if(!Directory.Exists(directory))return null;
    var files=Directory.GetFiles(directory).Where(p=>new[]{".jpg",".jpeg",".png",".bmp",".gif"}.Contains(Path.GetExtension(p).ToLowerInvariant())).OrderBy(p=>p,StringComparer.OrdinalIgnoreCase).ToList();

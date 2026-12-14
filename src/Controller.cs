@@ -124,7 +124,7 @@ namespace Musikbox {
    var previous=v.Cover.Image;v.Cover.Image=null;previous?.Dispose();
    if(folder!=null){
     try{
-     string path=File.Exists(folder.Cover)?folder.Cover:FolderArtwork.Find(folder.SourceDirectory);
+     string path=FolderArtwork.Resolve(folder);
      if(File.Exists(path)){
       using(var image=Image.FromFile(path))v.Cover.Image=new Bitmap(image);
       v.CoverMessage(Path.GetFileName(path),false);
@@ -193,7 +193,7 @@ namespace Musikbox {
   void PlayerError(string message){try{playback.Clear();}catch{}playerTimer.Stop();UpdatePlayer();v.Player.ShowError(message);}
   void RunPlayback(Action action){try{action();}catch(Exception ex){PlayerError(ex.Message);}}
   void SearchCover(){var song=v.LibraryMode=="Ordner"?SelectedSongs().FirstOrDefault():SelectedSong;if(song==null)return;ChooseTitleCover(song);}
-  void ChooseTitleCover(Song song,bool singleTitle=false){var folder=p.Folders.FirstOrDefault(f=>f.Songs.Contains(song));if(folder==null)return;using(var d=new TitleCoverChoiceView(song,folder.Cover))if(d.ShowDialog(v)==DialogResult.OK){var selected=singleTitle?new List<Song>{song}:SelectedSongs();if(!selected.Contains(song))selected=new List<Song>{song};SaveFileChanges(EmbeddedArtwork.Plan(selected,d.SelectedArtwork,d.AppendArtwork),"Titelcover");}}
+  void ChooseTitleCover(Song song,bool singleTitle=false){var folder=p.Folders.FirstOrDefault(f=>f.Songs.Contains(song));if(folder==null)return;using(var d=new TitleCoverChoiceView(song,FolderArtwork.Resolve(folder)))if(d.ShowDialog(v)==DialogResult.OK){var selected=singleTitle?new List<Song>{song}:SelectedSongs();if(!selected.Contains(song))selected=new List<Song>{song};SaveFileChanges(EmbeddedArtwork.Plan(selected,d.SelectedArtwork,d.AppendArtwork),"Titelcover");}}
   void FingerprintConfig(){AcoustIdSettings settings;try{settings=AcoustIdSettings.Load();}catch{settings=new AcoustIdSettings();}using(var d=new FingerprintSettingsView(settings))d.ShowDialog(v);}
   async void IdentifyFingerprints(){
    var songs=v.Songs.SelectedRows.Cast<DataGridViewRow>().Select(row=>row.Tag as Song).Where(item=>item!=null).ToList();
