@@ -42,6 +42,12 @@ internal static class CoverTests
             bool blocked=false;try{plan.ManifestResponses(Manifest(11,3));}catch(IOException){blocked=true;}Check(blocked,"Audioanforderung stoppt Coverübernahme vor Dateiversand");
             string after=Path.Combine(root,"covers-after.db");using(var dest=new SqliteConnection("Data Source="+after+";Pooling=False")){dest.Open();db.BackupDatabase(dest);using var apply=dest.CreateCommand();apply.CommandText="INSERT INTO artwork VALUES($c,300,'bb/11111111111111111111111111111111111111',6,0);INSERT INTO artwork_token VALUES(1,0,1,300,$c,0);UPDATE artwork_token SET artwork_token=$c WHERE entity_type=4;INSERT INTO best_artwork_token VALUES(1,0,1,$c,0);UPDATE best_artwork_token SET available_artwork_token=$c WHERE entity_type=4;";apply.Parameters.AddWithValue("$c",plan.Cache.ToString());apply.ExecuteNonQuery();}
             Check(plan.Verify(dbPath,after).EndsWith("bb/11111111111111111111111111111111111111"),"Neues Coverobjekt und Zuordnung werden getrennt von unveränderten Musikdaten bestätigt");
+            byte[] ReadMatchingOriginal(string path)=>path.Contains("/aa/")?plan.Jpeg:new byte[]{1,2,3};
+            Check(plan.VerifyAlbumArtwork(dbPath,ReadMatchingOriginal),"Bereits richtiges iPhone-Albumcover wird separat am Album verifiziert");
+            Check(!plan.SelectAlbumCoverTrack(dbPath,path=>new byte[]{1,2,3}),"Ein anders bebilderter Titel wird für die Albumzuordnung nicht überschrieben");
+            Check(plan.SelectAlbumCoverTrack(dbPath,ReadMatchingOriginal)&&plan.Item==2&&plan.Sync==12,"Nur ein Titel desselben Albums mit identischen Coverbytes dient der Albumzuordnung");
+            Check(!plan.VerifyAlbumArtwork(after,ReadMatchingOriginal)&&plan.VerifyAlbumArtwork(after,path=>plan.Jpeg),"Album-Erfolg verlangt das richtige gespeicherte Bild in der Albumzuordnung");
+            plan.Item=1;plan.Sync=11;
             using(var dest=TrialPlan.Open(after)){using var change=dest.CreateCommand();change.CommandText="UPDATE item_stats SET liked_state=1 WHERE item_pid=1";change.ExecuteNonQuery();}
             blocked=false;try{plan.Verify(dbPath,after);}catch(IOException){blocked=true;}Check(blocked,"Coverprüfung lehnt zusätzliche Favoritenänderung ab");
         }

@@ -15,6 +15,17 @@ internal static class CoverRunner
             var request=JsonSerializer.Deserialize<CoverRequest>(File.ReadAllText(input));
             using var reader=new DeviceReader(Log);reader.Connect();
             string before=reader.Capture(Path.Combine(work,"Vorher"));var plan=CoverPlan.Build(before,request,reader.ReadSavedArtworkDb());
+            byte[] ReadOriginal(string path)=>reader.ReadSmall(path,32*1024*1024);
+            if(request.VerifyAlbum){
+                if(plan.VerifyAlbumArtwork(before,ReadOriginal)){
+                    result.Success=result.Completed=true;
+                    result.Message="Albumcover auf dem iPhone bereits bytegenau bestätigt.";
+                    Log(result.Message);return 0;
+                }
+                if(!plan.SelectAlbumCoverTrack(before,ReadOriginal))
+                    throw new IOException("Apple Music übernimmt das Albumcover aus einem Titel. In diesem Album hat auf dem iPhone kein verfügbarer MP3-Titel bereits genau dieses Bild. Die Titelcover wurden beibehalten.");
+                Log("Albumcover: vorhandenes, identisches Titelbild wird erneut als Albumcover angeboten.");
+            }
             Log("Coverziel eindeutig zugeordnet: "+request.Track.Artist+" – "+request.Track.Title+" · neues Cover "+plan.Jpeg.Length+" Bytes.");
             Log("Cover-Cachekennung="+plan.Cache+", Ziel-ID="+plan.Sync+", Album-ID="+plan.AlbumItem);
             string backup=Path.Combine(folder,"Sicherung-Vorher");Directory.CreateDirectory(backup);
@@ -23,7 +34,8 @@ internal static class CoverRunner
             string after=reader.Capture(Path.Combine(work,"Nachher"));
             string original=plan.Verify(before,after);var actual=reader.ReadSmall(original,32*1024*1024);
             if(!SHA256.HashData(actual).SequenceEqual(SHA256.HashData(plan.Jpeg)))throw new IOException("Das gespeicherte iPhone-Cover stimmt nicht mit dem bestätigten Bild überein.");
-            result.Success=true;result.Message="Cover auf dem iPhone bytegenau bestätigt. Musikdaten und Favoriten unverändert."+(result.Completed?"":" Sitzungsabschluss nicht bestätigt; Bericht bitte zurückgeben.");
+            if(request.VerifyAlbum&&!plan.VerifyAlbumArtwork(after,ReadOriginal))throw new IOException("Das gewählte Bild wurde auf dem iPhone noch nicht als Albumcover zurückgelesen.");
+            result.Success=true;result.Message=(request.VerifyAlbum?"Albumcover":"Titelcover")+" auf dem iPhone bytegenau bestätigt. Musikdaten und Favoriten unverändert."+(result.Completed?"":" Sitzungsabschluss nicht bestätigt; Bericht bitte zurückgeben.");
             Log(result.Message);
         }
         catch(Exception e){result.Message="Coverübernahme nicht bestätigt: "+e.Message;Log(result.Message);}

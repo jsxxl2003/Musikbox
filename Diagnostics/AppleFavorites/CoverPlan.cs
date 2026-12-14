@@ -11,6 +11,7 @@ internal sealed class CoverRequest
     public FavoriteRequest Track {get;set;}
     public string JpegPath {get;set;}
     public string Sha256 {get;set;}
+    public bool VerifyAlbum {get;set;}
 }
 internal sealed class CoverPlan:TrialPlan
 {
@@ -54,6 +55,34 @@ internal sealed class CoverPlan:TrialPlan
     }
     internal void ResolveRegistered(string path){
         using var db=Open(path);using var cmd=db.CreateCommand();cmd.CommandText="SELECT i.item_pid,i.album_pid FROM item i JOIN item_store s USING(item_pid) WHERE s.sync_id=$id";cmd.Parameters.AddWithValue("$id",Sync);using var row=cmd.ExecuteReader();if(!row.Read())throw new IOException("Coverprüfung: registrierter Titel fehlt · Sync-ID "+Sync);long item=row.GetInt64(0),album=row.GetInt64(1);if(row.Read()||item==0||album==0)throw new IOException("Coverprüfung: Titel-/Albumzuordnung nicht eindeutig · Sync-ID "+Sync);Item=item;AlbumItem=album;
+    }
+    internal string CurrentArtworkPath(string database,long entity,int type,int artworkType)
+    {
+        using var db=Open(database);using var cmd=db.CreateCommand();
+        cmd.CommandText="SELECT a.relative_path FROM best_artwork_token b JOIN artwork_token t ON t.entity_pid=b.entity_pid AND t.entity_type=b.entity_type AND t.artwork_type=b.artwork_type AND t.artwork_variant_type=b.artwork_variant_type AND t.artwork_token=b.available_artwork_token JOIN artwork a ON a.artwork_token=t.artwork_token AND a.artwork_source_type=t.artwork_source_type AND a.artwork_variant_type=t.artwork_variant_type WHERE b.entity_pid=$pid AND b.entity_type=$type AND b.artwork_type=$art AND b.artwork_variant_type=0 AND t.artwork_source_type=300";
+        cmd.Parameters.AddWithValue("$pid",entity);cmd.Parameters.AddWithValue("$type",type);cmd.Parameters.AddWithValue("$art",artworkType);
+        using var row=cmd.ExecuteReader();
+        if(!row.Read()||row.IsDBNull(0))return null;
+        string path="/iTunes_Control/iTunes/Artwork/Originals/"+row.GetString(0);
+        return !row.Read()&&Pl.IsArtworkReadPath(path)?path:null;
+    }
+    internal bool ImageMatches(string path,Func<string,byte[]> readOriginal)=>
+        path!=null&&SHA256.HashData(readOriginal(path)).SequenceEqual(SHA256.HashData(Jpeg));
+    internal bool VerifyAlbumArtwork(string database,Func<string,byte[]> readOriginal)=>
+        AlbumItem!=0&&ImageMatches(CurrentArtworkPath(database,AlbumItem,4,6),readOriginal);
+    internal bool SelectAlbumCoverTrack(string database,Func<string,byte[]> readOriginal)
+    {
+        if(AlbumItem==0)return false;
+        using var db=Open(database);using var cmd=db.CreateCommand();
+        cmd.CommandText="SELECT i.item_pid,s.sync_id FROM item i JOIN item_extra e USING(item_pid) JOIN item_state st USING(item_pid) JOIN item_store s USING(item_pid) WHERE i.album_pid=$album AND e.location LIKE '%.mp3' AND e.file_size>0 AND st.is_placeholder=0 AND st.has_non_purgeable_asset=1 AND s.sync_id<>0 AND (SELECT COUNT(*) FROM item_store x WHERE x.sync_id=s.sync_id)=1 ORDER BY i.item_pid<>$current,i.item_pid";
+        cmd.Parameters.AddWithValue("$album",AlbumItem);cmd.Parameters.AddWithValue("$current",Item);
+        using var row=cmd.ExecuteReader();
+        while(row.Read()){
+            long id=row.GetInt64(0);
+            if(!ImageMatches(CurrentArtworkPath(database,id,0,1),readOriginal))continue;
+            Item=id;Sync=row.GetInt64(1);return true;
+        }
+        return false;
     }
     public override XElement Operations()
     {
