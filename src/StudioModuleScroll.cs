@@ -5,21 +5,23 @@ namespace Musikbox {
   readonly Control owner;
   readonly bool alignFields;
   bool arranging;
+  readonly System.Collections.Generic.HashSet<Control> softBreaks=new System.Collections.Generic.HashSet<Control>();
   public StudioToolRow(Control owner,bool alignFields){this.owner=owner;this.alignFields=alignFields;}
   protected override void OnLayout(LayoutEventArgs e){
    if(arranging||owner==null){base.OnLayout(e);return;}
    arranging=true;
    try{
     float scale=StudioDrawing.Scale(owner);
-    int height=(int)Math.Round(32*scale),gap=(int)Math.Round(8*scale),rowGap=(int)Math.Round(4*scale);
+    int height=Math.Max((int)Math.Round(32*scale),Font.Height+10),gap=(int)Math.Round(8*scale),rowGap=(int)Math.Round(4*scale);
     foreach(Control control in Controls){
      if(control is StudioActionButton button){
-      button.Width=Math.Max(button.Width,StudioActionButton.CaptionWidth(button.Text,scale));
+      button.Width=Math.Max((int)Math.Ceiling(54*scale),StudioActionButton.CaptionWidth(button.Text,scale,14));
       button.Height=height;
       button.Margin=new Padding(0,0,gap,rowGap);
-     }else if(alignFields){
+     }else if(alignFields || control is StudioToolTextField || control is StudioComboBox || control is NumericUpDown || control is CheckBox || control is RadioButton){
       if(control is Label label){
        label.AutoSize=false;
+       label.Padding=Padding.Empty;
        label.Size=new Size(TextRenderer.MeasureText(label.Text,label.Font).Width,height);
        label.TextAlign=ContentAlignment.MiddleLeft;
       }else if(control is StudioComboBox combo){
@@ -27,13 +29,44 @@ namespace Musikbox {
        int textWidth=combo.Items.Cast<object>().Select(item=>TextRenderer.MeasureText(combo.GetItemText(item),combo.Font).Width).DefaultIfEmpty().Max();
        combo.Width=Math.Max(combo.Width,textWidth+(int)Math.Ceiling(36*scale));
        combo.Height=height;
-      }else if(control is TextBoxBase||control is NumericUpDown||control is StudioToolTextField){
+       if(combo.Height>height)combo.ItemHeight=Math.Max(combo.Font.Height,combo.ItemHeight-(combo.Height-height));
+      }else if(control is StudioToolTextField field){
+       int n=Controls.IndexOf(field);
+       int caption=n>0 && Controls[n-1] is Label captionLabel && captionLabel.Visible?captionLabel.Width+gap:0;
+       field.Fit(Math.Max(80,ClientSize.Width-Padding.Horizontal-gap-caption),height);
+      }else if(control is TextBoxBase single && !single.Multiline){
+       single.AutoSize=true;
+      }else if(control is NumericUpDown){
        control.AutoSize=false;
        control.Height=height;
       }
       int remaining=Math.Max(0,height-control.Height);
       control.Margin=new Padding(0,remaining/2,gap,rowGap+remaining-remaining/2);
      }
+    }
+    // Never leave a field label on the previous line. Respect deliberate row breaks.
+    if(WrapContents && FlowDirection==FlowDirection.LeftToRight){
+     var visible=Controls.Cast<Control>().Where(c=>c.Visible).ToArray();
+     var wanted=new System.Collections.Generic.HashSet<Control>();
+     int available=ClientSize.Width-Padding.Horizontal,used=0;
+     for(int i=0;i<visible.Length;i++){
+      var item=visible[i];
+      int width=item.Width+item.Margin.Horizontal;
+      int pair=width;
+      if(item is Label && i+1<visible.Length && !GetFlowBreak(item)){
+       var next=visible[i+1];
+       pair+=next.Width+next.Margin.Horizontal;
+      }
+      if(used>0 && used+pair>available){
+       if(pair>width && pair<=available)wanted.Add(visible[i-1]);
+       used=0;
+      }
+      used+=width;
+      if(GetFlowBreak(item)&&!softBreaks.Contains(item))used=0;
+     }
+     foreach(var previous in softBreaks)if(!wanted.Contains(previous)&&previous.Parent==this)SetFlowBreak(previous,false);
+     foreach(var item in wanted)if(!softBreaks.Contains(item))SetFlowBreak(item,true);
+     softBreaks.Clear();softBreaks.UnionWith(wanted);
     }
     base.OnLayout(e);
    }finally{arranging=false;}
@@ -42,14 +75,25 @@ namespace Musikbox {
  // The native single-line editor keeps its own text height inside the toolbar field.
  internal sealed class StudioToolTextField:Panel {
   readonly TextBox editor;
+  readonly int preferredWidth;
+  public void Fit(int available,int height){
+   int width=available>0?Math.Min(preferredWidth,available):preferredWidth;
+   Size=new Size(Math.Max(1,width),height);
+  }
   public StudioToolTextField(TextBox editor){
    this.editor=editor;
-   Width=editor.Width;
+   preferredWidth=editor.Width;
+   Width=preferredWidth;
+   Height=32;
+   TabStop=false;
    BackColor=ModernTheme.Silver;
    Tag="StudioExact";
    editor.BorderStyle=BorderStyle.None;
+   editor.BackColor=BackColor;
+   editor.ForeColor=ModernTheme.Ink;
    editor.AutoSize=true;
    Controls.Add(editor);
+   editor.FontChanged+=(s,e)=>PerformLayout();
    editor.Enter+=(s,e)=>Invalidate();
    editor.Leave+=(s,e)=>Invalidate();
   }
@@ -57,7 +101,7 @@ namespace Musikbox {
    base.OnLayout(e);
    if(editor==null)return;
    int inset=(int)Math.Ceiling(8*StudioDrawing.Scale(this));
-   int height=editor.PreferredHeight;
+   int height=Math.Max(editor.Font.Height,editor.PreferredHeight);
    editor.SetBounds(inset,Math.Max(1,(ClientSize.Height-height)/2),Math.Max(1,ClientSize.Width-inset*2),height);
   }
   protected override void OnPaint(PaintEventArgs e){

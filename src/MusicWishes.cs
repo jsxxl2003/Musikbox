@@ -68,8 +68,8 @@ namespace Musikbox {
    data=File.Exists(file)?WishList.Read(file):new WishList();
    Shown+=(s,e)=>Clear();Text="Musikwünsche · Warteliste";StartPosition=FormStartPosition.CenterParent;Width=1110;Height=615;MinimumSize=new Size(1020,460);
    Font=new Font("Segoe UI",10);BackColor=ModernTheme.Navy;
-   var toolbar=new FlowLayoutPanel{Dock=DockStyle.Top,Padding=new Padding(12,10,0,0),Height=55,WrapContents=false};
-   var edit=new FlowLayoutPanel{Dock=DockStyle.Bottom,Padding=new Padding(10,9,0,0),Height=55,WrapContents=false};
+   var toolbar=new StudioToolRow(this,true){AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Dock=DockStyle.Top,Padding=new Padding(12,10,0,0),WrapContents=true};
+   var edit=new StudioToolRow(this,true){AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Dock=DockStyle.Bottom,Padding=new Padding(10,9,0,0),WrapContents=true};
    foreach(var label in new[]{"Status","Interpret","Titel","Notiz"})grid.Columns.Add(label,label);
    grid.Columns[0].FillWeight=72;grid.Columns[3].FillWeight=135;
    toolbar.Controls.Add(MainView.StudioButton("Wünsche importieren",()=>Safe(Import),true));
@@ -79,7 +79,7 @@ namespace Musikbox {
    toolbar.Controls.Add(filter);
    toolbar.Controls.Add(MainView.StudioButton("Entfernen",()=>Safe(Remove)));
    toolbar.Controls.Add(MainView.StudioButton("Schließen",Close));
-   edit.Controls.AddRange(new Control[]{artist,title,note,MainView.StudioButton("Speichern",()=>Safe(Store),true),MainView.StudioButton("Neu",Clear)});
+   edit.Controls.AddRange(new Control[]{new StudioToolTextField(artist),new StudioToolTextField(title),new StudioToolTextField(note),MainView.StudioButton("Speichern",()=>Safe(Store),true),MainView.StudioButton("Neu",Clear)});
    grid.SelectionChanged+=(s,e)=>{
     if(grid.SelectedRows.Count==0)return;
     selected=grid.SelectedRows[0].Tag as Wish;

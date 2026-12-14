@@ -69,8 +69,8 @@ namespace Musikbox {
   public StudioActionButton(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.SupportsTransparentBackColor,true);FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;BackColor=Color.Transparent;ForeColor=ModernTheme.Ink;Font=StudioDrawing.Font(15);Cursor=Cursors.Hand;UseVisualStyleBackColor=false;SetStyle(ControlStyles.Opaque|ControlStyles.ResizeRedraw,true);}
   protected override void OnPaintBackground(PaintEventArgs e){}
   protected override void OnMouseEnter(EventArgs e){hover=true;Invalidate();base.OnMouseEnter(e);}protected override void OnMouseLeave(EventArgs e){hover=false;Invalidate();base.OnMouseLeave(e);}
-  internal static int CaptionWidth(string text,float scale){
-   using(var font=StudioDrawing.Font(16*scale))
+  internal static int CaptionWidth(string text,float scale,int pixels=16){
+   using(var font=StudioDrawing.Font(pixels*scale))
     return TextRenderer.MeasureText(text,font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPadding).Width+(int)Math.Ceiling(20*scale);
   }
   const TextFormatFlags NavigationCaptionFlags=TextFormatFlags.WordBreak|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix;
@@ -122,7 +122,7 @@ namespace Musikbox {
       TextRenderer.DrawText(g,Text,font,rect,ink,NavigationCaptionFlags|preserve);
      }
     }else{
-     using(var font=StudioDrawing.Font(16*scale))
+     using(var font=StudioDrawing.Font((Parent is StudioToolRow?14:16)*scale))
       TextRenderer.DrawText(g,Text,font,ClientRectangle,ink,preserve|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.HorizontalCenter|(WrapText?TextFormatFlags.WordBreak:TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine));
     }
    }
