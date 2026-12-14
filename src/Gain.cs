@@ -34,12 +34,21 @@ namespace Musikbox {
      }
      bool error=System.Text.RegularExpressions.Regex.IsMatch(output+"\n"+err,@"\b(error|can't|cannot|could not|failed|not enough samples)\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
      if(process.ExitCode<0||process.ExitCode>1||!result||error)throw new Exception("MP3Gain konnte diesen Titel nicht verarbeiten.\r\n"+Limit(output+"\r\n"+err));
-     var old=Tags.Read(file);var updated=Tags.Read(input);
-     if(old.Artist!=updated.Artist||old.Title!=updated.Title||old.Album!=updated.Album)throw new Exception("MP3Gain hat unerwartet die Titel-Tags verändert.");
+
+     if(!Verified(file,input))throw new Exception("MP3Gain hat unerwartet die Titel-Tags verändert.");
      checkCancel();File.Copy(input,file,true);
      return output.Trim();
     }
    } finally {foreach(var temp in Directory.GetFiles(work))File.Delete(temp);Directory.Delete(work);}
+  }
+  public static bool Verified(string source,string output){
+   using(MediaFileAccess.Enter())
+   using(var a=TagLib.File.Create(source))
+   using(var b=TagLib.File.Create(output)){
+    return b.Properties.Duration.TotalSeconds>0 && Math.Abs(b.Properties.Duration.TotalSeconds-a.Properties.Duration.TotalSeconds)<1.0 &&
+     (a.Tag.Title??"")== (b.Tag.Title??"") && (a.Tag.Album??"")== (b.Tag.Album??"") &&
+     System.Linq.Enumerable.SequenceEqual(a.Tag.Performers,b.Tag.Performers);
+   }
   }
   static string Limit(string text){return text.Length>1800?text.Substring(text.Length-1800):text;}
  }

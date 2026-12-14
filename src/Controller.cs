@@ -39,7 +39,7 @@ namespace Musikbox {
    importMode.DropDownItems.AddRange(new ToolStripItem[]{structure,albums});v.ImportMode(importMode);
    v.Button("Importbericht",()=>v.Report("Letzter Importbericht – mit Strg+A, Strg+C kopieren",lastImportReport));
 
-   v.Button("Einstellungen öffnen",()=>Run(OpenSettings));v.Button("Audio-Einstellungen",()=>Run(GainSettings));v.Button("Sortiervorschau",()=>Run(Preview));v.Button("Prüfen",()=>Run(Check));v.Button("Sammlungsübersicht",()=>Run(Overview));v.Button("Export",()=>Run(StartExport));
+   v.Button("Einstellungen öffnen",()=>Run(OpenSettings));v.Button("Audio-Einstellungen",()=>Run(GainSettings));v.Button("Sortiervorschau",()=>Run(Preview));v.Button("Prüfen",()=>Run(Check));v.Button("Sammlungsübersicht",()=>Run(Overview));v.Button("Musikwünsche",()=>Run(OpenWishes));v.Button("Export",()=>Run(StartExport));
    undoCommand=v.Button("Rückgängig",()=>Run(()=>RestoreHistory(false)));redoCommand=v.Button("Wiederholen",()=>Run(()=>RestoreHistory(true)));
    undoCommand.ShortcutKeyDisplayString="Strg+Z";redoCommand.ShortcutKeyDisplayString="Strg+Y";v.HistoryRequested+=redo=>Run(()=>RestoreHistory(redo));
    v.Button("Projektsicherungen",()=>Run(RecoverBackup));v.Button("Dateien wiederfinden",()=>Run(RelinkSources));
