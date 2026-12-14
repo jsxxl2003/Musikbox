@@ -75,6 +75,12 @@ internal static class CoverTests
             Check(AlbumCoverTrial.PrepareRemoval(dbPath,trialDb,trialAudio)==null&&plan.VerifyAlbumArtwork(trialDb,path=>path.Contains("/bb/")?plan.Jpeg:new byte[]{1,2,3}),
                 "Testtitel ist entfernt und das neue Bild lässt sich am Album getrennt zurücklesen");
             AlbumCoverTrial.VerifyFinal(dbPath,trialDb,1,73);
+            using(var target=TrialPlan.Open(trialDb)){
+                using var change=target.CreateCommand();change.CommandText="INSERT INTO item VALUES(73,1,1)";change.ExecuteNonQuery();
+                refused=false;try{AlbumCoverTrial.VerifyFinal(dbPath,trialDb,1,73);}catch(IOException){refused=true;}
+                Check(refused,"Auch ohne Sync-Kennung darf der Testtitel nicht in der Titelliste verbleiben");
+                change.CommandText="DELETE FROM item WHERE item_pid=73";change.ExecuteNonQuery();
+            }
             using(var target=TrialPlan.Open(trialDb)){using var change=target.CreateCommand();change.CommandText="UPDATE best_artwork_token SET available_artwork_token='400' WHERE entity_type=0";change.ExecuteNonQuery();}
             refused=false;try{AlbumCoverTrial.VerifyFinal(dbPath,trialDb,1,73);}catch(IOException){refused=true;}
             Check(refused,"Nachprüfung lehnt ein zusätzlich geändertes Titelcover ab");

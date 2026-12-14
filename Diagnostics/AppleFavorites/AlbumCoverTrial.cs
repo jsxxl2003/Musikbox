@@ -114,6 +114,12 @@ internal sealed class AlbumCoverTrial:TrialPlan
 
     internal static void VerifyFinal(string before,string after,long album,long temporaryItem)
     {
+        using(var db=Open(after))using(var cmd=db.CreateCommand()){
+            cmd.CommandText="SELECT COUNT(*) FROM item WHERE item_pid=$item";
+            cmd.Parameters.AddWithValue("$item",temporaryItem);
+            if(Convert.ToInt64(cmd.ExecuteScalar())!=0)
+                throw new IOException("Der Testtitel ist weiterhin in Apple Music registriert.");
+        }
         var excluded=new HashSet<long>{temporaryItem};
         foreach(string table in new[]{"item","item_extra","item_store","item_state","item_stats"})
             if(!IncompleteTrackReplacement.Survivors(before,table,excluded).SequenceEqual(IncompleteTrackReplacement.Survivors(after,table,excluded)))
