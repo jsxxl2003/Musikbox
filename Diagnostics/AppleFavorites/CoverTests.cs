@@ -48,6 +48,37 @@ internal static class CoverTests
             Check(plan.SelectAlbumCoverTrack(dbPath,ReadMatchingOriginal)&&plan.Item==2&&plan.Sync==12,"Nur ein Titel desselben Albums mit identischen Coverbytes dient der Albumzuordnung");
             Check(!plan.VerifyAlbumArtwork(after,ReadMatchingOriginal)&&plan.VerifyAlbumArtwork(after,path=>plan.Jpeg),"Album-Erfolg verlangt das richtige gespeicherte Bild in der Albumzuordnung");
             plan.Item=1;plan.Sync=11;
+            string trialDb=Path.Combine(root,"album-trial.db");
+            using(var target=new SqliteConnection("Data Source="+trialDb+";Pooling=False")){
+                target.Open();db.BackupDatabase(target);
+                using var change=target.CreateCommand();
+                change.CommandText="INSERT INTO item VALUES(73,1,1);INSERT INTO item_store VALUES(73,83);INSERT INTO item_extra VALUES(73,'Musikbox Albumcover-Test Prüftitel',1000,'Test.mp3',400);UPDATE _MLDatabaseProperties SET value='4';";
+                change.ExecuteNonQuery();
+            }
+            var trialAudio=new Mp3Plan{Sync=83,Database=42,Container=99,Request=new FavoriteRequest{Title="Musikbox Albumcover-Test Prüftitel"}};
+            var cleanup=AlbumCoverTrial.PrepareRemoval(dbPath,trialDb,trialAudio);
+            var removalOps=Pl.Get(cleanup.Operations(),"operations").Elements().ToArray();
+            Check(cleanup.Item==73&&cleanup.Anchor==4&&removalOps.Length==2&&Pl.Get(removalOps[1],"operation").Value=="delete_track"&&Pl.Get(removalOps[1],"pid").Value=="83",
+                "Albumcover-Test entfernt ausschließlich den neu erzeugten Titel über die bestätigte Sync-Kennung");
+            bool refused=false;
+            try{AlbumCoverTrial.PrepareRemoval(dbPath,trialDb,new Mp3Plan{Sync=11,Database=42,Container=99,Request=request.Track});}catch(IOException){refused=true;}
+            Check(refused,"Auch bei passendem Titel wird eine bereits zuvor vorhandene Kennung nie gelöscht");
+            trialAudio.Request.Title="Falscher Titel";
+            refused=false;try{AlbumCoverTrial.PrepareRemoval(dbPath,trialDb,trialAudio);}catch(IOException){refused=true;}
+            Check(refused,"Abweichende Titelidentität verhindert die Entfernung");
+            trialAudio.Request.Title="Musikbox Albumcover-Test Prüftitel";
+            using(var target=TrialPlan.Open(trialDb)){
+                using var change=target.CreateCommand();
+                change.CommandText="DELETE FROM item WHERE item_pid=73;DELETE FROM item_store WHERE item_pid=73;DELETE FROM item_extra WHERE item_pid=73;INSERT INTO artwork VALUES('400',300,'bb/11111111111111111111111111111111111111',6,0);UPDATE artwork_token SET artwork_token='400' WHERE entity_type=4;UPDATE best_artwork_token SET available_artwork_token='400' WHERE entity_type=4;";
+                change.ExecuteNonQuery();
+            }
+            Check(AlbumCoverTrial.PrepareRemoval(dbPath,trialDb,trialAudio)==null&&plan.VerifyAlbumArtwork(trialDb,path=>path.Contains("/bb/")?plan.Jpeg:new byte[]{1,2,3}),
+                "Testtitel ist entfernt und das neue Bild lässt sich am Album getrennt zurücklesen");
+            AlbumCoverTrial.VerifyFinal(dbPath,trialDb,1,73);
+            using(var target=TrialPlan.Open(trialDb)){using var change=target.CreateCommand();change.CommandText="UPDATE best_artwork_token SET available_artwork_token='400' WHERE entity_type=0";change.ExecuteNonQuery();}
+            refused=false;try{AlbumCoverTrial.VerifyFinal(dbPath,trialDb,1,73);}catch(IOException){refused=true;}
+            Check(refused,"Nachprüfung lehnt ein zusätzlich geändertes Titelcover ab");
+
             using(var dest=TrialPlan.Open(after)){using var change=dest.CreateCommand();change.CommandText="UPDATE item_stats SET liked_state=1 WHERE item_pid=1";change.ExecuteNonQuery();}
             blocked=false;try{plan.Verify(dbPath,after);}catch(IOException){blocked=true;}Check(blocked,"Coverprüfung lehnt zusätzliche Favoritenänderung ab");
         }

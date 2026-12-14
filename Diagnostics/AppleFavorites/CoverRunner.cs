@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace AppleFavorites;
 internal static class CoverRunner
 {
-    public static int Run(string input,string folder)
+    public static int Run(string input,string folder,bool allowTemporaryTrack=false)
     {
         Directory.CreateDirectory(folder);var result=new BatchResponse();
         void Log(string s)=>TransferLog.Append(Path.Combine(folder,"Protokoll.txt"),DateTime.Now.ToString("HH:mm:ss")+"  "+s);
@@ -22,8 +22,13 @@ internal static class CoverRunner
                     result.Message="Albumcover auf dem iPhone bereits bytegenau bestätigt.";
                     Log(result.Message);return 0;
                 }
-                if(!plan.SelectAlbumCoverTrack(before,ReadOriginal))
-                    throw new IOException("Albumcover nicht geändert: Auf dem iPhone hat kein zugehöriger MP3-Titel bereits genau dieses Bild. Bei diesem USB-Sync leitet Apple Music das Albumcover aus einem Titelbild ab. Alle Titelcover blieben erhalten.");
+                if(!plan.SelectAlbumCoverTrack(before,ReadOriginal)){
+                    if(!allowTemporaryTrack||!request.UseTemporaryTrack)
+                        throw new IOException("Albumcover nicht geändert: Auf dem iPhone hat kein zugehöriger MP3-Titel bereits genau dieses Bild. Bei diesem USB-Sync leitet Apple Music das Albumcover aus einem Titelbild ab. Alle Titelcover blieben erhalten.");
+                    result.Message=AlbumCoverTrial.Run(reader,before,plan,request,folder,work,Log);
+                    result.Success=result.Completed=true;
+                    Log(result.Message);return 0;
+                }
                 Log("Albumcover: vorhandenes, identisches Titelbild wird erneut als Albumcover angeboten.");
             }
             Log("Coverziel eindeutig zugeordnet: "+request.Track.Artist+" – "+request.Track.Title+" · neues Cover "+plan.Jpeg.Length+" Bytes.");

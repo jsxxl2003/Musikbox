@@ -12,6 +12,7 @@ internal sealed class CoverRequest
     public string JpegPath {get;set;}
     public string Sha256 {get;set;}
     public bool VerifyAlbum {get;set;}
+    public bool UseTemporaryTrack {get;set;}
 }
 internal sealed class CoverPlan:TrialPlan
 {
@@ -123,6 +124,18 @@ internal sealed class CoverPlan:TrialPlan
     }
     bool Scope(SortedDictionary<string,string> row,bool source) => (!source||row.GetValueOrDefault("artwork_source_type")=="300")&&((row.GetValueOrDefault("entity_pid")==Item.ToString()&&row.GetValueOrDefault("entity_type")=="0"&&row.GetValueOrDefault("artwork_type")=="1")||(row.GetValueOrDefault("entity_pid")==AlbumItem.ToString()&&row.GetValueOrDefault("entity_type")=="4"&&row.GetValueOrDefault("artwork_type")=="6"));
     static string[] Canonical(IEnumerable<SortedDictionary<string,string>> rows)=>rows.Select(x=>JsonSerializer.Serialize(x)).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+    internal static void VerifyOtherArtwork(string before,string after,long album,long temporaryItem)
+    {
+        bool Protected(SortedDictionary<string,string> row) =>
+            !(row.GetValueOrDefault("entity_type")=="0"&&row.GetValueOrDefault("entity_pid")==temporaryItem.ToString(CultureInfo.InvariantCulture))&&
+            !(row.GetValueOrDefault("entity_type")=="4"&&row.GetValueOrDefault("artwork_type")=="6"&&row.GetValueOrDefault("entity_pid")==album.ToString(CultureInfo.InvariantCulture));
+        foreach(string table in new[]{"artwork_token","best_artwork_token"})
+            if(!Canonical(Rows(before,table).Where(Protected)).SequenceEqual(Canonical(Rows(after,table).Where(Protected))))
+                throw new IOException("Die Nachprüfung hat eine abweichende Cover-Zuordnung außerhalb des gewählten Albums gefunden.");
+        var finalObjects=new HashSet<string>(Canonical(Rows(after,"artwork")),StringComparer.Ordinal);
+        if(!finalObjects.IsSupersetOf(Canonical(Rows(before,"artwork"))))
+            throw new IOException("Die Nachprüfung konnte nicht alle bisherigen Coverobjekte bestätigen.");
+    }
     public override string Verify(string before,string after) => VerifyBatch(before,after,null);
     internal string VerifyBatch(string before,string after,IList<CoverPlan> batch,bool sharedVerified=false)
     {

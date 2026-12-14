@@ -45,8 +45,27 @@ namespace Musikbox {
     dialog.Covers.Text="Titelcover ("+coverJobs.Count+" / "+songs.Count+")";dialog.Covers.Enabled=dialog.Covers.Checked=coverJobs.Count>0;
     dialog.AlbumCovers.Visible=true;dialog.AlbumCovers.Text="Albumcover ("+albumJobs.Count+")";dialog.AlbumCovers.Enabled=albumJobs.Count>0;
     dialog.ChooseCover.Visible=songs.Count==1;
+    dialog.AlbumCoverTrial.Visible=albumJobs.Count==1;
     Action updateStart=()=>start.Enabled=dialog.Files.Checked||(dialog.Favorites.Checked&&dialog.Favorites.Enabled)||(dialog.Covers.Checked&&dialog.Covers.Enabled)||(dialog.AlbumCovers.Checked&&dialog.AlbumCovers.Enabled);
-    dialog.Files.CheckedChanged+=(s,e)=>{dialog.Covers.Enabled=!dialog.Files.Checked&&jobs.Any(j=>j.Command=="--cover"&&!j.AlbumCover);dialog.Covers.Text=dialog.Files.Checked?"Cover neuer MP3s automatisch":"Cover nachträglich ("+jobs.Count(j=>j.Command=="--cover"&&!j.AlbumCover)+")";updateStart();};dialog.Favorites.CheckedChanged+=(s,e)=>updateStart();dialog.Covers.CheckedChanged+=(s,e)=>updateStart();dialog.AlbumCovers.CheckedChanged+=(s,e)=>updateStart();updateStart();
+    Action updateOptions=()=>{
+     bool test=dialog.AlbumCoverTrial.Checked;
+     dialog.AlbumCoverTrial.Enabled=dialog.AlbumCovers.Checked&&albumJobs.Count==1;
+     dialog.Files.Enabled=!test;dialog.Favorites.Enabled=!test&&items.Count>0;
+     dialog.Covers.Enabled=!test&&!dialog.Files.Checked&&jobs.Any(j=>j.Command=="--cover"&&!j.AlbumCover);
+     dialog.AlbumCovers.Enabled=albumJobs.Count>0;dialog.ChooseCover.Enabled=!test&&songs.Count==1;
+     updateStart();
+    };
+    dialog.Files.CheckedChanged+=(s,e)=>{dialog.Covers.Text=dialog.Files.Checked?"Cover neuer MP3s automatisch":"Titelcover ("+jobs.Count(j=>j.Command=="--cover"&&!j.AlbumCover)+")";updateOptions();};
+    dialog.Favorites.CheckedChanged+=(s,e)=>updateStart();dialog.Covers.CheckedChanged+=(s,e)=>updateStart();
+    dialog.AlbumCovers.CheckedChanged+=(s,e)=>{if(!dialog.AlbumCovers.Checked)dialog.AlbumCoverTrial.Checked=false;updateOptions();};
+    dialog.AlbumCoverTrial.CheckedChanged+=(s,e)=>{
+     if(dialog.AlbumCoverTrial.Checked){
+      dialog.Files.Checked=dialog.Favorites.Checked=dialog.Covers.Checked=false;
+      status.Text="Die Werkstatt prüft nur das Albumcover. Bei Bedarf wird kurz ein Testtitel hinzugefügt und anschließend entfernt.";
+     }
+     updateOptions();
+    };
+    updateOptions();
     status.Text=coverJobs.Count<songs.Count?"Für "+(songs.Count-coverJobs.Count)+" Titel ist kein lokales Cover vorhanden. "+(songs.Count==1?"Bei Bedarf „Cover auswählen“ verwenden.":"Diese Titel werden bei der Coverübernahme ausgelassen."):"Vorhandene lokale Cover werden übertragen.";
     dialog.ChooseCover.Click+=(s,e)=>{try{using(var picker=new AppOpenFileDialog{Filter="Coverbilder|*.jpg;*.jpeg;*.png",Title="Cover für "+songs[0].Artist+" – "+songs[0].Title+" auswählen"}){if(picker.ShowDialog(dialog)!=DialogResult.OK)return;var job=PrepareIphoneCover(songs[0],File.ReadAllBytes(picker.FileName),Path.Combine(root,"Cover-"+(++coverIndex).ToString("D3")));jobs.RemoveAll(j=>j.Command=="--cover"&&!j.AlbumCover);int index=jobs.FindIndex(j=>j.AlbumCover);jobs.Insert(index>=0?index:jobs.Count,job);dialog.SetPreview(job.Preview);dialog.Covers.Text="Cover (1 / 1)";dialog.Covers.Enabled=dialog.Covers.Checked=true;status.Text="Ausgewähltes Cover wird übertragen.";updateStart();}}catch(Exception ex){AppMessage.Show(dialog,ex.Message);}};
     close.Click+=(s,e)=>dialog.Close();reportOpen.Text="Bericht öffnen";reportOpen.Click+=(s,e)=>Process.Start(new ProcessStartInfo(reportPath==null?root:Path.GetDirectoryName(reportPath)){UseShellExecute=true});
@@ -62,7 +81,7 @@ namespace Musikbox {
      if((attempt==0||reportPath!=null)&&Directory.Exists(root))try{Directory.Delete(root,true);}catch(IOException){}catch(UnauthorizedAccessException){}
     };
     start.Click+=async(s,e)=>{
-     if(running)return;var selected=jobs.Where(j=>j.Command=="--mp3"?dialog.Files.Checked:j.Command=="--batch"?dialog.Favorites.Checked:j.AlbumCover?dialog.AlbumCovers.Checked:dialog.Covers.Checked).ToList();if(selected.Count==0)return;
+     if(running)return;bool albumTrial=dialog.AlbumCoverTrial.Checked&&dialog.AlbumCovers.Checked;string ffmpeg=p.FfmpegExecutable;var selected=jobs.Where(j=>j.Command=="--mp3"?dialog.Files.Checked:j.Command=="--batch"?dialog.Favorites.Checked:j.AlbumCover?dialog.AlbumCovers.Checked:dialog.Covers.Checked).ToList();if(selected.Count==0)return;
      if(dialog.Files.Checked){
       var grouped=new List<IphoneTransferJob>();var requests=new List<FavoriteTransferItem>();foreach(var audio in selected.Where(j=>j.Command=="--mp3")){
        FavoriteTransferItem request;using(var f=File.OpenRead(audio.Input))request=(FavoriteTransferItem)new DataContractJsonSerializer(typeof(FavoriteTransferItem)).ReadObject(f);
@@ -82,13 +101,25 @@ namespace Musikbox {
       selected=grouped.Concat(selected.Where(j=>j.AlbumCover)).ToList();
      }
      attempt++;reportPath=null;reportOpen.Enabled=false;dialog.TransferProgress.Value=0;
-     totalSteps=selected.Count;dialog.TransferCount.Text="Übernahme wird vorbereitet …";running=true;cancelRequested=false;dialog.CancelTransfer.Enabled=true;bool success=false;int verified=0;start.Enabled=close.Enabled=dialog.Files.Enabled=dialog.Favorites.Enabled=dialog.Covers.Enabled=dialog.AlbumCovers.Enabled=dialog.ChooseCover.Enabled=false;iphoneSending=true;transferWatch.Restart();progressTimer.Start();
+     totalSteps=selected.Count;dialog.TransferCount.Text="Übernahme wird vorbereitet …";running=true;cancelRequested=false;dialog.CancelTransfer.Enabled=true;bool success=false;int verified=0;start.Enabled=close.Enabled=dialog.Files.Enabled=dialog.Favorites.Enabled=dialog.Covers.Enabled=dialog.AlbumCovers.Enabled=dialog.AlbumCoverTrial.Enabled=dialog.ChooseCover.Enabled=false;iphoneSending=true;transferWatch.Restart();progressTimer.Start();
      try{
       await IphoneTransferSequence.RunAsync(selected,async job=>{
        activeStep=verified+1;activeRoot=Path.Combine(job.Root,"Versuch-"+attempt.ToString("D3"));
        Directory.CreateDirectory(activeRoot);
        activeLabel=(verified+1)+" / "+selected.Count+" · "+job.Label;status.Text=activeLabel;
-       return await iphoneWorker.RunAsync(new IphoneTransferJob{Root=activeRoot,Input=job.Input,Command=job.Command,Label=job.Label,AlbumCover=job.AlbumCover});
+       string input=job.Input,command=job.Command;
+       if(albumTrial&&job.AlbumCover){
+        string audio=Path.Combine(activeRoot,"Albumcover-Test.mp3");
+        await Task.Run(()=>Ffmpeg.Run(ffmpeg,"-hide_banner -loglevel error -nostdin -f lavfi -i anullsrc=r=44100:cl=stereo -t 1 -c:a libmp3lame -b:a 128k "+Ffmpeg.Quote(audio),()=>{},out _));
+        if(cancelRequested)throw new OperationCanceledException();
+        var serializer=new DataContractJsonSerializer(typeof(IphoneCoverRequest));
+        IphoneCoverRequest request;
+        using(var file=File.OpenRead(input))request=(IphoneCoverRequest)serializer.ReadObject(file);
+        request.UseTemporaryTrack=true;input=Path.Combine(activeRoot,"Testauftrag.json");
+        using(var file=File.Create(input))serializer.WriteObject(file,request);
+        command="--album-cover-test";
+       }
+       return await iphoneWorker.RunAsync(new IphoneTransferJob{Root=activeRoot,Input=input,Command=command,Label=job.Label,AlbumCover=job.AlbumCover});
       },(job,result)=>{if((job.Command=="--batch"||job.Command=="--mp3"||job.Command=="--mp3-batch")&&result.Items!=null)foreach(var entry in result.Items){var current=favoriteChoices.Get(entry.Source);if(!current.HasValue||current.Value==entry.Favorite)favoriteChoices.Set(entry.Source,entry.Favorite);}verified++;},()=>cancelRequested);
       success=true;v.Status.Text="An iPhone gesendet · alle ausgewählten Dateien, Favoriten und Cover überprüft.";v.Songs.Invalidate();
      }catch(OperationCanceledException) when(cancelRequested){
@@ -109,10 +140,7 @@ namespace Musikbox {
       running=false;iphoneSending=false;
       if(!dialog.IsDisposed&&!success){
        close.Enabled=true;reportOpen.Enabled=reportPath!=null||Directory.Exists(root);
-       dialog.Files.Enabled=true;dialog.Favorites.Enabled=items.Count>0;
-       dialog.Covers.Enabled=!dialog.Files.Checked&&jobs.Any(j=>j.Command=="--cover"&&!j.AlbumCover);
-       dialog.AlbumCovers.Enabled=albumJobs.Count>0;dialog.ChooseCover.Enabled=songs.Count==1;
-       updateStart();
+       updateOptions();
       }
      }
      if(success&&!dialog.IsDisposed)dialog.Close();

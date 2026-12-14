@@ -1,7 +1,7 @@
 using System;using System.IO;using System.Drawing;using System.Drawing.Imaging;using System.Drawing.Drawing2D;using System.Linq;using System.Runtime.Serialization;
 namespace Musikbox {
  [DataContract]public sealed class IphoneCoverRequest {
-  [DataMember]public FavoriteTransferItem Track;[DataMember]public string JpegPath;[DataMember]public string Sha256;[DataMember(EmitDefaultValue=false)]public bool VerifyAlbum;
+  [DataMember]public FavoriteTransferItem Track;[DataMember]public string JpegPath;[DataMember]public string Sha256;[DataMember(EmitDefaultValue=false)]public bool VerifyAlbum;[DataMember(EmitDefaultValue=false)]public bool UseTemporaryTrack;
  }
  public static class IphoneCoverImage {
   public static byte[] Prepare(byte[] bytes){
