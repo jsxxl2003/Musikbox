@@ -23,7 +23,7 @@ internal static class CoverRunner
                     Log(result.Message);return 0;
                 }
                 if(!plan.SelectAlbumCoverTrack(before,ReadOriginal))
-                    throw new IOException("Apple Music übernimmt das Albumcover aus einem Titel. In diesem Album hat auf dem iPhone kein verfügbarer MP3-Titel bereits genau dieses Bild. Die Titelcover wurden beibehalten.");
+                    throw new IOException("Albumcover nicht geändert: Auf dem iPhone hat kein zugehöriger MP3-Titel bereits genau dieses Bild. Bei diesem USB-Sync leitet Apple Music das Albumcover aus einem Titelbild ab. Alle Titelcover blieben erhalten.");
                 Log("Albumcover: vorhandenes, identisches Titelbild wird erneut als Albumcover angeboten.");
             }
             Log("Coverziel eindeutig zugeordnet: "+request.Track.Artist+" – "+request.Track.Title+" · neues Cover "+plan.Jpeg.Length+" Bytes.");

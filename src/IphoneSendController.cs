@@ -39,7 +39,7 @@ namespace Musikbox {
    var albumJobs=PrepareIphoneAlbumCovers(songs,root).ToList();
    jobs.AddRange(albumJobs);
    var dialog=new IphoneTransferView("an iPhone senden",songs.Count+" ausgewählte Titel · iPhone per USB anschließen und entsperren.\r\nDas Albumcover wird getrennt geprüft. Apple Music kann es aus einem bereits identischen Titelcover übernehmen.",songs.Count==1?coverJobs.FirstOrDefault()?.Preview:null);iphoneDialog=dialog;{
-    var status=dialog.Status;var start=dialog.StartTransfer;var close=dialog.CloseTransfer;var reportOpen=dialog.OpenReport;start.Text="an iPhone senden";
+    var status=dialog.Status;var start=dialog.StartTransfer;var close=dialog.CloseTransfer;var reportOpen=dialog.OpenReport;start.Text="An iPhone senden";
     dialog.Files.Text="MP3-Dateien ("+audioIndex+")";dialog.Files.Checked=false;
     dialog.Favorites.Text="Favoriten ("+items.Count+")";dialog.Favorites.Enabled=dialog.Favorites.Checked=items.Count>0;
     dialog.Covers.Text="Titelcover ("+coverJobs.Count+" / "+songs.Count+")";dialog.Covers.Enabled=dialog.Covers.Checked=coverJobs.Count>0;
@@ -49,15 +49,18 @@ namespace Musikbox {
     dialog.Files.CheckedChanged+=(s,e)=>{dialog.Covers.Enabled=!dialog.Files.Checked&&jobs.Any(j=>j.Command=="--cover"&&!j.AlbumCover);dialog.Covers.Text=dialog.Files.Checked?"Cover neuer MP3s automatisch":"Cover nachträglich ("+jobs.Count(j=>j.Command=="--cover"&&!j.AlbumCover)+")";updateStart();};dialog.Favorites.CheckedChanged+=(s,e)=>updateStart();dialog.Covers.CheckedChanged+=(s,e)=>updateStart();dialog.AlbumCovers.CheckedChanged+=(s,e)=>updateStart();updateStart();
     status.Text=coverJobs.Count<songs.Count?"Für "+(songs.Count-coverJobs.Count)+" Titel ist kein lokales Cover vorhanden. "+(songs.Count==1?"Bei Bedarf „Cover auswählen“ verwenden.":"Diese Titel werden bei der Coverübernahme ausgelassen."):"Vorhandene lokale Cover werden übertragen.";
     dialog.ChooseCover.Click+=(s,e)=>{try{using(var picker=new AppOpenFileDialog{Filter="Coverbilder|*.jpg;*.jpeg;*.png",Title="Cover für "+songs[0].Artist+" – "+songs[0].Title+" auswählen"}){if(picker.ShowDialog(dialog)!=DialogResult.OK)return;var job=PrepareIphoneCover(songs[0],File.ReadAllBytes(picker.FileName),Path.Combine(root,"Cover-"+(++coverIndex).ToString("D3")));jobs.RemoveAll(j=>j.Command=="--cover"&&!j.AlbumCover);int index=jobs.FindIndex(j=>j.AlbumCover);jobs.Insert(index>=0?index:jobs.Count,job);dialog.SetPreview(job.Preview);dialog.Covers.Text="Cover (1 / 1)";dialog.Covers.Enabled=dialog.Covers.Checked=true;status.Text="Ausgewähltes Cover wird übertragen.";updateStart();}}catch(Exception ex){AppMessage.Show(dialog,ex.Message);}};
-    close.Click+=(s,e)=>dialog.Close();reportOpen.Text="Bericht öffnen";reportOpen.Click+=(s,e)=>Process.Start(new ProcessStartInfo(Path.GetDirectoryName(reportPath??root)){UseShellExecute=true});
-    bool running=false,cancelRequested=false;var transferWatch=new Stopwatch();int activeStep=0,totalSteps=0;string activeRoot=null,activeLabel="";var progressTimer=new System.Windows.Forms.Timer{Interval=500};progressTimer.Tick+=(s,e)=>{try{if(activeRoot==null||cancelRequested)return;string log=Path.Combine(activeRoot,"Protokoll.txt");if(File.Exists(log)){var lines=IphoneProgressLog.ReadLines(log);var fileProgress=lines.LastOrDefault(line=>line.Contains("Dateifortschritt:"));if(fileProgress!=null){var match=System.Text.RegularExpressions.Regex.Match(fileProgress,@"Dateifortschritt: (\d+) / (\d+)");if(match.Success)dialog.SetFileProgress(Int32.Parse(match.Groups[1].Value),Int32.Parse(match.Groups[2].Value));}bool checking=lines.Any(line=>line.Contains("Synchronisationsdienst meldet Abschluss."));v.Status.Text=(checking?"iPhone-Nachprüfung läuft":"iPhone-Übertragung läuft")+" · "+activeStep+" / "+totalSteps+" · "+transferWatch.Elapsed.ToString(@"mm\:ss")+" · Anwendung bleibt bedienbar.";if(activeStep==totalSteps&&lines.Any(line=>line.Contains("Synchronisationsdienst meldet Abschluss."))&&dialog.Visible){dialog.BackgroundVerification();v.Status.Text="iPhone-Nachprüfung läuft im Hintergrund · "+transferWatch.Elapsed.ToString(@"mm\:ss")+" · Anwendung bleibt bedienbar.";}status.Text=activeLabel+Environment.NewLine+String.Join(Environment.NewLine,lines.Reverse().Take(12).Reverse());status.SelectionStart=status.TextLength;status.ScrollToCaret();}}catch(IOException){}};
+    close.Click+=(s,e)=>dialog.Close();reportOpen.Text="Bericht öffnen";reportOpen.Click+=(s,e)=>Process.Start(new ProcessStartInfo(reportPath==null?root:Path.GetDirectoryName(reportPath)){UseShellExecute=true});
+    bool running=false,cancelRequested=false;var transferWatch=new Stopwatch();int activeStep=0,totalSteps=0,attempt=0;string activeRoot=null,activeLabel="";var progressTimer=new System.Windows.Forms.Timer{Interval=500};progressTimer.Tick+=(s,e)=>{try{if(activeRoot==null||cancelRequested)return;string log=Path.Combine(activeRoot,"Protokoll.txt");if(File.Exists(log)){var lines=IphoneProgressLog.ReadLines(log);var fileProgress=lines.LastOrDefault(line=>line.Contains("Dateifortschritt:"));if(fileProgress!=null){var match=System.Text.RegularExpressions.Regex.Match(fileProgress,@"Dateifortschritt: (\d+) / (\d+)");if(match.Success)dialog.SetFileProgress(Int32.Parse(match.Groups[1].Value),Int32.Parse(match.Groups[2].Value));}bool checking=lines.Any(line=>line.Contains("Synchronisationsdienst meldet Abschluss."));v.Status.Text=(checking?"iPhone-Nachprüfung läuft":"iPhone-Übertragung läuft")+" · "+activeStep+" / "+totalSteps+" · "+transferWatch.Elapsed.ToString(@"mm\:ss")+" · Anwendung bleibt bedienbar.";if(activeStep==totalSteps&&lines.Any(line=>line.Contains("Synchronisationsdienst meldet Abschluss."))&&dialog.Visible){dialog.BackgroundVerification();v.Status.Text="iPhone-Nachprüfung läuft im Hintergrund · "+transferWatch.Elapsed.ToString(@"mm\:ss")+" · Anwendung bleibt bedienbar.";}status.Text=activeLabel+Environment.NewLine+String.Join(Environment.NewLine,lines.Reverse().Take(12).Reverse());status.SelectionStart=status.TextLength;status.ScrollToCaret();}}catch(IOException){}};
     dialog.CancelTransfer.Click+=(s,e)=>{
      if(!running||cancelRequested)return;
      cancelRequested=true;dialog.CancelTransfer.Enabled=false;
      v.Status.Text="Abbruch angefordert · laufender Block wird abgeschlossen.";
      status.AppendText(Environment.NewLine+v.Status.Text);
     };
-    dialog.FormClosing+=(s,e)=>{if(running){e.Cancel=true;dialog.Hide();v.Status.Text="iPhone-Übertragung läuft im Hintergrund …";}};dialog.FormClosed+=(s,e)=>{progressTimer.Dispose();iphoneDialog=null;};
+    dialog.FormClosing+=(s,e)=>{if(running){e.Cancel=true;dialog.Hide();v.Status.Text="iPhone-Übertragung läuft im Hintergrund …";}};dialog.FormClosed+=(s,e)=>{
+     progressTimer.Dispose();iphoneDialog=null;
+     if((attempt==0||reportPath!=null)&&Directory.Exists(root))try{Directory.Delete(root,true);}catch(IOException){}catch(UnauthorizedAccessException){}
+    };
     start.Click+=async(s,e)=>{
      if(running)return;var selected=jobs.Where(j=>j.Command=="--mp3"?dialog.Files.Checked:j.Command=="--batch"?dialog.Favorites.Checked:j.AlbumCover?dialog.AlbumCovers.Checked:dialog.Covers.Checked).ToList();if(selected.Count==0)return;
      if(dialog.Files.Checked){
@@ -78,10 +81,14 @@ namespace Musikbox {
       }
       selected=grouped.Concat(selected.Where(j=>j.AlbumCover)).ToList();
      }
+     attempt++;reportPath=null;reportOpen.Enabled=false;dialog.TransferProgress.Value=0;
      totalSteps=selected.Count;dialog.TransferCount.Text="Übernahme wird vorbereitet …";running=true;cancelRequested=false;dialog.CancelTransfer.Enabled=true;bool success=false;int verified=0;start.Enabled=close.Enabled=dialog.Files.Enabled=dialog.Favorites.Enabled=dialog.Covers.Enabled=dialog.AlbumCovers.Enabled=dialog.ChooseCover.Enabled=false;iphoneSending=true;transferWatch.Restart();progressTimer.Start();
      try{
-      await IphoneTransferSequence.RunAsync(selected,async job=>{activeStep=verified+1;activeRoot=job.Root;activeLabel=(verified+1)+" / "+selected.Count+" · "+job.Label;status.Text=activeLabel;
-       return await iphoneWorker.RunAsync(job);
+      await IphoneTransferSequence.RunAsync(selected,async job=>{
+       activeStep=verified+1;activeRoot=Path.Combine(job.Root,"Versuch-"+attempt.ToString("D3"));
+       Directory.CreateDirectory(activeRoot);
+       activeLabel=(verified+1)+" / "+selected.Count+" · "+job.Label;status.Text=activeLabel;
+       return await iphoneWorker.RunAsync(new IphoneTransferJob{Root=activeRoot,Input=job.Input,Command=job.Command,Label=job.Label,AlbumCover=job.AlbumCover});
       },(job,result)=>{if((job.Command=="--batch"||job.Command=="--mp3"||job.Command=="--mp3-batch")&&result.Items!=null)foreach(var entry in result.Items){var current=favoriteChoices.Get(entry.Source);if(!current.HasValue||current.Value==entry.Favorite)favoriteChoices.Set(entry.Source,entry.Favorite);}verified++;},()=>cancelRequested);
       success=true;v.Status.Text="An iPhone gesendet · alle ausgewählten Dateien, Favoriten und Cover überprüft.";v.Songs.Invalidate();
      }catch(OperationCanceledException) when(cancelRequested){
@@ -89,7 +96,25 @@ namespace Musikbox {
       status.Text=v.Status.Text+"\r\nBereits übertragene Dateien bleiben auf dem iPhone.\r\nBericht: "+root;
       if(!dialog.Visible)dialog.Show(v);dialog.Activate();
      }catch(Exception ex){status.Text=verified+" / "+selected.Count+" Übertragungsschritte bestätigt.\r\n"+ex.Message+"\r\nBericht: "+root;v.Status.Text="iPhone-Übertragung unvollständig: "+ex.Message;if(!dialog.Visible)dialog.Show(v);dialog.Activate();}
-     finally{dialog.CancelTransfer.Enabled=false;progressTimer.Stop();transferWatch.Stop();activeRoot=null;if(success)dialog.Close();try{reportPath=await Task.Run(()=>IphoneReportArchive.Complete(root));if(!success&&!dialog.IsDisposed)status.Text=status.Text.Replace("Bericht: "+root,"Bericht: "+reportPath);}catch(Exception archiveError){v.Status.Text="Bericht konnte nicht gepackt werden: "+archiveError.Message;if(!dialog.IsDisposed)status.AppendText("\r\nBericht konnte nicht gepackt werden: "+archiveError.Message);}running=false;iphoneSending=false;if(!dialog.IsDisposed)close.Enabled=reportOpen.Enabled=true;}
+     finally{
+      dialog.CancelTransfer.Enabled=false;progressTimer.Stop();transferWatch.Stop();activeRoot=null;
+      dialog.TransferCount.Text=verified+" / "+selected.Count+" Schritte bestätigt";
+      try{
+       reportPath=await Task.Run(()=>IphoneReportArchive.Complete(root,!success));
+       if(!success&&!dialog.IsDisposed)status.Text=status.Text.Replace("Bericht: "+root,"Bericht: "+reportPath);
+      }catch(Exception archiveError){
+       v.Status.Text="Bericht konnte nicht gepackt werden: "+archiveError.Message;
+       if(!dialog.IsDisposed)status.AppendText("\r\n"+v.Status.Text);
+      }
+      running=false;iphoneSending=false;
+      if(!dialog.IsDisposed&&!success){
+       close.Enabled=true;reportOpen.Enabled=reportPath!=null||Directory.Exists(root);
+       dialog.Files.Enabled=true;dialog.Favorites.Enabled=items.Count>0;
+       dialog.Covers.Enabled=!dialog.Files.Checked&&jobs.Any(j=>j.Command=="--cover"&&!j.AlbumCover);
+       dialog.AlbumCovers.Enabled=albumJobs.Count>0;dialog.ChooseCover.Enabled=songs.Count==1;
+       updateStart();
+      }
+     }
      if(success&&!dialog.IsDisposed)dialog.Close();
     };
     dialog.Show(v);

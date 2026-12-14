@@ -34,6 +34,18 @@ static class IphoneUi23 {
    Call(controller,"ReplaceProject",project,null,true);view.Show();Pump();view.Songs.SelectAll();Pump();
    Call(controller,"SendToIphone");
    var dialog=Application.OpenForms.OfType<IphoneTransferView>().Single();
+   var actions=new[]{dialog.StartTransfer,dialog.CancelTransfer,dialog.CloseTransfer,dialog.OpenReport};
+   var scale=StudioDrawing.Scale(dialog);
+   using(var font=StudioDrawing.Font(16*scale)){
+    Check(actions.All(button=>button is StudioActionButton&&button.Height==actions[0].Height&&button.Width>=TextRenderer.MeasureText(button.Text,font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPadding).Width+12*scale),"Transferbuttons verwenden die Studio-Schrift, gleiche Höhe und ausreichend Innenabstand");
+   }
+   Check(actions.Zip(actions.Skip(1),(left,right)=>right.Top>left.Top||right.Left-left.Right>=6*scale).All(gap=>gap),"Transferbuttons haben sichtbaren Abstand oder wechseln in die nächste Zeile");
+   dialog.Favorites.Enabled=false;
+   using(var image=new Bitmap(dialog.Favorites.Width,dialog.Favorites.Height)){
+    dialog.Favorites.DrawToBitmap(image,dialog.Favorites.ClientRectangle);
+    bool lightText=Enumerable.Range((int)(24*scale),image.Width-(int)(24*scale)).Any(x=>Enumerable.Range(0,image.Height).Any(y=>image.GetPixel(x,y).R>125));
+    Check(lightText,"Beschriftung deaktivierter Checkbox bleibt auf dunklem Hintergrund sichtbar");
+   }
    Check(dialog.CancelTransfer.Visible&&!dialog.CancelTransfer.Enabled,"Abbrechen ist vor dem ersten USB-Auftrag sichtbar und inaktiv");
    dialog.Files.Checked=true;dialog.StartTransfer.PerformClick();Wait(()=>worker.Calls==1);
    Check(worker.Requests==32&&dialog.CancelTransfer.Enabled,"Dateiserie startet mit einem eigenen bestätigbaren MP3-Block");
@@ -41,7 +53,11 @@ static class IphoneUi23 {
    Check(!dialog.CancelTransfer.Enabled&&(bool)Field(controller,"iphoneSending")&&view.Status.Text.Contains("Abbruch angefordert"),"Abbrechen wartet auf die Bestätigung des laufenden Blocks");
    worker.Finish();Wait(()=>!(bool)Field(controller,"iphoneSending"));
    Check(worker.Calls==1&&!dialog.IsDisposed&&dialog.Status.Text.Contains("1 / 2")&&dialog.Status.Text.Contains("abgebrochen")&&dialog.OpenReport.Enabled,"Nächster MP3-Block startet nicht, der bestätigte Block und der Bericht bleiben erhalten");
-   dialog.Close();view.Close();Pump();
+   Check(dialog.Files.Enabled&&dialog.StartTransfer.Enabled&&!dialog.CancelTransfer.Enabled,"Dialog ist nach Abbruch erneut bedienbar");
+   dialog.StartTransfer.PerformClick();
+   Wait(()=>!(bool)Field(controller,"iphoneSending")&&dialog.IsDisposed);
+   Check(worker.Calls==3,"Erneuter Versand startet im selben Fenster mit neuen Berichtsdateien");
+   view.Close();Pump();
   }
  }
  static void CheckAllSelectedModules(string root){
