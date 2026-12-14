@@ -20,7 +20,7 @@ namespace Musikbox {
   readonly string backupRoot;ProjectBackups backups;long backupRevision;bool backupPending,backupRunning;
   ToolStripMenuItem undoCommand,redoCommand;string projectFile;
   FolderImportMode folderImportMode=FolderImportMode.PreserveStructure;
-  BoxFolder Current {get{if(v.LibraryMode=="Ordner"){var row=v.Groups.CurrentRow;var group=row!=null&&row.Selected?row.Tag as Tuple<string,string>:null;return group==null?null:p.Folders.FirstOrDefault(f=>f.Name==group.Item2);}return v.Folders.SelectedItem as BoxFolder;}}
+  BoxFolder Current {get{if(v.LibraryMode=="Ordner"){var row=v.Groups.CurrentRow;if(row==null||!row.Selected)row=v.Groups.SelectedRows.Cast<DataGridViewRow>().FirstOrDefault();var group=row?.Tag as Tuple<string,string>;return group==null?null:p.Folders.FirstOrDefault(f=>f.Name==group.Item2);}return v.Folders.SelectedItem as BoxFolder;}}
   public Controller(MainView view,string backupRoot=null,Playback player=null,VoiceService speech=null,IIphoneTransferWorker iphoneTransfers=null) {
    preferChromeSpeech=false;voice=speech??new VoiceService();
    playback=player??new Playback();iphoneWorker=iphoneTransfers??new IphoneTransferWorker();
@@ -122,13 +122,18 @@ namespace Musikbox {
   void RefreshFolders(int index){refresh=true;try{v.Folders.BeginUpdate();v.Folders.Items.Clear();foreach(var f in p.Folders)v.Folders.Items.Add(f);v.Folders.EndUpdate();if(p.Folders.Count>0)v.Folders.SelectedIndex=Math.Max(0,Math.Min(index,p.Folders.Count-1));}finally{refresh=false;}if(libraryFolder!=null)libraryFolder=Current;ShowSongs();UpdateStatus();}
   void ShowFolderArtwork(BoxFolder folder){
    var previous=v.Cover.Image;v.Cover.Image=null;previous?.Dispose();
-   try{string path=folder.Cover;
-   if(!File.Exists(path)&&Directory.Exists(folder.SourceDirectory))path=FolderArtwork.Find(folder.SourceDirectory);
-   if(!File.Exists(path)){v.CoverMessage("Kein Ordnercover gefunden. Rechtsklick → Cover auswählen…",true);return;}
-   using(var image=Image.FromFile(path))v.Cover.Image=new Bitmap(image);v.CoverMessage(Path.GetFileName(path),false);}
-   catch{v.CoverMessage("Ordnercover nicht lesbar. Rechtsklick → Cover auswählen…",true);}
+   if(folder!=null){
+    try{
+     string path=File.Exists(folder.Cover)?folder.Cover:FolderArtwork.Find(folder.SourceDirectory);
+     if(File.Exists(path)){
+      using(var image=Image.FromFile(path))v.Cover.Image=new Bitmap(image);
+      v.CoverMessage(Path.GetFileName(path),false);
+     }else v.CoverMessage("Kein Ordnercover gefunden. Rechtsklick → Cover auswählen…",true);
+    }catch{v.CoverMessage("Ordnercover nicht lesbar. Rechtsklick → Cover auswählen…",true);}
+   }
+   if(v.LibraryMode=="Ordner")v.SetCurrentFolder(folder?.Name,folder?.SourceDirectory,v.Cover.Image);
   }
-  void ShowSongs(){if(v.Cover.Image!=null){v.Cover.Image.Dispose();v.Cover.Image=null;}if(Current!=null)ShowFolderArtwork(Current);PopulateLibrary();}
+  void ShowSongs(){if(v.LibraryMode!="Ordner")ShowFolderArtwork(Current);PopulateLibrary();}
   void ImportDropped(string[] paths,int targetIndex){ImportDropped(paths,targetIndex,false,false);}
   async void ImportDropped(string[] paths,int targetIndex,bool keepModule,bool prepareAudio=false){await ImportDroppedAsync(paths,targetIndex,keepModule,prepareAudio);}
   async Task ImportDroppedAsync(string[] paths,int targetIndex,bool keepModule,bool prepareAudio=false){
@@ -151,7 +156,14 @@ namespace Musikbox {
    if(String.IsNullOrWhiteSpace(name)||Rules.SafeName(name)!=name||String.IsNullOrWhiteSpace(theme))throw new Exception("Ordnername oder Thema ungültig.");if(p.Folders.Any(x=>x!=f&&x.Name.Equals(name,StringComparison.OrdinalIgnoreCase)))throw new Exception("Ordnername bereits vorhanden.");f.Name=name;f.Theme=theme.Trim();foreach(var song in f.Songs)if(!song.AlbumOverride)song.Album=f.Theme;f.Group=group.Trim();p.Folders.Sort((a,b)=>StringComparer.OrdinalIgnoreCase.Compare(a.Name,b.Name));Changed("Ordner bearbeiten");RefreshFolders(p.Folders.IndexOf(f));}
   void Move(int delta){Run(()=>{int i=v.Folders.SelectedIndex,j=i+delta;if(i<0||j<0||j>=p.Folders.Count)return;Rules.MoveFolder(p,i,j);Changed("Ordner verschieben");RefreshFolders(j);});}
   void Remove(){var f=Current;if(f==null)return;if(AppMessage.Show(v,"Ordner aus dem Projekt entfernen? Die Originaldateien bleiben erhalten.","Entfernen",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;int i=v.Folders.SelectedIndex;p.Folders.Remove(f);Changed("Ordner entfernen");RefreshFolders(i);}
-  void SetCover(){if(Current==null)return;using(var d=new AppOpenFileDialog{Filter="Bilder|*.jpg;*.jpeg;*.png"})if(d.ShowDialog(v)==DialogResult.OK){using(var img=Image.FromFile(d.FileName)){}Current.Cover=d.FileName;Changed("Ordnercover auswählen");ShowSongs();}}
+  void SetCover(){
+   var folder=Current;if(folder==null)return;
+   using(var dialog=new AppOpenFileDialog{Filter="Bilder|*.jpg;*.jpeg;*.png",InitialDirectory=folder.SourceDirectory}){
+    if(dialog.ShowDialog(v)!=DialogResult.OK)return;
+    using(var image=Image.FromFile(dialog.FileName)){}
+    folder.Cover=dialog.FileName;Changed("Ordnercover auswählen");ShowSongs();
+   }
+  }
   Song SelectedSong {get{return v.LibraryMode=="Titel"&&v.Songs.CurrentRow!=null&&v.Songs.CurrentRow.Selected?v.Songs.CurrentRow.Tag as Song:editedSong;}}
   void DesignCover(){var folder=Current;if(folder==null)return;using(var d=new CoverDesignerView(folder.CoverDesign??CoverDesign.Default(),folder.Name,folder.Theme))if(d.ShowDialog(v)==DialogResult.OK){string image=CoverArt.Save(d.Design,folder.Name,folder.Theme);folder.CoverDesign=d.Design;folder.Cover=image;Changed("Cover gestalten");ShowSongs();UpdateStatus();}}
   async void CoverSeries(){var source=Current;if(source==null)return;if(source.CoverDesign==null){AppMessage.Show(v,"Bitte zuerst ein Cover gestalten. Danach kann die Vorlage auf weitere Ordner angewendet werden.");return;}

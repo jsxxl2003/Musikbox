@@ -53,10 +53,10 @@ namespace Musikbox {
    SearchBox.PlaceholderText="Musik suchen ...";
 #endif
    SearchBox.AccessibleName="Musik suchen";SearchBox.Tag="StudioExact";
-   Songs.Sorted+=(s,e)=>RefreshSortButton();Groups.Sorted+=(s,e)=>RefreshSortButton();Songs.CellDoubleClick+=(s,e)=>{if(e.RowIndex<0)return;if(e.ColumnIndex>=0&&Songs.Columns[e.ColumnIndex].Name=="Favorit")return;if(e.ColumnIndex>=0&&Songs.Columns[e.ColumnIndex].Name=="Quelle")Songs.BeginEdit(true);else InvokeCommand("Abspielen");};Songs.RowsAdded+=(s,e)=>RefreshStudioLibrary();Songs.RowsRemoved+=(s,e)=>RefreshStudioLibrary();Songs.SelectionChanged+=(s,e)=>RefreshStudioNow();Groups.SelectionChanged+=(s,e)=>{if(LibraryMode!="Ordner"||Groups.SelectedRows.Count==0)return;var row=Groups.SelectedRows.Cast<DataGridViewRow>().FirstOrDefault();if(row==null)return;string name=Convert.ToString(row.Cells["Name"].Value),path=Convert.ToString(row.Cells["Info"].Value);SetCurrentFolder(name,path);};
+   Songs.Sorted+=(s,e)=>RefreshSortButton();Groups.Sorted+=(s,e)=>RefreshSortButton();Songs.CellDoubleClick+=(s,e)=>{if(e.RowIndex<0)return;if(e.ColumnIndex>=0&&Songs.Columns[e.ColumnIndex].Name=="Favorit")return;if(e.ColumnIndex>=0&&Songs.Columns[e.ColumnIndex].Name=="Quelle")Songs.BeginEdit(true);else InvokeCommand("Abspielen");};Songs.RowsAdded+=(s,e)=>RefreshStudioLibrary();Songs.RowsRemoved+=(s,e)=>RefreshStudioLibrary();Songs.SelectionChanged+=(s,e)=>RefreshStudioNow();
    Songs.CellPainting+=(s,e)=>{if(e.ColumnIndex==-1){Color back=e.RowIndex<0?StudioDrawing.Hex("#242237"):e.RowIndex>=0&&Songs.Rows[e.RowIndex].Selected?ModernTheme.Selection:ModernTheme.Navy;using(var brush=new SolidBrush(back))e.Graphics.FillRectangle(brush,e.CellBounds);string mark=e.RowIndex<0||Songs.Rows[e.RowIndex].Selected?"✓":"▫";using(var font=StudioDrawing.Font(14*StudioScale))TextRenderer.DrawText(e.Graphics,mark,font,e.CellBounds,ModernTheme.Ink,TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.PreserveGraphicsClipping);e.Handled=true;}};
 
-   FormClosed+=(s,e)=>{SaveStudioColumns();if(toolbarReference!=null)toolbarReference.Dispose();studioTips.Dispose();};Songs.ColumnWidthChanged+=(s,e)=>{if(!restoringStudio&&IsHandleCreated)SaveStudioColumns();};Songs.ColumnDisplayIndexChanged+=(s,e)=>{if(!restoringStudio&&IsHandleCreated)SaveStudioColumns();};Songs.ColumnStateChanged+=(s,e)=>{if(e.StateChanged==DataGridViewElementStates.Visible&&!restoringStudio&&IsHandleCreated)SaveStudioColumns();};
+   FormClosed+=(s,e)=>{SaveStudioColumns();if(toolbarReference!=null)toolbarReference.Dispose();studioTips.Dispose();selectedFolderArtwork?.Dispose();};Songs.ColumnWidthChanged+=(s,e)=>{if(!restoringStudio&&IsHandleCreated)SaveStudioColumns();};Songs.ColumnDisplayIndexChanged+=(s,e)=>{if(!restoringStudio&&IsHandleCreated)SaveStudioColumns();};Songs.ColumnStateChanged+=(s,e)=>{if(e.StateChanged==DataGridViewElementStates.Visible&&!restoringStudio&&IsHandleCreated)SaveStudioColumns();};
    ConfigureGroupColumns();InstallLibraryDragging();restoringStudio=true;try{SetReferenceColumns();TagColumns.Standard(Songs);LoadStudioColumns();}finally{restoringStudio=false;studioColumnsReady=true;}Resize+=(s,e)=>LayoutStudio();Shown+=(s,e)=>{WindowState=FormWindowState.Maximized;StyleStudioGrid(Songs);StyleStudioGrid(Groups);TrackColumns.Load(Songs);LayoutStudio();if(StudioAction!=null)StudioAction("Tag-Editor");else SelectStudioPage("Tag-Editor");};
    var projectMenu=new ContextMenuStrip();projectMenu.Opening+=(s,e)=>{projectMenu.Items.Clear();foreach(var item in menus){var root=new ToolStripMenuItem(item.Key);foreach(ToolStripItem source in item.Value.DropDownItems){var command=source as ToolStripMenuItem;if(command==null)continue;var original=command;var clone=new ToolStripMenuItem(original.Text){Enabled=original.Enabled};clone.Click+=(a,b)=>original.PerformClick();root.DropDownItems.Add(clone);}projectMenu.Items.Add(root);}};logo.ContextMenuStrip=disc.ContextMenuStrip=projectMenu;
    ResumeLayout(true);LayoutStudio();
@@ -150,7 +150,7 @@ namespace Musikbox {
    SearchBox.PlaceholderText=active?message:"Musik suchen ...";
 #endif
   }
-  public void RefreshStudioLibrary(){if(LibraryMode=="Ordner"&&Groups.SelectedRows.Count>0){var row=Groups.SelectedRows.Cast<DataGridViewRow>().FirstOrDefault();if(row!=null){string folderPath=Convert.ToString(row.Cells["Info"].Value);RefreshFolderArtwork(folderPath);selectedFolderName=Convert.ToString(row.Cells["Name"].Value);selectedFolderPath=folderPath;UpdateFolderEditor();}}RefreshStudioNow();if(IsDisposed||Disposing||studioBatch||!studioInstalled||modeButtons.Count==0)return;RefreshSortButton();foreach(var pair in modeButtons){pair.Value.Active=pair.Key==LibraryMode;pair.Value.Invalidate();}LayoutStudio();}
+  public void RefreshStudioLibrary(){RefreshStudioNow();if(IsDisposed||Disposing||studioBatch||!studioInstalled||modeButtons.Count==0)return;RefreshSortButton();foreach(var pair in modeButtons){pair.Value.Active=pair.Key==LibraryMode;pair.Value.Invalidate();}LayoutStudio();}
   public event Action<string,string,string> FolderSaveRequested;
   StudioPanel folderEditPanel;StudioTextBox folderEditName,folderEditNumber;Label folderEditNameLabel,folderEditNumberLabel;StudioActionButton folderSaveButton;bool loadingFolderEditor;
   void InitializeFolderEditor(){
@@ -168,16 +168,14 @@ namespace Musikbox {
    }finally{loadingFolderEditor=false;}
   }
   string selectedFolderName,selectedFolderPath;Image selectedFolderArtwork;
-  void RefreshFolderArtwork(string path){
-   if(String.Equals(selectedFolderPath,path,StringComparison.OrdinalIgnoreCase))return;
-   selectedFolderArtwork?.Dispose();selectedFolderArtwork=null;
-   if(String.IsNullOrWhiteSpace(path)||!Directory.Exists(path))return;
-   foreach(string file in new[]{"folder.jpg","folder.png","cover.jpg","cover.png","front.jpg","front.png"}){
-    string candidate=Path.Combine(path,file);if(!File.Exists(candidate))continue;
-    try{using(var source=Image.FromFile(candidate))selectedFolderArtwork=new Bitmap(source);break;}catch(IOException){}catch(ArgumentException){}
+  public void SetCurrentFolder(string name,string path,Image artwork=null){
+   var next=artwork==null?null:new Bitmap(artwork);
+   selectedFolderArtwork?.Dispose();selectedFolderArtwork=next;
+   if(!String.Equals(selectedFolderName,name,StringComparison.Ordinal)||!String.Equals(selectedFolderPath,path,StringComparison.OrdinalIgnoreCase)){
+    selectedFolderName=name;selectedFolderPath=path;UpdateFolderEditor();
    }
+   RefreshStudioNow();
   }
-  public void SetCurrentFolder(string name,string path,Image artwork=null){RefreshFolderArtwork(path);selectedFolderName=name;selectedFolderPath=path;UpdateFolderEditor();if(artwork!=null){selectedFolderArtwork?.Dispose();selectedFolderArtwork=new Bitmap(artwork);}RefreshStudioNow();}
   Song displayedSong;Image displayedArtwork;public Song DisplayedSong{get{return displayedSong;}}
   public void SetCurrentSong(Song song,Image artwork){displayedSong=song;displayedArtwork=artwork;RefreshStudioNow();}
   public void RefreshStudioNow(){if(studioBatch||IsDisposed||Disposing||nowTitle==null||nowTitle.IsDisposed)return;var song=displayedSong;nowArt.Cursor=LibraryMode!="Ordner"&&song!=null?Cursors.Hand:Cursors.Default;studioTips.SetToolTip(nowArt,LibraryMode!="Ordner"&&song!=null?"Doppelklick: Cover suchen":"");if(LibraryMode=="Ordner"){nowCard.Controls["NowHeading"].Text="Aktueller Ordner";nowTitle.Text=selectedFolderName??"Kein Ordner";nowArtist.Text=selectedFolderPath??"";nowAlbum.Text="";nowArt.Initials="▤";nowArt.Artwork=selectedFolderArtwork;nowArt.PaletteIndex=0;nowArt.Invalidate();LayoutStudio();return;}nowCard.Controls["NowHeading"].Text="Aktueller Titel";nowTitle.Text=song==null?"Kein Titel":song.Title;nowArtist.Text=song==null?"Musikbox-Werkstatt":song.Artist;nowAlbum.Text=song==null?"":song.Album;nowArt.Initials=song==null?"♫":song.Artist;nowArt.Artwork=displayedArtwork;nowArt.PaletteIndex=song==null?0:song.StudioColorIndex;nowArt.Invalidate();studioTips.SetToolTip(nowTitle,nowTitle.Text);studioTips.SetToolTip(nowArtist,nowArtist.Text);studioTips.SetToolTip(nowAlbum,nowAlbum.Text);LayoutStudio();}

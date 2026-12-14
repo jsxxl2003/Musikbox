@@ -59,6 +59,38 @@ class Workspace64 {
    }
   }finally{OutputFormatSettings.ActiveMode=previousMode;view.ClientSize=previousSize;}
  }
+ static void TestFolderCover(MainView view,Controller controller,Project project,string root,string replacement){
+  string path=Path.Combine(root,"album.jpg");
+  using(var image=new Bitmap(4,4)){
+   using(var graphics=Graphics.FromImage(image))graphics.Clear(Color.Red);
+   image.Save(path,System.Drawing.Imaging.ImageFormat.Jpeg);
+  }
+  Call(controller,"OpenStudioModule","Cover zuweisen / exportieren");
+  Call(controller,"SwitchLibraryMode","Ordner");Application.DoEvents();
+  var folder=project.Folders[0];
+  var row=view.Groups.Rows.Cast<DataGridViewRow>().Single(r=>(string)r.Cells["Name"].Value==folder.Name);
+  view.Groups.CurrentCell=row.Cells["Name"];view.Groups.ClearSelection();row.Selected=true;Application.DoEvents();
+  var artwork=(StudioArt)Field(view,"nowArt");
+  Check(artwork.Artwork is Bitmap found&&found.GetPixel(0,0).R>200,"album.jpg erscheint automatisch als aktuelles Ordnercover");
+  bool captionsFit=false,openedInFolder=false;
+  using(var timer=new Timer{Interval=30}){
+   timer.Tick+=(sender,args)=>{
+    var picker=Application.OpenForms.OfType<AppOpenFileDialog>().FirstOrDefault();
+    if(picker==null)return;
+    timer.Stop();
+    openedInFolder=picker.CurrentDirectory==root;
+    captionsFit=All(picker).OfType<Button>().Where(b=>b.Text=="Öffnen"||b.Text=="Neuer Ordner").All(b=>b.Width>=TextRenderer.MeasureText(b.Text,b.Font).Width+8)
+     &&All(picker).OfType<Label>().Any(l=>l.Text=="Suche in diesem Ordner"&&l.Width>=TextRenderer.MeasureText(l.Text,l.Font).Width);
+    picker.NameInput.Text=replacement;picker.AcceptSelection();picker.Close();
+   };
+   timer.Start();
+   All(view.ModuleHost).OfType<Button>().Single(b=>b.Text=="Ordnercover zuweisen").PerformClick();
+  }
+  Check(captionsFit&&openedInFolder,"Dateidialog zeigt vollstaendige Beschriftungen und oeffnet im aktuellen Ordner");
+  Check(folder.Cover==replacement&&artwork.Artwork is Bitmap assigned&&assigned.GetPixel(0,0).B>200,"Zugewiesenes Bild erscheint sofort fuer denselben Ordner");
+  Call(controller,"SwitchLibraryMode","Titel");Call(controller,"SwitchLibraryMode","Ordner");Application.DoEvents();
+  Check(artwork.Artwork is Bitmap restored&&restored.GetPixel(0,0).B>200,"Zugewiesenes Ordnercover bleibt nach Ansichtswechsel sichtbar");
+ }
  [DllImport("user32.dll",EntryPoint="GetWindowLongW")]static extern int Style(IntPtr h,int index);
  [STAThread] static int Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);int result=1;using(var host=new Form{ShowInTaskbar=false,Opacity=0,Size=new Size(1,1)}){host.Shown+=(s,e)=>host.BeginInvoke((Action)(()=>{result=RunTests();host.Close();}));Application.Run(host);}return result;}
  static int RunTests(){using var watchdog=new System.Threading.Timer(_=>{Console.Error.WriteLine("Workspace-UI-Zeitlimit");Environment.Exit(2);},null,120000,System.Threading.Timeout.Infinite);Application.ThreadException+=(s,e)=>uiError=e.Exception;string root=Path.Combine(Path.GetTempPath(),"Musikbox64-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);try{string red=Path.Combine(root,"red.png"),blue=Path.Combine(root,"blue.png");using(var bitmap=new Bitmap(2,2)){using(var g=Graphics.FromImage(bitmap))g.Clear(Color.Red);bitmap.Save(red);using(var g=Graphics.FromImage(bitmap))g.Clear(Color.Blue);bitmap.Save(blue);}
@@ -69,6 +101,7 @@ class Workspace64 {
  foreach(var audioPage in new[]{"MP3Gain","fre:ac","FFmpeg","Video-Audio-Import","Tag-Editor"}){Call(c,"SwitchLibraryMode","Ordner");Call(c,"OpenStudioModule",audioPage);if(audioPage=="Video-Audio-Import"){Wait(()=>v.ModuleHost.Visible&&!v.Songs.Visible&&!v.Groups.Visible);Check(v.LibraryMode=="Titel","Video-Audio-Import ohne sichtbare Listen");continue;}Wait(()=>v.Songs.Visible);Check(v.LibraryMode=="Titel"&&!v.Groups.Visible,audioPage+" ausschliesslich Titelansicht");}
  foreach(var size in new[]{new Size(1000,680),new Size(1700,1000)}){v.ClientSize=size;Call(c,"OpenStudioModule","FFmpeg");Application.DoEvents();var table=(Control)Field(v,"studioLibrary");Check(!table.Bounds.IntersectsWith(v.ModuleHost.Bounds),"Werkzeug und Liste überlappen nicht "+size);var frame=(StudioScrollFrame)v.Songs.Parent;frame.RefreshRange();Check(v.Songs.ClientSize.Height>v.Songs.ColumnHeadersHeight+v.Songs.RowTemplate.Height,"Mindestens eine vollständige Titelzeile bleibt sichtbar "+size);Check(frame.Vertical.Maximum>0&&frame.Horizontal.Maximum>0,"Beide eigenen Scrollrichtungen vorhanden "+size);int target=Math.Min(frame.Vertical.Maximum,30);frame.Vertical.Value=target;Console.WriteLine("Scrollgriff: Zeile="+v.Songs.FirstDisplayedScrollingRowIndex+" Ziel="+target+" Griff="+frame.Vertical.Value+" Grid="+v.Songs.ClientSize+" Rahmen="+frame.Size);Check(v.Songs.FirstDisplayedScrollingRowIndex==target,"Eigener vertikaler Griff bewegt echte Zeilen");frame.Horizontal.Value=Math.Min(frame.Horizontal.Maximum,100);Check(v.Songs.HorizontalScrollingOffset==frame.Horizontal.Value,"Eigener horizontaler Griff bewegt echte Spalten");Check(v.Songs.ScrollBars==ScrollBars.None,"Native Grid-Scrollleisten ausgeschaltet");}
  TestSharedToolbarLayout(v,c);
+ TestFolderCover(v,c,p,root,blue);
  foreach(Control control in All(v).Where(x=>x is DataGridView||x is ListBox||x is ListView||x is TextBoxBase)){if(control.IsHandleCreated)Check((Style(control.Handle,-16)&StudioScrollbars.NativeStyles)==0,"Keine nativen Scrollbar-Stile: "+control.GetType().Name);}
  ((ProjectHistory)Field(c,"history")).MarkSaved();typeof(Controller).GetField("dirty",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(c,false);v.Close();}
  Console.WriteLine("BESTANDEN: "+count+" echte UI-Prüfungen auf dem ausführenden Windows-PC. Keine Mikrofonaufnahme.");return 0;}catch(Exception e){Console.Error.WriteLine(e);return 1;}finally{try{Directory.Delete(root,true);}catch{}}}
