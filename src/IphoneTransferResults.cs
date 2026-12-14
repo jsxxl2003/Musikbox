@@ -10,8 +10,8 @@ namespace Musikbox {
   }
  }
  public static class IphoneTransferSequence {
-  public static async Task RunAsync(IEnumerable<IphoneTransferJob> jobs,Func<IphoneTransferJob,Task<FavoriteTransferResult>> execute,Action<IphoneTransferJob,FavoriteTransferResult> verified){
-   foreach(var job in jobs){var result=await execute(job);if(!IphoneTransferCompletion.Verified(result))throw new InvalidOperationException(result?.Message??"Übertragung nicht bestätigt.");verified(job,result);}
+  public static async Task RunAsync(IEnumerable<IphoneTransferJob> jobs,Func<IphoneTransferJob,Task<FavoriteTransferResult>> execute,Action<IphoneTransferJob,FavoriteTransferResult> verified,Func<bool> cancelRequested=null){
+   foreach(var job in jobs){if(cancelRequested?.Invoke()==true)throw new OperationCanceledException();var result=await execute(job);if(!IphoneTransferCompletion.Verified(result))throw new InvalidOperationException(result?.Message??"Übertragung nicht bestätigt.");verified(job,result);}
   }
  }
 }

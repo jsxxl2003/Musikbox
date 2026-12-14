@@ -9,6 +9,7 @@ namespace Musikbox {
   public readonly Label Instructions=new Label{AutoSize=true,Dock=DockStyle.Fill,Padding=new Padding(12),Margin=Padding.Empty};
   public readonly TextBox Status=new StudioTextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,BorderStyle=BorderStyle.None,Margin=Padding.Empty};
   public readonly Button StartTransfer=MainView.StudioButton("Auf iPhone übernehmen",()=>{},true),CloseTransfer=MainView.StudioButton("Schließen",()=>{}),OpenReport=MainView.StudioButton("Berichtordner öffnen",()=>{});
+  public readonly Button CancelTransfer=MainView.StudioButton("Abbrechen",()=>{});
   public readonly CheckBox Files=new CheckBox{Text="MP3-Dateien",AutoSize=true};
   public void BackgroundVerification(){Hide();}
   public readonly CheckBox Favorites=new CheckBox{Text="Favoriten",AutoSize=true},Covers=new CheckBox{Text="Titelcover",AutoSize=true},AlbumCovers=new CheckBox{Text="Albumcover",AutoSize=true,Visible=false};
@@ -25,7 +26,7 @@ namespace Musikbox {
    var options=new FlowLayoutPanel{Dock=DockStyle.Fill,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(10),Margin=Padding.Empty};options.Controls.Add(Files);options.Controls.Add(Favorites);options.Controls.Add(Covers);options.Controls.Add(AlbumCovers);options.Controls.Add(ChooseCover);layout.Controls.Add(options,0,1);
    var body=new Panel{Dock=DockStyle.Fill,Margin=Padding.Empty};body.Controls.Add(Status);var progress=new Panel{Dock=DockStyle.Top,Height=40};progress.Controls.Add(TransferCount);progress.Controls.Add(TransferProgress);body.Controls.Add(progress);layout.Controls.Add(body,0,2);
    body.Controls.Add(picture);SetPreview(preview);Disposed+=(s,e)=>picture.Image?.Dispose();
-   var buttons=new FlowLayoutPanel{Dock=DockStyle.Fill,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(10),Margin=Padding.Empty,WrapContents=true};buttons.Controls.Add(StartTransfer);buttons.Controls.Add(CloseTransfer);buttons.Controls.Add(OpenReport);OpenReport.Enabled=false;layout.Controls.Add(buttons,0,3);ModernTheme.Apply(this);
+   var buttons=new FlowLayoutPanel{Dock=DockStyle.Fill,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(10),Margin=Padding.Empty,WrapContents=true};buttons.Controls.Add(StartTransfer);CancelTransfer.Enabled=false;buttons.Controls.Add(CancelTransfer);buttons.Controls.Add(CloseTransfer);buttons.Controls.Add(OpenReport);OpenReport.Enabled=false;layout.Controls.Add(buttons,0,3);ModernTheme.Apply(this);
   }
  }
 }
