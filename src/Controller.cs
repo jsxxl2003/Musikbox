@@ -20,7 +20,7 @@ namespace Musikbox {
   readonly string backupRoot;ProjectBackups backups;long backupRevision;bool backupPending,backupRunning;
   ToolStripMenuItem undoCommand,redoCommand;string projectFile;
   FolderImportMode folderImportMode=FolderImportMode.PreserveStructure;
-  BoxFolder Current {get{if(v.LibraryMode=="Ordner"){var row=v.Groups.CurrentRow;if(row==null||!row.Selected)row=v.Groups.SelectedRows.Cast<DataGridViewRow>().FirstOrDefault();var group=row?.Tag as Tuple<string,string>;return group==null?null:p.Folders.FirstOrDefault(f=>f.Name==group.Item2);}return v.Folders.SelectedItem as BoxFolder;}}
+  BoxFolder Current {get{if(v.LibraryMode=="Ordner"){var group=SelectedGroupRow()?.Tag as Tuple<string,string>;return group==null?null:p.Folders.FirstOrDefault(f=>f.Name==group.Item2);}return v.Folders.SelectedItem as BoxFolder;}}
   public Controller(MainView view,string backupRoot=null,Playback player=null,VoiceService speech=null,IIphoneTransferWorker iphoneTransfers=null) {
    preferChromeSpeech=false;voice=speech??new VoiceService();
    playback=player??new Playback();iphoneWorker=iphoneTransfers??new IphoneTransferWorker();
@@ -157,7 +157,25 @@ namespace Musikbox {
   void Move(int delta){Run(()=>{int i=v.Folders.SelectedIndex,j=i+delta;if(i<0||j<0||j>=p.Folders.Count)return;Rules.MoveFolder(p,i,j);Changed("Ordner verschieben");RefreshFolders(j);});}
   void Remove(){var f=Current;if(f==null)return;if(AppMessage.Show(v,"Ordner aus dem Projekt entfernen? Die Originaldateien bleiben erhalten.","Entfernen",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;int i=v.Folders.SelectedIndex;p.Folders.Remove(f);Changed("Ordner entfernen");RefreshFolders(i);}
   void SetCover(){
-   var folder=Current;if(folder==null)return;
+   IEnumerable<BoxFolder> candidates=null;
+   if(v.LibraryMode=="Alben"){
+    var group=SelectedGroupRow()?.Tag as Tuple<string,string>;
+    if(group==null||group.Item1!="album")return;
+    candidates=AlbumFolders(group.Item2);
+   }else if(v.LibraryMode=="Titel"){
+    var selected=new HashSet<Song>(SelectedSongs());
+    if(selected.Count>0)candidates=p.Folders.Where(folder=>folder.Songs.Any(selected.Contains));
+   }
+   BoxFolder folder=Current;
+   if(candidates!=null){
+    var matches=candidates.Take(2).ToArray();
+    if(matches.Length!=1){
+     AppMessage.Show(v,"Bitte den gewünschten Ordner in der Ordneransicht auswählen.");
+     return;
+    }
+    folder=matches[0];
+   }
+   if(folder==null)return;
    using(var dialog=new AppOpenFileDialog{Filter="Bilder|*.jpg;*.jpeg;*.png",InitialDirectory=folder.SourceDirectory}){
     if(dialog.ShowDialog(v)!=DialogResult.OK)return;
     using(var image=Image.FromFile(dialog.FileName)){}

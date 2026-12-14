@@ -62,17 +62,41 @@ namespace Musikbox {
    var renamedRow=v.Groups.Rows.Cast<DataGridViewRow>().FirstOrDefault(row=>row.Tag is Tuple<string,string> group&&group.Item1=="folder"&&group.Item2==newName);
    if(renamedRow!=null){
     refresh=true;try{v.Groups.CurrentCell=renamedRow.Cells["Name"];v.Groups.ClearSelection();renamedRow.Selected=true;}finally{refresh=false;}
-    SelectGroupFolder();
+    SyncGroupSelection();
    }
   }
   void SwitchLibraryMode(string mode){if(busy)return;v.Songs.EndEdit();CommitSideTags();recentImportPaths=null;libraryFolder=null;groupField=groupValue=null;v.LibraryMode=mode=="Alle"?"Titel":mode;PopulateLibrary();}
-  void SelectGroupFolder(){
-   if(refresh||v.LibraryMode!="Ordner")return;
-   var folder=Current;
-   if(folder!=null){
-    refresh=true;try{v.Folders.SelectedIndex=p.Folders.IndexOf(folder);}finally{refresh=false;}
+  DataGridViewRow SelectedGroupRow(){
+   var row=v.Groups.CurrentRow;
+   return row!=null&&row.Selected?row:v.Groups.SelectedRows.Cast<DataGridViewRow>().FirstOrDefault();
+  }
+  IEnumerable<BoxFolder> AlbumFolders(string album){
+   return p.Folders.Where(folder=>folder.Songs.Any(song=>String.Equals(song.Album??"",album,StringComparison.Ordinal)));
+  }
+  void SyncGroupSelection(){
+   if(refresh)return;
+   if(v.LibraryMode=="Ordner"){
+    var folder=Current;
+    if(folder!=null){
+     refresh=true;try{v.Folders.SelectedIndex=p.Folders.IndexOf(folder);}finally{refresh=false;}
+    }
+    ShowFolderArtwork(folder);
+   }else if(v.LibraryMode=="Alben"){
+    var row=SelectedGroupRow();
+    var group=row?.Tag as Tuple<string,string>;
+    if(group!=null&&group.Item1=="album"){
+     string name=Convert.ToString(row.Cells["Name"].Value);
+     foreach(var folder in AlbumFolders(group.Item2)){
+      try{
+       string path=FolderArtwork.Resolve(folder);
+       if(!File.Exists(path))continue;
+       using(var image=Image.FromFile(path))v.SetCurrentAlbum(name,new Bitmap(image));
+       return;
+      }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
+     }
+     v.SetCurrentAlbum(name,null);
+    }else v.SetCurrentAlbum(null,null);
    }
-   ShowFolderArtwork(folder);
   }
   void CaptureLibraryViews(){titleViewState=LibraryViewState.Capture(v.Songs,titleViewState);if(renderedGroupMode!=null){groupViewStates.TryGetValue(renderedGroupMode,out var previous);groupViewStates[renderedGroupMode]=LibraryViewState.Capture(v.Groups,previous);}}
   void PreserveEditedSongInLibrary(Song song){

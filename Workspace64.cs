@@ -72,6 +72,16 @@ class Workspace64 {
   view.Groups.CurrentCell=row.Cells["Name"];view.Groups.ClearSelection();row.Selected=true;Application.DoEvents();
   var artwork=(StudioArt)Field(view,"nowArt");
   Check(artwork.Artwork is Bitmap found&&found.GetPixel(0,0).R>200,"album.jpg erscheint automatisch als aktuelles Ordnercover");
+  var otherFolder=project.Folders[1];
+  var otherRow=view.Groups.Rows.Cast<DataGridViewRow>().Single(r=>(string)r.Cells["Name"].Value==otherFolder.Name);
+  view.Groups.CurrentCell=otherRow.Cells["Name"];view.Groups.ClearSelection();otherRow.Selected=true;
+  Call(controller,"SwitchLibraryMode","Alben");Application.DoEvents();
+  string album=folder.Songs[0].Album;
+  var albumRow=view.Groups.Rows.Cast<DataGridViewRow>().Single(r=>(string)r.Cells["Name"].Value==album);
+  view.Groups.CurrentCell=albumRow.Cells["Name"];view.Groups.ClearSelection();albumRow.Selected=true;Application.DoEvents();
+  var card=(Control)Field(view,"nowCard");
+  Check(card.Controls["NowHeading"].Text=="Aktuelles Album"&&((Label)Field(view,"nowTitle")).Text==album&&artwork.Artwork is Bitmap albumCover&&albumCover.GetPixel(0,0).R>200,"Albumvorschau zeigt das erkannte Ordnercover");
+  var titleArtwork=folder.Songs.Select(song=>song.Artwork).ToArray();
   bool captionsFit=false,openedInFolder=false;
   using(var timer=new Timer{Interval=30}){
    timer.Tick+=(sender,args)=>{
@@ -87,9 +97,13 @@ class Workspace64 {
    All(view.ModuleHost).OfType<Button>().Single(b=>b.Text=="Ordnercover zuweisen").PerformClick();
   }
   Check(captionsFit&&openedInFolder,"Dateidialog zeigt vollstaendige Beschriftungen und oeffnet im aktuellen Ordner");
-  Check(folder.Cover==replacement&&artwork.Artwork is Bitmap assigned&&assigned.GetPixel(0,0).B>200,"Zugewiesenes Bild erscheint sofort fuer denselben Ordner");
-  Call(controller,"SwitchLibraryMode","Titel");Call(controller,"SwitchLibraryMode","Ordner");Application.DoEvents();
-  Check(artwork.Artwork is Bitmap restored&&restored.GetPixel(0,0).B>200,"Zugewiesenes Ordnercover bleibt nach Ansichtswechsel sichtbar");
+  Check(folder.Cover==replacement&&otherFolder.Cover!=replacement&&artwork.Artwork is Bitmap assigned&&assigned.GetPixel(0,0).B>200,"Albumansicht weist das Bild dem passenden Ordner zu und aktualisiert die Vorschau");
+  Call(controller,"SwitchLibraryMode","Ordner");Application.DoEvents();
+  row=view.Groups.Rows.Cast<DataGridViewRow>().Single(r=>(string)r.Cells["Name"].Value==folder.Name);
+  view.Groups.CurrentCell=row.Cells["Name"];view.Groups.ClearSelection();row.Selected=true;Application.DoEvents();
+  Check(card.Controls["NowHeading"].Text=="Aktueller Ordner"&&artwork.Artwork is Bitmap restored&&restored.GetPixel(0,0).B>200,"Ordner und Album zeigen dasselbe zugewiesene Cover");
+  Call(controller,"SwitchLibraryMode","Alben");Application.DoEvents();
+  Check(artwork.Artwork is Bitmap returned&&returned.GetPixel(0,0).B>200&&folder.Songs.Select(song=>song.Artwork).SequenceEqual(titleArtwork),"Albumcover bleibt beim Ansichtswechsel sichtbar und Titelcover bleiben unveraendert");
  }
  static void TestOptionalFolderNumber(MainView view,Controller controller,string root,string replacement){
   string source=Path.Combine(root,"000 Country");Directory.CreateDirectory(source);

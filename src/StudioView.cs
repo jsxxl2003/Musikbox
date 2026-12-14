@@ -44,7 +44,7 @@ namespace Musikbox {
    tableCard=new StudioPanel{Name="Titelkarte"};studioLibrary.Controls.Add(tableCard);tableTitle=TextLabel("Titelliste",18,true);tableHint=TextLabel("Strg/Shift: Mehrfachauswahl · Doppelklick: Wiedergabe",12);tableHint.ForeColor=ModernTheme.Muted;tableHint.TextAlign=ContentAlignment.MiddleRight;tableCard.Controls.Add(tableTitle);tableCard.Controls.Add(tableHint);studioRows=new Panel{BackColor=ModernTheme.Navy,Tag="StudioExact"};tableCard.Controls.Add(studioRows);
    SongPane.UseStudioSurface();SongPane.Parent=null;SongPane.Dock=DockStyle.Fill;Details.Visible=false;studioRows.Controls.Add(SongPane);Groups.Dock=DockStyle.Fill;studioRows.Controls.Add(Groups);
    studioRight=new Panel{Tag="StudioExact",BackColor=ModernTheme.Background};Controls.Add(studioRight);rightScroll=new StudioScrollPanel{Dock=DockStyle.Fill,Gradient=false,Fill=ModernTheme.Background,End=ModernTheme.Background,Radius=0,Border=Color.Transparent,BackColor=ModernTheme.Background,Tag="StudioExact"};studioRight.Controls.Add(rightScroll);
-   nowCard=new StudioPanel{Name="Aktueller-Titel-Karte"};rightScroll.Controls.Add(nowCard);InitializeFolderEditor();var nowHeading=TextLabel("Aktueller Titel",17,true);nowHeading.Name="NowHeading";nowHeading.SetBounds(16,20,250,25);nowCard.Controls.Add(nowHeading);nowArt=new StudioArt{TextPixels=14};nowArt.MouseDoubleClick+=(s,e)=>{if(e.Button==MouseButtons.Left&&LibraryMode!="Ordner"&&displayedSong!=null)CurrentCoverSearchRequested?.Invoke(displayedSong);};nowCard.Controls.Add(nowArt);nowTitle=TextLabel("Kein Titel",17,true);nowArtist=TextLabel("Musikbox-Werkstatt",13);nowArtist.ForeColor=ModernTheme.Muted;nowAlbum=TextLabel("",13);nowAlbum.ForeColor=ModernTheme.Muted;nowCard.Controls.Add(nowTitle);nowCard.Controls.Add(nowArtist);nowCard.Controls.Add(nowAlbum);
+   nowCard=new StudioPanel{Name="Aktueller-Titel-Karte"};rightScroll.Controls.Add(nowCard);InitializeFolderEditor();var nowHeading=TextLabel("Aktueller Titel",17,true);nowHeading.Name="NowHeading";nowHeading.SetBounds(16,20,250,25);nowCard.Controls.Add(nowHeading);nowArt=new StudioArt{TextPixels=14};nowArt.MouseDoubleClick+=(s,e)=>{if(e.Button==MouseButtons.Left&&LibraryMode!="Ordner"&&LibraryMode!="Alben"&&displayedSong!=null)CurrentCoverSearchRequested?.Invoke(displayedSong);};nowCard.Controls.Add(nowArt);nowTitle=TextLabel("Kein Titel",17,true);nowArtist=TextLabel("Musikbox-Werkstatt",13);nowArtist.ForeColor=ModernTheme.Muted;nowAlbum=TextLabel("",13);nowAlbum.ForeColor=ModernTheme.Muted;nowCard.Controls.Add(nowTitle);nowCard.Controls.Add(nowArtist);nowCard.Controls.Add(nowAlbum);
    TagPane.UseStudioSurface();TagPane.Parent=null;TagPane.Dock=DockStyle.None;TagEditor.Dock=DockStyle.Fill;rightScroll.Controls.Add(TagPane);ArtworkPane.UseStudioSurface();ArtworkPane.Parent=null;
    PlayerPane.UseStudioSurface();PlayerPane.Parent=null;PlayerPane.Dock=DockStyle.None;Player.Visible=true;PlayerPane.ShowPane();Controls.Add(PlayerPane);
    Counts.Visible=Status.Visible=BackupStatus.Visible=Tools.Visible=false;
@@ -56,7 +56,7 @@ namespace Musikbox {
    Songs.Sorted+=(s,e)=>RefreshSortButton();Groups.Sorted+=(s,e)=>RefreshSortButton();Songs.CellDoubleClick+=(s,e)=>{if(e.RowIndex<0)return;if(e.ColumnIndex>=0&&Songs.Columns[e.ColumnIndex].Name=="Favorit")return;if(e.ColumnIndex>=0&&Songs.Columns[e.ColumnIndex].Name=="Quelle")Songs.BeginEdit(true);else InvokeCommand("Abspielen");};Songs.RowsAdded+=(s,e)=>RefreshStudioLibrary();Songs.RowsRemoved+=(s,e)=>RefreshStudioLibrary();Songs.SelectionChanged+=(s,e)=>RefreshStudioNow();
    Songs.CellPainting+=(s,e)=>{if(e.ColumnIndex==-1){Color back=e.RowIndex<0?StudioDrawing.Hex("#242237"):e.RowIndex>=0&&Songs.Rows[e.RowIndex].Selected?ModernTheme.Selection:ModernTheme.Navy;using(var brush=new SolidBrush(back))e.Graphics.FillRectangle(brush,e.CellBounds);string mark=e.RowIndex<0||Songs.Rows[e.RowIndex].Selected?"✓":"▫";using(var font=StudioDrawing.Font(14*StudioScale))TextRenderer.DrawText(e.Graphics,mark,font,e.CellBounds,ModernTheme.Ink,TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.PreserveGraphicsClipping);e.Handled=true;}};
 
-   FormClosed+=(s,e)=>{SaveStudioColumns();if(toolbarReference!=null)toolbarReference.Dispose();studioTips.Dispose();selectedFolderArtwork?.Dispose();};Songs.ColumnWidthChanged+=(s,e)=>{if(!restoringStudio&&IsHandleCreated)SaveStudioColumns();};Songs.ColumnDisplayIndexChanged+=(s,e)=>{if(!restoringStudio&&IsHandleCreated)SaveStudioColumns();};Songs.ColumnStateChanged+=(s,e)=>{if(e.StateChanged==DataGridViewElementStates.Visible&&!restoringStudio&&IsHandleCreated)SaveStudioColumns();};
+   FormClosed+=(s,e)=>{SaveStudioColumns();if(toolbarReference!=null)toolbarReference.Dispose();studioTips.Dispose();selectedFolderArtwork?.Dispose();selectedAlbumArtwork?.Dispose();};Songs.ColumnWidthChanged+=(s,e)=>{if(!restoringStudio&&IsHandleCreated)SaveStudioColumns();};Songs.ColumnDisplayIndexChanged+=(s,e)=>{if(!restoringStudio&&IsHandleCreated)SaveStudioColumns();};Songs.ColumnStateChanged+=(s,e)=>{if(e.StateChanged==DataGridViewElementStates.Visible&&!restoringStudio&&IsHandleCreated)SaveStudioColumns();};
    ConfigureGroupColumns();InstallLibraryDragging();restoringStudio=true;try{SetReferenceColumns();TagColumns.Standard(Songs);LoadStudioColumns();}finally{restoringStudio=false;studioColumnsReady=true;}Resize+=(s,e)=>LayoutStudio();Shown+=(s,e)=>{WindowState=FormWindowState.Maximized;StyleStudioGrid(Songs);StyleStudioGrid(Groups);TrackColumns.Load(Songs);LayoutStudio();if(StudioAction!=null)StudioAction("Tag-Editor");else SelectStudioPage("Tag-Editor");};
    var projectMenu=new ContextMenuStrip();projectMenu.Opening+=(s,e)=>{projectMenu.Items.Clear();foreach(var item in menus){var root=new ToolStripMenuItem(item.Key);foreach(ToolStripItem source in item.Value.DropDownItems){var command=source as ToolStripMenuItem;if(command==null)continue;var original=command;var clone=new ToolStripMenuItem(original.Text){Enabled=original.Enabled};clone.Click+=(a,b)=>original.PerformClick();root.DropDownItems.Add(clone);}projectMenu.Items.Add(root);}};logo.ContextMenuStrip=disc.ContextMenuStrip=projectMenu;
    ResumeLayout(true);LayoutStudio();
@@ -176,9 +176,33 @@ namespace Musikbox {
    }
    RefreshStudioNow();
   }
+  string selectedAlbumName;Image selectedAlbumArtwork;
+  internal void SetCurrentAlbum(string name,Image artwork){
+   selectedAlbumArtwork?.Dispose();selectedAlbumArtwork=artwork;selectedAlbumName=name;
+   RefreshStudioNow();
+  }
   Song displayedSong;Image displayedArtwork;public Song DisplayedSong{get{return displayedSong;}}
   public void SetCurrentSong(Song song,Image artwork){displayedSong=song;displayedArtwork=artwork;RefreshStudioNow();}
-  public void RefreshStudioNow(){if(studioBatch||IsDisposed||Disposing||nowTitle==null||nowTitle.IsDisposed)return;var song=displayedSong;nowArt.Cursor=LibraryMode!="Ordner"&&song!=null?Cursors.Hand:Cursors.Default;studioTips.SetToolTip(nowArt,LibraryMode!="Ordner"&&song!=null?"Doppelklick: Cover suchen":"");if(LibraryMode=="Ordner"){nowCard.Controls["NowHeading"].Text="Aktueller Ordner";nowTitle.Text=selectedFolderName??"Kein Ordner";nowArtist.Text=selectedFolderPath??"";nowAlbum.Text="";nowArt.Initials="▤";nowArt.Artwork=selectedFolderArtwork;nowArt.PaletteIndex=0;nowArt.Invalidate();LayoutStudio();return;}nowCard.Controls["NowHeading"].Text="Aktueller Titel";nowTitle.Text=song==null?"Kein Titel":song.Title;nowArtist.Text=song==null?"Musikbox-Werkstatt":song.Artist;nowAlbum.Text=song==null?"":song.Album;nowArt.Initials=song==null?"♫":song.Artist;nowArt.Artwork=displayedArtwork;nowArt.PaletteIndex=song==null?0:song.StudioColorIndex;nowArt.Invalidate();studioTips.SetToolTip(nowTitle,nowTitle.Text);studioTips.SetToolTip(nowArtist,nowArtist.Text);studioTips.SetToolTip(nowAlbum,nowAlbum.Text);LayoutStudio();}
+  public void RefreshStudioNow(){
+   if(studioBatch||IsDisposed||Disposing||nowTitle==null||nowTitle.IsDisposed)return;
+   var song=displayedSong;
+   bool titleMode=LibraryMode!="Ordner"&&LibraryMode!="Alben";
+   nowArt.Cursor=titleMode&&song!=null?Cursors.Hand:Cursors.Default;
+   studioTips.SetToolTip(nowArt,titleMode&&song!=null?"Doppelklick: Cover suchen":"");
+   if(LibraryMode=="Ordner"){
+    nowCard.Controls["NowHeading"].Text="Aktueller Ordner";nowTitle.Text=selectedFolderName??"Kein Ordner";nowArtist.Text=selectedFolderPath??"";nowAlbum.Text="";
+    nowArt.Initials="▤";nowArt.Artwork=selectedFolderArtwork;nowArt.PaletteIndex=0;
+   }else if(LibraryMode=="Alben"){
+    nowCard.Controls["NowHeading"].Text="Aktuelles Album";nowTitle.Text=selectedAlbumName??"Kein Album";nowArtist.Text="";nowAlbum.Text="";
+    nowArt.Initials="♫";nowArt.Artwork=selectedAlbumArtwork;nowArt.PaletteIndex=0;
+   }else{
+    nowCard.Controls["NowHeading"].Text="Aktueller Titel";nowTitle.Text=song==null?"Kein Titel":song.Title;nowArtist.Text=song==null?"Musikbox-Werkstatt":song.Artist;nowAlbum.Text=song==null?"":song.Album;
+    nowArt.Initials=song==null?"♫":song.Artist;nowArt.Artwork=displayedArtwork;nowArt.PaletteIndex=song==null?0:song.StudioColorIndex;
+   }
+   nowArt.Invalidate();
+   studioTips.SetToolTip(nowTitle,nowTitle.Text);studioTips.SetToolTip(nowArtist,nowArtist.Text);studioTips.SetToolTip(nowAlbum,nowAlbum.Text);
+   LayoutStudio();
+  }
   int studioSwitchDepth;bool studioCommitting;string studioPage="Bibliothek",pendingStudioPage;StudioRedrawScope studioRedraw;Control pendingModule;
   internal bool IsTagEditorPage => studioPage=="Tag-Editor"||studioPage=="Tag-Konvertierung";
   sealed class PageChange:IDisposable {MainView view;public PageChange(MainView view){this.view=view;}public void Dispose(){if(view!=null){var old=view;view=null;old.EndStudioPageChange();}}}
