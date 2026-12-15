@@ -45,6 +45,17 @@ namespace Musikbox {
   }
  }
  public partial class Controller {
+  WishesWindow activeWishes;
+  void ReceiveWishes(WishList incoming){
+   string file=Path.Combine(PortablePaths.Data,"Musikwuensche.json");
+   Directory.CreateDirectory(PortablePaths.Data);
+   var existing=File.Exists(file)?WishList.Read(file):new WishList();
+   var next=existing.Merge(incoming.tracks);
+   next.Save(file);
+   string message="Hallo Mikro · "+(next.tracks.Count-existing.tracks.Count)+" neue Musikwünsche";
+   v.Status.Text=message;
+   activeWishes?.UpdateReceived(next,message);
+  }
   void OpenWishes(){
    if(busy)return;
    var catalog=AllSongs.Select(s=>new Wish{artist=s.Artist,title=s.Title}).Where(w=>w.Valid()).GroupBy(w=>w.Key).Select(g=>g.First()).ToList();
@@ -54,7 +65,7 @@ namespace Musikbox {
      string folder=LibraryAudioImport.DirectoryFor(opened)??StudioPreferences.Folder("Video-Audio-Import");
      return OpenMyFreeMp3(dialog,folder,null,opened,wish);
     };
-    dialog.ShowDialog(v);
+    activeWishes=dialog;try{dialog.ShowDialog(v);}finally{activeWishes=null;}
    }
   }
  }
@@ -107,6 +118,13 @@ namespace Musikbox {
   }
   void Safe(Action action){try{action();}catch(Exception ex){AppMessage.Show(this,ex.Message);}}
   void Clear(){grid.ClearSelection();selected=null;artist.Clear();title.Clear();note.Clear();artist.Focus();}
+  public void UpdateReceived(WishList next,string message){
+   var previous=selected;
+   var a=artist.Text;var t=title.Text;var n=note.Text;
+   data=next;Reload();
+   selected=previous==null?null:data.tracks.FirstOrDefault(x=>x.Key==previous.Key);
+   artist.Text=a;title.Text=t;note.Text=n;status.Text=message;
+  }
   void Reload(){
    grid.Rows.Clear();int missing=0;
    foreach(var w in data.tracks){

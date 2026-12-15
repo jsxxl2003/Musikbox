@@ -25,7 +25,7 @@ namespace Musikbox {
    preferChromeSpeech=false;voice=speech??new VoiceService();
    playback=player??new Playback();iphoneWorker=iphoneTransfers??new IphoneTransferWorker();
    this.backupRoot=backupRoot;history.Reset(p,true);backups=new ProjectBackups(null,backupRoot);
-   v=view;v.CanDrop=()=>!busy;v.PathsDropped+=ImportDropped;
+   v=view;v.Shown+=(s,e)=>WishReceiver.Start(v,ReceiveWishes,msg=>v.Status.Text=msg);v.CanDrop=()=>!busy;v.PathsDropped+=ImportDropped;
    v.Button("Ordner laden",()=>Run(Import));v.Button("Neuer Ordner",()=>Run(NewFolder));
    v.Button("Ordner bearbeiten",()=>Run(EditFolder));v.Button("↑",()=>Move(-1));v.Button("↓",()=>Move(1));
    v.Button("Alle auswählen",()=>Run(()=>SelectSongs(false)));v.Button("Markierung umkehren",()=>Run(()=>SelectSongs(true)));v.Button("Markierung aufheben",()=>Run(DismissSongSelection));
