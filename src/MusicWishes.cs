@@ -48,7 +48,14 @@ namespace Musikbox {
   void OpenWishes(){
    if(busy)return;
    var catalog=AllSongs.Select(s=>new Wish{artist=s.Artist,title=s.Title}).Where(w=>w.Valid()).GroupBy(w=>w.Key).Select(g=>g.First()).ToList();
-   using(var dialog=new WishesWindow(catalog,Path.Combine(PortablePaths.Data,"Musikwuensche.json")))dialog.ShowDialog(v);
+   using(var dialog=new WishesWindow(catalog,Path.Combine(PortablePaths.Data,"Musikwuensche.json"))){
+    dialog.SearchWish=wish=>{
+     var opened=libraryFolder??Current;
+     string folder=LibraryAudioImport.DirectoryFor(opened)??StudioPreferences.Folder("Video-Audio-Import");
+     return OpenMyFreeMp3(dialog,folder,null,opened,wish);
+    };
+    dialog.ShowDialog(v);
+   }
   }
  }
  public sealed class WishesWindow:ModernForm {
@@ -61,6 +68,7 @@ namespace Musikbox {
   readonly StudioTextBox artist=new StudioTextBox{Width=195,PlaceholderText="Interpret"};
   readonly StudioTextBox title=new StudioTextBox{Width=235,PlaceholderText="Titel"};
   readonly StudioTextBox note=new StudioTextBox{Width=265,PlaceholderText="Notiz (optional)"};
+  public Func<Wish,Song> SearchWish;
   Wish selected;
   bool missingOnly;
   public WishesWindow(List<Wish> songs,string path){
@@ -77,6 +85,16 @@ namespace Musikbox {
    var filter=MainView.StudioButton("Nur fehlende",()=>{});filter.Enabled=keys.Count>0;
    filter.Click+=(s,e)=>{missingOnly=!missingOnly;filter.Text=missingOnly?"Alle anzeigen":"Nur fehlende";Reload();};
    toolbar.Controls.Add(filter);
+   toolbar.Controls.Add(MainView.StudioButton("MyFreeMP3 öffnen",()=>Safe(()=>{
+    if(selected==null)throw new IOException("Bitte zuerst einen Musikwunsch markieren.");
+    var song=SearchWish?.Invoke(selected);
+    if(song==null)return;
+    var track=new Wish{artist=song.Artist,title=song.Title};
+    bool match=selected.Key==track.Key;
+    if(track.Valid()&&keys.Add(track.Key))catalog.Add(track);
+    Reload();
+    status.Text=match?"Wunsch in der Sammlung vorhanden.":"MP3 eingefügt. Interpret oder Titel weichen vom Wunsch ab.";
+   })));
    toolbar.Controls.Add(MainView.StudioButton("Entfernen",()=>Safe(Remove)));
    toolbar.Controls.Add(MainView.StudioButton("Schließen",Close));
    edit.Controls.AddRange(new Control[]{new StudioToolTextField(artist),new StudioToolTextField(title),new StudioToolTextField(note),MainView.StudioButton("Speichern",()=>Safe(Store),true),MainView.StudioButton("Neu",Clear)});
