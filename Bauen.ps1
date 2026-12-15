@@ -20,17 +20,10 @@ if($PublishOrdner) {
  dotnet publish MusikboxWerkstatt.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:NuGetAudit=false -p:ToolsRoot=__Werkzeuge_separat__ -o $package
  if($LASTEXITCODE){throw 'Windows-Publish fehlgeschlagen.'}
 }
-$favoriteTool=Join-Path $package 'Werkzeuge/Apple-Favoriten'
-if(-not(Test-Path (Join-Path $favoriteTool 'Apple-Favoriten-Test.exe'))) {
- dotnet publish Diagnostics/AppleFavorites/AppleFavorites.csproj -c Release -r win-x64 --self-contained true -p:NuGetAudit=false -o $favoriteTool
- if($LASTEXITCODE){throw 'Apple-Favoriten-Werkzeug konnte nicht gebaut werden.'}
- Get-ChildItem $favoriteTool -Recurse -File -Filter *.exe | Where-Object Name -ne 'Apple-Favoriten-Test.exe' | Remove-Item
- if(Test-Path "$favoriteTool/runtimes"){Remove-Item "$favoriteTool/runtimes" -Recurse -Force}
- Copy-Item Diagnostics/AppleFavorites/*LICENSE.txt,Diagnostics/AppleFavorites/LGPL-2.1.txt,Diagnostics/AppleFavorites/DRITTKOMPONENTEN.txt $favoriteTool/
-}
 $toolTarget=Join-Path $package 'Werkzeuge'
 New-Item -ItemType Directory -Force $toolTarget | Out-Null
-Copy-Item (Join-Path $WerkzeugePfad '*') $toolTarget -Recurse -Force
+Get-ChildItem -LiteralPath $WerkzeugePfad | Where-Object { $_.Name -in @('ffmpeg','fpcalc','freac','mp3gain','whisper','yt-dlp','sherpa-onnx','licenses','manifest.json') } | ForEach-Object {Copy-Item -LiteralPath $_.FullName -Destination $toolTarget -Recurse -Force}
+& "$PSScriptRoot/BuildApple.ps1" -Target $toolTarget
 if(-not(Test-Path "$toolTarget/mp3gain/mp3gain.exe" -PathType Leaf)){throw 'MP3Gain fehlt am vorgesehenen Paketpfad.'}
 foreach($dir in @('Daten','Dokumentation','Quellcode')){New-Item -ItemType Directory (Join-Path $package $dir) -Force | Out-Null}
 $source=Join-Path $package 'Quellcode'

@@ -18,6 +18,7 @@ internal static class Program
         if (args.Length == 3 && args[0] == "--favorite") return TrialRunner.Run(args[1], int.Parse(args[2]));
         if (args.Length == 2 && args[0] == "--capture") return Capture(args[1]);
         if (args.Length == 2 && args[0] == "--selftest") return SelfTests.Run(args[1]);
+        if(args.Length!=0)return 2;
         ApplicationConfiguration.Initialize();
         Application.Run(new ProbeForm());
         return 0;
