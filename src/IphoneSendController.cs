@@ -38,7 +38,7 @@ namespace Musikbox {
    var coverJobs=jobs.Where(j=>j.Command=="--cover").ToList();
    var albumJobs=PrepareIphoneAlbumCovers(songs,root).ToList();
    jobs.AddRange(albumJobs);
-   var dialog=new IphoneTransferView("an iPhone senden",songs.Count+" ausgewählte Titel · iPhone per USB anschließen und entsperren.\r\nFür den vollständigen Versand „MP3-Dateien“ wählen. Vorhandene MP3s werden übersprungen. Für ein abweichendes Ordnerbild zusätzlich „Albumcover mit Testtitel prüfen“ wählen.",songs.Count==1?coverJobs.FirstOrDefault()?.Preview:null);iphoneDialog=dialog;{
+   var dialog=new IphoneTransferView("an iPhone senden",songs.Count+" ausgewählte Titel · iPhone per USB anschließen und entsperren.\r\nVorhandene MP3s werden übersprungen. Beim Versand eines vollständigen Ordners mit einem Album wird das Ordnerbild automatisch geprüft. Bei Bedarf wird kurz ein Testtitel angelegt und wieder entfernt.",songs.Count==1?coverJobs.FirstOrDefault()?.Preview:null);iphoneDialog=dialog;{
     var status=dialog.Status;var start=dialog.StartTransfer;var close=dialog.CloseTransfer;var reportOpen=dialog.OpenReport;start.Text="An iPhone senden";
     dialog.Files.Text="MP3-Dateien ("+audioIndex+")";dialog.Files.Checked=false;
     dialog.Favorites.Text="Favoriten ("+items.Count+")";dialog.Favorites.Enabled=dialog.Favorites.Checked=items.Count>0;
@@ -55,15 +55,32 @@ namespace Musikbox {
      dialog.AlbumCovers.Enabled=albumJobs.Count>0;dialog.ChooseCover.Enabled=!test&&songs.Count==1;
      updateStart();
     };
-    dialog.Files.CheckedChanged+=(s,e)=>{if(!dialog.Files.Checked&&dialog.AlbumCoverTrial.Checked)dialog.Favorites.Checked=dialog.Covers.Checked=false;dialog.Covers.Text=dialog.Files.Checked?"Cover neuer MP3s automatisch":"Titelcover ("+jobs.Count(j=>j.Command=="--cover"&&!j.AlbumCover)+")";updateOptions();};
+    var chosen=new HashSet<Song>(songs);
+    bool fullFolder=albumJobs.Count==1 && p.Folders.Any(f=>f.Songs.Count==chosen.Count && chosen.SetEquals(f.Songs));
+    bool automatic=false,changing=false;
+    dialog.Files.CheckedChanged+=(s,e)=>{
+     changing=true;
+     try{
+      if(dialog.Files.Checked && albumJobs.Count==1 && (fullFolder || dialog.AlbumCovers.Checked)){
+       automatic=!dialog.AlbumCoverTrial.Checked;
+       dialog.AlbumCoverTrial.Checked=true;
+      }else if(!dialog.Files.Checked && automatic){
+       dialog.AlbumCoverTrial.Checked=false;
+       dialog.AlbumCovers.Checked=false;
+       automatic=false;
+      }
+     }finally{changing=false;}
+     if(!dialog.Files.Checked&&dialog.AlbumCoverTrial.Checked)dialog.Favorites.Checked=dialog.Covers.Checked=false;
+     dialog.Covers.Text=dialog.Files.Checked?"Cover neuer MP3s automatisch":"Titelcover ("+jobs.Count(j=>j.Command=="--cover"&&!j.AlbumCover)+")";updateOptions();};
     dialog.Favorites.CheckedChanged+=(s,e)=>updateStart();dialog.Covers.CheckedChanged+=(s,e)=>updateStart();
-    dialog.AlbumCovers.CheckedChanged+=(s,e)=>{if(!dialog.AlbumCovers.Checked)dialog.AlbumCoverTrial.Checked=false;updateOptions();};
+    dialog.AlbumCovers.CheckedChanged+=(s,e)=>{if(!dialog.AlbumCovers.Checked)dialog.AlbumCoverTrial.Checked=false;else if(dialog.Files.Checked&&albumJobs.Count==1)dialog.AlbumCoverTrial.Checked=true;updateOptions();};
     dialog.AlbumCoverTrial.CheckedChanged+=(s,e)=>{
+     if(!changing)automatic=false;
      if(dialog.AlbumCoverTrial.Checked){
       dialog.AlbumCovers.Checked=true;
       if(!dialog.Files.Checked)dialog.Favorites.Checked=dialog.Covers.Checked=false;
       status.Text="Für das Albumcover wird bei Bedarf ein kurzer Testtitel hinzugefügt, anschließend entfernt und das Ergebnis geprüft.";
-     }
+     }else status.Text="Testtitel deaktiviert.";
      updateOptions();
     };
     updateOptions();
