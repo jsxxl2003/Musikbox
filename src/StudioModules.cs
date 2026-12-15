@@ -17,7 +17,7 @@ namespace Musikbox {
    var log=ModuleLog(panel);var display=new GainProgressView{Name="MP3Gain-Fortschritt",Dock=DockStyle.Top,Height=0,Visible=false};panel.Controls.Add(display);display.BringToFront();var actions=new List<Control>();
    Action<string> perform=async mode=>{
     if(busy)return;var songs=SelectedSongs();if(songs.Count==0){AppMessage.Show(v,"Bitte MP3-Titel in der zentralen Liste auswählen.");return;}
-    double db=(double)target.Value;display.Height=54;display.Visible=true;display.ShowProgress(new GainProgress{Total=songs.Count,File=songs[0].Artist+" - "+songs[0].Title,Phase="Vorbereiten"});log.Clear();v.RefreshStudioLibrary();
+    double db=(double)target.Value;display.Height=display.RequiredHeight;display.Visible=true;display.ShowProgress(new GainProgress{Total=songs.Count,File=songs[0].Artist+" - "+songs[0].Title,Phase="Vorbereiten"});log.Clear();v.RefreshStudioLibrary();
     foreach(var control in actions)control.Enabled=false;PlaybackInfo resume=null;Song resumeSong=playerSong;
     try{
      if(mode!="Analyse"&&mode!="Albumanalyse"&&playerSong!=null&&songs.Contains(playerSong)){resume=playback.Read();playerTimer.Stop();playback.Stop();}

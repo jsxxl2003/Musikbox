@@ -38,7 +38,7 @@ namespace Musikbox {
    var coverJobs=jobs.Where(j=>j.Command=="--cover").ToList();
    var albumJobs=PrepareIphoneAlbumCovers(songs,root).ToList();
    jobs.AddRange(albumJobs);
-   var dialog=new IphoneTransferView("an iPhone senden",songs.Count+" ausgewählte Titel · iPhone per USB anschließen und entsperren.\r\nDas Albumcover wird getrennt geprüft. Apple Music kann es aus einem bereits identischen Titelcover übernehmen.",songs.Count==1?coverJobs.FirstOrDefault()?.Preview:null);iphoneDialog=dialog;{
+   var dialog=new IphoneTransferView("an iPhone senden",songs.Count+" ausgewählte Titel · iPhone per USB anschließen und entsperren.\r\nFür den vollständigen Versand „MP3-Dateien“ wählen. Vorhandene MP3s werden übersprungen. Für ein abweichendes Ordnerbild zusätzlich „Albumcover mit Testtitel prüfen“ wählen.",songs.Count==1?coverJobs.FirstOrDefault()?.Preview:null);iphoneDialog=dialog;{
     var status=dialog.Status;var start=dialog.StartTransfer;var close=dialog.CloseTransfer;var reportOpen=dialog.OpenReport;start.Text="An iPhone senden";
     dialog.Files.Text="MP3-Dateien ("+audioIndex+")";dialog.Files.Checked=false;
     dialog.Favorites.Text="Favoriten ("+items.Count+")";dialog.Favorites.Enabled=dialog.Favorites.Checked=items.Count>0;
@@ -48,20 +48,21 @@ namespace Musikbox {
     dialog.AlbumCoverTrial.Visible=albumJobs.Count==1;
     Action updateStart=()=>start.Enabled=dialog.Files.Checked||(dialog.Favorites.Checked&&dialog.Favorites.Enabled)||(dialog.Covers.Checked&&dialog.Covers.Enabled)||(dialog.AlbumCovers.Checked&&dialog.AlbumCovers.Enabled);
     Action updateOptions=()=>{
-     bool test=dialog.AlbumCoverTrial.Checked;
-     dialog.AlbumCoverTrial.Enabled=dialog.AlbumCovers.Checked&&albumJobs.Count==1;
-     dialog.Files.Enabled=!test;dialog.Favorites.Enabled=!test&&items.Count>0;
+     bool test=dialog.AlbumCoverTrial.Checked&&!dialog.Files.Checked;
+     dialog.AlbumCoverTrial.Enabled=albumJobs.Count==1;
+     dialog.Files.Enabled=true;dialog.Favorites.Enabled=!test&&items.Count>0;
      dialog.Covers.Enabled=!test&&!dialog.Files.Checked&&jobs.Any(j=>j.Command=="--cover"&&!j.AlbumCover);
      dialog.AlbumCovers.Enabled=albumJobs.Count>0;dialog.ChooseCover.Enabled=!test&&songs.Count==1;
      updateStart();
     };
-    dialog.Files.CheckedChanged+=(s,e)=>{dialog.Covers.Text=dialog.Files.Checked?"Cover neuer MP3s automatisch":"Titelcover ("+jobs.Count(j=>j.Command=="--cover"&&!j.AlbumCover)+")";updateOptions();};
+    dialog.Files.CheckedChanged+=(s,e)=>{if(!dialog.Files.Checked&&dialog.AlbumCoverTrial.Checked)dialog.Favorites.Checked=dialog.Covers.Checked=false;dialog.Covers.Text=dialog.Files.Checked?"Cover neuer MP3s automatisch":"Titelcover ("+jobs.Count(j=>j.Command=="--cover"&&!j.AlbumCover)+")";updateOptions();};
     dialog.Favorites.CheckedChanged+=(s,e)=>updateStart();dialog.Covers.CheckedChanged+=(s,e)=>updateStart();
     dialog.AlbumCovers.CheckedChanged+=(s,e)=>{if(!dialog.AlbumCovers.Checked)dialog.AlbumCoverTrial.Checked=false;updateOptions();};
     dialog.AlbumCoverTrial.CheckedChanged+=(s,e)=>{
      if(dialog.AlbumCoverTrial.Checked){
-      dialog.Files.Checked=dialog.Favorites.Checked=dialog.Covers.Checked=false;
-      status.Text="Die Werkstatt prüft nur das Albumcover. Bei Bedarf wird kurz ein Testtitel hinzugefügt und anschließend entfernt.";
+      dialog.AlbumCovers.Checked=true;
+      if(!dialog.Files.Checked)dialog.Favorites.Checked=dialog.Covers.Checked=false;
+      status.Text="Für das Albumcover wird bei Bedarf ein kurzer Testtitel hinzugefügt, anschließend entfernt und das Ergebnis geprüft.";
      }
      updateOptions();
     };
@@ -126,7 +127,11 @@ namespace Musikbox {
       v.Status.Text="Übertragung abgebrochen · "+verified+" / "+selected.Count+" Blöcke geprüft.";
       status.Text=v.Status.Text+"\r\nBereits übertragene Dateien bleiben auf dem iPhone.\r\nBericht: "+root;
       if(!dialog.Visible)dialog.Show(v);dialog.Activate();
-     }catch(Exception ex){status.Text=verified+" / "+selected.Count+" Übertragungsschritte bestätigt.\r\n"+ex.Message+"\r\nBericht: "+root;v.Status.Text="iPhone-Übertragung unvollständig: "+ex.Message;if(!dialog.Visible)dialog.Show(v);dialog.Activate();}
+     }catch(Exception ex){
+      if(!albumTrial && verified==selected.Count-1 && selected.Last().AlbumCover && ex.Message.Contains("kein zugehöriger MP3-Titel")){
+       status.Text=(verified>0?"Alle übrigen Schritte bestätigt. ":"")+"Albumcover unverändert.\r\n\r\nKein Titel auf dem iPhone trägt dieses Bild. Die Titelcover bleiben erhalten.\r\n\r\nFür einen separaten Versuch nur „Albumcover“ und „Albumcover mit Testtitel prüfen“ wählen und erneut senden. Dabei wird kurz ein Testtitel angelegt.\r\n\r\nBericht: "+root;
+       v.Status.Text="Albumcover unverändert · Titelcover bleiben erhalten";
+      }else{status.Text=verified+" / "+selected.Count+" Übertragungsschritte bestätigt.\r\n"+ex.Message+"\r\nBericht: "+root;v.Status.Text="iPhone-Übertragung unvollständig: "+ex.Message;}if(!dialog.Visible)dialog.Show(v);dialog.Activate();}
      finally{
       dialog.CancelTransfer.Enabled=false;progressTimer.Stop();transferWatch.Stop();activeRoot=null;
       dialog.TransferCount.Text=verified+" / "+selected.Count+" Schritte bestätigt";
