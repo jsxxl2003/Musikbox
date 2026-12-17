@@ -6,6 +6,38 @@ namespace Musikbox {
   protected override CreateParams CreateParams{get{var p=base.CreateParams;p.Style&=~StudioScrollbars.NativeStyles;return p;}}
   protected override void OnParentChanged(EventArgs e){base.OnParentChanged(e);StudioScrollbars.EnsureFrame(this);}
   protected override void SetVisibleCore(bool value){desiredVisible=value;if(Parent is StudioScrollFrame frame&&!frame.SynchronizingVisibility){frame.SetContentVisible(value);return;}base.SetVisibleCore(value);}
+  protected override void OnSortCompare(DataGridViewSortCompareEventArgs e)
+  {
+   base.OnSortCompare(e);
+   if (e.Handled || e.RowIndex1 < 0 || e.RowIndex2 < 0 ||
+       e.RowIndex1 >= Rows.Count || e.RowIndex2 >= Rows.Count)
+    return;
+
+   if (e.Column.Name == "Tracknummer")
+   {
+    e.SortResult = TrackSortNumber(e.CellValue1).CompareTo(TrackSortNumber(e.CellValue2));
+    e.Handled = true;
+   }
+   else if (e.Column.Name == "Interpret" && Columns.Contains("Titel"))
+   {
+    var comparer = StringComparer.CurrentCultureIgnoreCase;
+    int byArtist = comparer.Compare(Convert.ToString(e.CellValue1), Convert.ToString(e.CellValue2));
+    e.SortResult = byArtist != 0 ? byArtist : comparer.Compare(
+      Convert.ToString(Rows[e.RowIndex1].Cells["Titel"].Value),
+      Convert.ToString(Rows[e.RowIndex2].Cells["Titel"].Value));
+    e.Handled = true;
+   }
+  }
+
+  static int TrackSortNumber(object value)
+  {
+   string number = Convert.ToString(value);
+   int separator = number.IndexOf('/');
+   if (separator >= 0)
+    number = number.Substring(0, separator);
+   return int.TryParse(number, out int track) && track > 0 ? track : 0;
+  }
+
   int keyboardAnchor=-1;
   protected override bool ProcessCmdKey(ref Message message,Keys keyData){
    Keys key=keyData&Keys.KeyCode;if((keyData&Keys.Modifiers)==Keys.Shift&&(key==Keys.Up||key==Keys.Down)&&MultiSelect&&!IsCurrentCellInEditMode&&CurrentCell!=null){int current=CurrentCell.RowIndex;if(keyboardAnchor<0||keyboardAnchor>=Rows.Count)keyboardAnchor=current;int target=key==Keys.Down?Rows.GetNextRow(current,DataGridViewElementStates.Visible):Rows.GetPreviousRow(current,DataGridViewElementStates.Visible);if(target<0)return true;int column=CurrentCell.ColumnIndex;PreserveHorizontalPosition(()=>{CurrentCell=Rows[target].Cells[column];int first=Math.Min(keyboardAnchor,target),last=Math.Max(keyboardAnchor,target);foreach(DataGridViewRow row in Rows)if(row.Visible){bool selected=row.Index>=first&&row.Index<=last;if(row.Selected!=selected)row.Selected=selected;}});return true;}if((keyData&Keys.Modifiers)!=Keys.Shift)keyboardAnchor=-1;return base.ProcessCmdKey(ref message,keyData);
