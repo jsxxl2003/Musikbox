@@ -32,8 +32,11 @@ static class Interaction75 {
   var from=grid.GetCellDisplayRectangle(grid.Columns["Favorit"].Index,-1,true);var to=grid.GetCellDisplayRectangle(grid.Columns["Interpret"].Index,-1,true);
   Check(from.Width>30&&to.Width>30,"Beide Spaltenköpfe für echten Mauszug sichtbar");
   var start=grid.PointToScreen(new Point(from.Left+from.Width/2,from.Top+from.Height/2));var end=grid.PointToScreen(new Point(to.Right-10,to.Top+to.Height/2));
-  Cursor.Position=start;Pump();mouse_event(2,0,0,0,UIntPtr.Zero);Pump();
-  try{for(int step=1;step<=20;step++){Cursor.Position=new Point(start.X+(end.X-start.X)*step/20,start.Y);Pump();System.Threading.Thread.Sleep(12);}}finally{mouse_event(4,0,0,0,UIntPtr.Zero);Pump();}
+  Cursor.Position=start;Pump();
+  // Native header dragging can run its own message loop. Drive the physical
+  // mouse independently so mouse-up is delivered even inside that loop.
+  var driver=System.Threading.Tasks.Task.Run(()=>{mouse_event(2,0,0,0,UIntPtr.Zero);try{System.Threading.Thread.Sleep(100);for(int step=1;step<=20;step++){Cursor.Position=new Point(start.X+(end.X-start.X)*step/20,start.Y);System.Threading.Thread.Sleep(25);}}finally{mouse_event(4,0,0,0,UIntPtr.Zero);}});
+  Wait(()=>driver.IsCompleted);driver.GetAwaiter().GetResult();Pump();
   Console.WriteLine("Spaltenzug: Favorit="+grid.Columns["Favorit"].DisplayIndex+", Interpret="+grid.Columns["Interpret"].DisplayIndex);
   Check(grid.Columns["Favorit"].DisplayIndex>grid.Columns["Interpret"].DisplayIndex,"Spaltenkopf mit gehaltener linker Maustaste nach rechts verschoben");
   Check(grid.SelectedRows.Count==selected.Length&&selected.All(song=>grid.SelectedRows.Cast<DataGridViewRow>().Any(r=>r.Tag==song)),"Spaltenverschieben erhält Mehrfachauswahl");
