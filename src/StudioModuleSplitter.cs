@@ -13,8 +13,8 @@ namespace Musikbox {
   void InstallListDivider(){
    try{var saved=WorkspaceLayout.Load(layoutFile);if(saved?.ModuleHeights!=null)foreach(var entry in saved.ModuleHeights)if(entry.Value>=48&&entry.Value<=4000)moduleHeights[entry.Key]=entry.Value;}catch{/* Existing layout recovery remains in LoadPaneLayout. */}
    listDivider=new StudioListDivider{Visible=false};studioCenter.Controls.Add(listDivider);studioTips.SetToolTip(listDivider,"Linke Maustaste halten und ziehen · Höhe wird für diesen Bereich gespeichert");
-   listDivider.MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Left||!AdjustableList)return;dividerPage=HeightKey;dividerStartY=listDivider.PointToScreen(e.Location).Y;dividerStartHeight=ModuleHost.Height;resizingList=true;listDivider.Capture=true;};
-   listDivider.MouseMove+=(s,e)=>{if(!resizingList||!listDivider.Capture||dividerPage!=HeightKey)return;int delta=listDivider.PointToScreen(e.Location).Y-dividerStartY;int height=ClampModuleHeight(dividerStartHeight+delta,studioCenter.Height);moduleHeights[dividerPage]=(int)Math.Round(height/StudioScale);LayoutStudio();studioCenter.Invalidate(true);studioCenter.Update();};
+   listDivider.MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Left||!AdjustableList)return;dividerPage=HeightKey;dividerStartY=Control.MousePosition.Y;dividerStartHeight=ModuleHost.Height;resizingList=true;listDivider.Capture=true;};
+   listDivider.MouseMove+=(s,e)=>{if(!resizingList||!listDivider.Capture||dividerPage!=HeightKey)return;int delta=Control.MousePosition.Y-dividerStartY;int height=ClampModuleHeight(dividerStartHeight+delta,studioCenter.Height);moduleHeights[dividerPage]=(int)Math.Round(height/StudioScale);LayoutStudio();studioCenter.Invalidate(true);studioCenter.Update();};
    listDivider.MouseUp+=(s,e)=>{if(e.Button==MouseButtons.Left&&resizingList){resizingList=false;listDivider.Capture=false;SaveModuleHeights();}};
    listDivider.MouseCaptureChanged+=(s,e)=>{if(resizingList&&!listDivider.Capture){resizingList=false;SaveModuleHeights();}};
   }
