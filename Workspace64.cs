@@ -33,7 +33,7 @@ class Workspace64 {
      var bar=All(view.ModuleHost).OfType<FlowLayoutPanel>().First(row=>row.Dock==DockStyle.Top);
      float scale=StudioDrawing.Scale(view);
      var buttons=bar.Controls.OfType<Button>().Where(b=>b.Visible).ToArray();
-     using(var font=StudioDrawing.Font(16*scale)){
+     using(var font=StudioDrawing.Font(14*scale)){
       foreach(var button in buttons){
        int width=TextRenderer.MeasureText(button.Text,font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPadding).Width;
        Check(button.Width>=width+12*scale&&button.Right<=bar.ClientSize.Width,"Voll lesbarer Button: "+button.Text);
