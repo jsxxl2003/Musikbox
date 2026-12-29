@@ -1,0 +1,66 @@
+name: Musikbox 75 Chat-Download
+on:
+  push:
+    branches: [codex/chat-download-75]
+  workflow_dispatch:
+permissions:
+  actions: read
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Geprüftes Originalpaket abrufen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/jsxxl2003/Musikbox/actions/artifacts/18127943416/zip -o original.zip
+          echo 'fb55e155d4bd8f1b01f2201c9dda94343272685c4f2ada2f79f9eb89ffbbb7bb  original.zip' | sha256sum --check
+      - name: Zwei vollständig geprüfte ZIP-Teile erstellen
+        shell: python
+        run: |
+          import zipfile, hashlib, pathlib, json
+          root=pathlib.Path('delivery');root.mkdir()
+          with zipfile.ZipFile('original.zip') as source:
+              assert source.testzip() is None
+              files=[i for i in source.infolist() if not i.is_dir()]
+              assert len({i.filename for i in files})==len(files)
+              groups=[[],[]];weights=[0,0]
+              for info in sorted(files,key=lambda i:i.compress_size,reverse=True):
+                  part=0 if info.filename=='Musikbox-Werkstatt-Studio.exe' else min(range(2),key=lambda p:weights[p])
+                  groups[part].append(info);weights[part]+=info.compress_size
+              expected={};actual={}
+              note=('Musikbox-Werkstatt Studio v0.65.75\r\n\r\nBeide ZIP-Teile vollstaendig in denselben Ordner entpacken.\r\nDanach Musikbox-Werkstatt-Studio.exe starten.\r\nZusammen enthalten beide Teile unveraendert alle Dateien des geprueften Komplettpakets.\r\n').encode('utf-8-sig')
+              for part,items in enumerate(groups,1):
+                  target=root/f'MW-065-75-Teil-{part}.zip'
+                  with zipfile.ZipFile(target,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as output:
+                      for info in items:
+                          data=source.read(info.filename)
+                          expected[info.filename]=hashlib.sha256(data).hexdigest()
+                          output.writestr(info,data)
+                      output.writestr('ZUERST-LESEN.txt',note)
+                  with zipfile.ZipFile(target) as check:
+                      assert check.testzip() is None
+                      for info in check.infolist():
+                          if info.filename!='ZUERST-LESEN.txt':
+                              assert info.filename not in actual
+                              actual[info.filename]=hashlib.sha256(check.read(info.filename)).hexdigest()
+                  assert target.stat().st_size<480_000_000
+                  print(target.name,target.stat().st_size,'Bytes; SHA256',hashlib.sha256(target.read_bytes()).hexdigest())
+              assert actual==expected and len(actual)==len(files)
+              print('BESTANDEN:',len(files),'Originaldateien vollstaendig und byteidentisch enthalten.')
+              for info in source.infolist():
+                  if info.is_dir():
+                      with zipfile.ZipFile(root/'MW-065-75-Teil-1.zip','a') as output:output.writestr(info,b'')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MW-065-75-Chat-Teil-1
+          path: delivery/MW-065-75-Teil-1.zip
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MW-065-75-Chat-Teil-2
+          path: delivery/MW-065-75-Teil-2.zip
+          compression-level: 0
+          if-no-files-found: error
