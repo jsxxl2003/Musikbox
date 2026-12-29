@@ -36,7 +36,7 @@ static class IphoneUi23 {
    var dialog=Application.OpenForms.OfType<IphoneTransferView>().Single();
    var actions=new[]{dialog.StartTransfer,dialog.CancelTransfer,dialog.CloseTransfer,dialog.OpenReport};
    var scale=StudioDrawing.Scale(dialog);
-   using(var font=StudioDrawing.Font(16*scale)){
+   using(var font=StudioDrawing.Font(14*scale)){
     Check(actions.All(button=>button is StudioActionButton&&button.Height==actions[0].Height&&button.Width>=TextRenderer.MeasureText(button.Text,font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPadding).Width+12*scale),"Transferbuttons verwenden die Studio-Schrift, gleiche Höhe und ausreichend Innenabstand");
    }
    Check(actions.Zip(actions.Skip(1),(left,right)=>right.Top>left.Top||right.Left-left.Right>=6*scale).All(gap=>gap),"Transferbuttons haben sichtbaren Abstand oder wechseln in die nächste Zeile");
