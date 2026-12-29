@@ -404,3 +404,5 @@ Verbindliche Nutzervorgabe: bestehende Mehrfachauswahl bei Rechtsklick erhalten;
 Basis: Commit 38c0f53db0f4dade45badad362e9cc98be9fe74b (vollständige v0.65.74), ergänzt um den bereits ausgelieferten Sortiervergleich aus v0.65.68. Keine Änderungen am funktionierenden iPhone-Übertragungsweg. Bestehende Spalten, Auswahl, gemeinsame Titelliste und Anthrazit-/Violettgestaltung bleiben erhalten.
 
 Prüfungen im Windows-Build: vorhandene Regressionen und neue Interaction75-/AudioProgress75-Prüfungen. Kein physischer iPhone-Test für diese Oberflächenänderungen erforderlich oder behauptet.
+
+Ergänzung desselben Nutzerauftrags: Verschieben der Spaltenüberschriften mit gehaltener linker Maustaste zuverlässig machen. Speicherung der Spaltenanordnung erfolgt gesammelt nach Abschluss der internen Umordnung; echter Windows-Mauszug prüft Reihenfolge, Auswahl, Bildlauf, Bereichswechsel und Neustart.

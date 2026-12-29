@@ -2,6 +2,7 @@
 
 Projektstand: 29.12.2026. Grundlage ist der vollständige Quellstand v0.65.74 einschließlich Ordner-/Albumcover-Export, Wunschlisten und Importkorrekturen. Die in v0.65.68 ausgelieferte numerische Tracksortierung und alphabetische Titelsortierung innerhalb eines Interpreten bleiben enthalten.
 
+- Spaltenüberschriften lassen sich mit gehaltener linker Maustaste verschieben. Die vollständige Reihenfolge wird nach dem Verschieben einmal gespeichert, statt während der internen Umordnung viele Zwischenstände auf die Festplatte zu schreiben. Auswahl und Bildlauf bleiben erhalten.
 - Rechtsklick öffnet das Kontextmenü und erhält eine bestehende Mehrfachauswahl sowie deren aktive Zelle.
 - Doppelklick auf das Cover bei „Aktueller Titel“ öffnet das Singlecover aus den Titelinformationen bzw. der MP3. Ein Ordner-/Albumcover wird dort nicht ersatzweise verwendet. Suche und lokale Bildauswahl werden erst mit „Übernehmen“ gespeichert.
 - Die violette Trennkante direkt über der Titelliste lässt sich mit gehaltener linker Maustaste nach oben oder unten ziehen. MP3-Tag-Editierung, Lautstärkeanpassung, Musikschneiden und Audiobearbeitung speichern jeweils ihre eigene Höhe in Daten/Fensterlayout.json. Es entstehen keine zusätzlichen Scrollflächen im Werkzeugbereich.
