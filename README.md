@@ -1,3 +1,18 @@
+# Musikbox-Werkstatt Studio v0.65.75
+
+Projektstand: 29.12.2026. Grundlage ist der vollständige Quellstand v0.65.74 einschließlich Ordner-/Albumcover-Export, Wunschlisten und Importkorrekturen. Die in v0.65.68 ausgelieferte numerische Tracksortierung und alphabetische Titelsortierung innerhalb eines Interpreten bleiben enthalten.
+
+- Rechtsklick öffnet das Kontextmenü und erhält eine bestehende Mehrfachauswahl sowie deren aktive Zelle.
+- Doppelklick auf das Cover bei „Aktueller Titel“ öffnet das Singlecover aus den Titelinformationen bzw. der MP3. Ein Ordner-/Albumcover wird dort nicht ersatzweise verwendet. Suche und lokale Bildauswahl werden erst mit „Übernehmen“ gespeichert.
+- Die violette Trennkante direkt über der Titelliste lässt sich mit gehaltener linker Maustaste nach oben oder unten ziehen. MP3-Tag-Editierung, Lautstärkeanpassung, Musikschneiden und Audiobearbeitung speichern jeweils ihre eigene Höhe in Daten/Fensterlayout.json. Es entstehen keine zusätzlichen Scrollflächen im Werkzeugbereich.
+- Musikschneiden und Audiobearbeitung zeigen verarbeitete Dateien, Gesamtzahl, Prozent, laufenden Titel und Laufzeit. Abbruch und Fehler bleiben erkennbar. Ausgabedateien entstehen weiterhin als Kopien; der vollständige Abschluss wird erst nach Bereitstellung des Ausgabeordners angezeigt.
+
+Die Änderung betrifft keine iPhone-Übertragungslogik. Neue Windows-Regressionsprüfungen: Interaction75 (echte Mausnachrichten, Kontextmenü, Cover-Doppelklick, getrennte Höhen und Neustart) sowie AudioProgress75 (echtes FFmpeg/fre:ac, sichtbare Fortschrittsanzeige und unveränderte Quelldateien). Die Testergebnisse werden im Komplettpaket mitgeliefert.
+
+Start: ZIP vollständig entpacken und Musikbox-Werkstatt-Studio.exe im Hauptordner starten. Programm, Werkzeuge, Daten, Dokumentation und Quellcode gehören zum portablen Paket.
+
+---
+
 # Musikbox-Werkstatt Studio v0.65.48
 
 C# / .NET 8 / Windows Forms, portable Windows x64. Grundlage: GitHub `jsxxl2003/Musikbox`, `main`, Ausgangscommit `0e4bff9`. Das bestehende Anthrazit-Lila-Studio und die gemeinsame Titelliste bleiben erhalten.

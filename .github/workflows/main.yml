@@ -1,7 +1,7 @@
 name: Musikbox-Werkstatt Windows Build
 on:
   push:
-    branches: [main, entwicklung/kompakte-listenhoehe-06548, entwicklung/dateiname-tag-korrektur]
+    branches: [codex/auswahl-cover-audiowerkzeuge-75, main, entwicklung/kompakte-listenhoehe-06548, entwicklung/dateiname-tag-korrektur]
   workflow_dispatch:
 concurrency:
   group: musikbox-${{ github.ref }}
@@ -21,8 +21,9 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          # Windows build 309 produced v0.65.54. A retry keeps its run number.
-          $build = 54 + ([int]$env:GITHUB_RUN_NUMBER - 309)
+          # Keep the published package aligned with its source version, including retries.
+          $packageSourceVersion = ([xml](Get-Content MusikboxWerkstatt.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $build = [int]$packageSourceVersion.Split('.')[-1]
           $version = "0.65.$build"
           $assemblyVersion = "$version.0"
           $projectPath = 'MusikboxWerkstatt.csproj'
@@ -49,6 +50,11 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force qs-output | Out-Null
           dotnet run --project v064/IphoneUi23.csproj -c Release -p:NuGetAudit=false 2>&1 | Tee-Object qs-output/IphoneUi23.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Auswahl, Singlecover und individuelle Listenhöhen
+        shell: pwsh
+        run: |
+          dotnet run --project v064/Interaction75.csproj -c Release -p:NuGetAudit=false 2>&1 | Tee-Object qs-output/Interaction75.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Apple-Favoriten-Werkzeug und Protokollpruefung
         shell: pwsh
@@ -127,6 +133,11 @@ jobs:
         shell: pwsh
         run: |
           dotnet run --project v064/GainProgress13.csproj -c Release -p:NuGetAudit=false -- "$env:RUNNER_TEMP/MW-Werkzeuge/mp3gain/mp3gain.exe" "$env:RUNNER_TEMP/MW-Werkzeuge/ffmpeg/ffmpeg.exe" 2>&1 | Tee-Object qs-output/GainProgress13.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Echte Audioverarbeitung mit Fortschrittsanzeige
+        shell: pwsh
+        run: |
+          dotnet run --project v064/Interaction75.csproj -c Release -p:NuGetAudit=false -- "$env:RUNNER_TEMP/MW-Werkzeuge/ffmpeg/ffmpeg.exe" "$env:RUNNER_TEMP/MW-Werkzeuge/freac/freaccmd.exe" 2>&1 | Tee-Object qs-output/AudioProgress75.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Nur fehlendes Sherpa-Sprachmodell ergänzen
         shell: pwsh

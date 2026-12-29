@@ -395,3 +395,12 @@ Aktueller Nutzerauftrag ersetzt Einzelhöhen: alle Ansichten mit Titelliste erha
 ## v0.65.48 – Leerraum unter Audiobearbeitung entfernen
 
 196-Pixel-Mindesthöhe und zusätzliche bevorzugte/Containerhöhe entfernt. Gemeinsame Werkzeughöhe aus tatsächlicher Unterkante sichtbarer Bedienelemente der Audio-Referenz plus acht logischen Pixeln berechnen. Identische Listenoberkante und obere Bereiche ohne Scrollen erhalten. Windows-Test prüft zusätzlich maximal 24 logische Pixel Restabstand unter Audio-Buttons. Export und YouTube unverändert.
+
+
+## v0.65.75 – Bedienkorrekturen vom 29.12.2026
+
+Verbindliche Nutzervorgabe: bestehende Mehrfachauswahl bei Rechtsklick erhalten; Titelcover statt Albumcover beim Doppelklick rechts oben; Werkzeug-/Listenhöhe pro Audiobereich durch Ziehen individuell verstellbar und dauerhaft gespeichert; Fortschritt bei Musikschneiden und Audiobearbeitung sichtbar wie bei MP3Gain. Diese individuelle Höhenverstellung ersetzt die frühere starre gemeinsame Höhe in diesen Audiobereichen.
+
+Basis: Commit 38c0f53db0f4dade45badad362e9cc98be9fe74b (vollständige v0.65.74), ergänzt um den bereits ausgelieferten Sortiervergleich aus v0.65.68. Keine Änderungen am funktionierenden iPhone-Übertragungsweg. Bestehende Spalten, Auswahl, gemeinsame Titelliste und Anthrazit-/Violettgestaltung bleiben erhalten.
+
+Prüfungen im Windows-Build: vorhandene Regressionen und neue Interaction75-/AudioProgress75-Prüfungen. Kein physischer iPhone-Test für diese Oberflächenänderungen erforderlich oder behauptet.
