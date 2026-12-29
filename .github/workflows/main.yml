@@ -138,7 +138,7 @@ jobs:
       - name: Echte Audioverarbeitung mit Fortschrittsanzeige
         shell: pwsh
         run: |
-          dotnet run --project v064/Interaction75.csproj -c Release -p:NuGetAudit=false -- "$env:RUNNER_TEMP/MW-Werkzeuge/ffmpeg/ffmpeg.exe" "$env:RUNNER_TEMP/MW-Werkzeuge/freac/freaccmd.exe" 2>&1 | Tee-Object qs-output/AudioProgress75.txt
+          dotnet exec v064/bin/Release/net8.0-windows/win-x64/Interaction75.dll "$env:RUNNER_TEMP/MW-Werkzeuge/ffmpeg/ffmpeg.exe" "$env:RUNNER_TEMP/MW-Werkzeuge/freac/freaccmd.exe" 2>&1 | Tee-Object qs-output/AudioProgress75.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Nur fehlendes Sherpa-Sprachmodell ergänzen
         shell: pwsh
