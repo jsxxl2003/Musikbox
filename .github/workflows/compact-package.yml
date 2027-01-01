@@ -50,6 +50,8 @@ jobs:
           $runtime=Get-Content "$env:PACKAGE_ROOT/Programm/Apple-Favoriten-Test.runtimeconfig.json" -Raw|ConvertFrom-Json
           $v=($runtime.runtimeOptions.includedFrameworks|Where-Object name -eq 'Microsoft.NETCore.App').version
           $template=Join-Path $env:USERPROFILE ".nuget/packages/microsoft.netcore.app.host.win-x64/$v/runtimes/win-x64/native/apphost.exe"
+          if(-not(Test-Path $template)){$template=Join-Path (Split-Path (Get-Command dotnet).Source) "packs/Microsoft.NETCore.App.Host.win-x64/$v/runtimes/win-x64/native/apphost.exe"}
+          if(-not(Test-Path $template)){throw "SDK-Apphostvorlage fehlt: $template"}
           dotnet msbuild Packaging/SharedHost.proj -t:PatchHost "-p:Template=$template" "-p:Exe=$env:PACKAGE_ROOT/Werkzeuge/Apple-Favoriten/Apple-Favoriten-Test.exe" "-p:Dll=$env:PACKAGE_ROOT/Programm/Apple-Favoriten-Test.dll" -nologo -v:minimal
           if($LASTEXITCODE){throw 'Gemeinsamer Helper-Apphost fehlgeschlagen.'}
           foreach($file in @(git ls-files)){
