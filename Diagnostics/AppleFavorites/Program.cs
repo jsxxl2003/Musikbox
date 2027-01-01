@@ -117,7 +117,7 @@ internal sealed class ProbeForm : Form
         run.Enabled = false; clear.Enabled = false; open.Enabled = false; cancel.Enabled = true; cancelled = false;
         try
         {
-            root = Path.Combine(AppContext.BaseDirectory, "Ergebnisse");
+            root = Path.Combine(Path.GetDirectoryName(Environment.ProcessPath), "Ergebnisse");
             Directory.CreateDirectory(root);
             folder = Path.Combine(root, DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss-fff"));
             Directory.CreateDirectory(folder);

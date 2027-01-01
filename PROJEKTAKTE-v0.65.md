@@ -406,3 +406,10 @@ Basis: Commit 38c0f53db0f4dade45badad362e9cc98be9fe74b (vollständige v0.65.74),
 Prüfungen im Windows-Build: vorhandene Regressionen und neue Interaction75-/AudioProgress75-Prüfungen. Kein physischer iPhone-Test für diese Oberflächenänderungen erforderlich oder behauptet.
 
 Ergänzung desselben Nutzerauftrags: Verschieben der Spaltenüberschriften mit gehaltener linker Maustaste zuverlässig machen. Speicherung der Spaltenanordnung erfolgt gesammelt nach Abschluss der internen Umordnung; echter Windows-Mauszug prüft Reihenfolge, Auswahl, Bildlauf, Bereichswechsel und Neustart.
+
+
+## Kompakte Paketrevision v0.65.75 – 01.01.2027
+
+Nutzerauftrag: ganzes Paket auf notwendige Dateien und Ordner prüfen und verkleinern; normale WinZip-kompatible ZIP-Ausgabe bevorzugt. Ausgangsbasis bleibt der vollständige getestete Stand 1941b18109f7d4673641169a9f8a0e6303d6cde1. Keine Funktionen stillschweigend entfernen. Audio-/Video- und Sprachwerkzeuge bleiben vollständig nutzbar. Entwicklungspaket mit sämtlichen ausgelagerten Quellen separat liefern.
+
+Messung des Ausgangsarchivs: 2.768 Dateien, 1.342.730.657 Bytes unkomprimiert; Anwendungscode 781.824 Bytes. Identifiziert: 99.082.711 Bytes 32-Bit-VLC, 459 inhaltlich identische doppelte Laufzeitdateien des USB-Helfers (168.018.104 Bytes), unnötige Fremdarchitekturen, separat aufzubewahrende Entwicklerquellen. Native Start-/Funktionsprüfungen nach Bereinigung sind verbindlich; Entpacken allein gilt nicht als Starttest.

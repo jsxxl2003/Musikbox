@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><TargetFramework>net8.0-windows</TargetFramework></PropertyGroup>
+ <Target Name="PatchHost">
+  <CreateAppHost AppHostSourcePath="$(Template)" AppHostDestinationPath="$(Exe)" AppBinaryName="../../Programm/Apple-Favoriten-Test.dll" IntermediateAssembly="$(Dll)" WindowsGraphicalUserInterface="true" />
+ </Target>
+</Project>

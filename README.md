@@ -1,3 +1,15 @@
+# Kompakte Paketrevision zu Studio v0.65.75 – 01.01.2027
+
+Prüfauftrag: Dateibestand und Abhängigkeiten prüfen, Dateianzahl und Paketgröße senken, alle bestehenden Programmfunktionen erhalten. Das Programmpaket ist allein lauffähig. Entwicklerquellen und Drittanbieterquellarchive werden in einem separaten Entwicklungspaket mitgeliefert.
+
+Die Bereinigung ist als Skript in `Packaging/compact.py` nachvollziehbar. Entfernt werden ausschließlich Binärdateien fremder CPU-Architekturen; byteidentische .NET-Dateien des USB-Hilfsprogramms werden gemeinsam mit der Hauptanwendung genutzt. Die deutsche Oberfläche und neutralen englischen Frameworkressourcen bleiben vorhanden, zusätzliche Frameworkübersetzungen werden im Entwicklungspaket aufbewahrt. Mehrsprachige Spracherkennung und sämtliche x64-Codecs bleiben erhalten. Keine unkontrollierte Kürzung der .NET-Laufzeit.
+
+Prüfung: echte veröffentlichte EXE starten; USB-Hilfsprogramm ohne installiertes .NET starten und Selbsttests ausführen; native USB-Bibliotheken laden; VLC, WebView, Audio-Werkzeuge und beide lokalen Sprachwege prüfen; gewöhnliches Deflate-ZIP mit Windows entpacken und die dortige EXE starten. Entpackzeit und Dateibestand werden gemessen. Keine Behauptung eines Tests mit einem physisch angeschlossenen iPhone.
+
+Die eigentliche iPhone-Übertragungslogik, Titelliste und Gestaltung bleiben unverändert. Der Diagnoseordner des separaten USB-Hilfsprogramms bleibt bei seinem EXE-Pfad, auch wenn es die gemeinsame Laufzeit nutzt.
+
+---
+
 # Musikbox-Werkstatt Studio v0.65.75
 
 Projektstand: 29.12.2026. Grundlage ist der vollständige Quellstand v0.65.74 einschließlich Ordner-/Albumcover-Export, Wunschlisten und Importkorrekturen. Die in v0.65.68 ausgelieferte numerische Tracksortierung und alphabetische Titelsortierung innerhalb eines Interpreten bleiben enthalten.

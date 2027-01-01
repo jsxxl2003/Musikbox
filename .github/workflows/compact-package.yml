@@ -1,0 +1,134 @@
+name: Musikbox Kompaktpaket prüfen
+on:
+  push:
+    branches: [codex/paket-kompakt-75]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compact:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.428'
+      - name: Vollständiges geprüftes Ausgangspaket
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          curl.exe --fail --silent --show-error --location -H "Authorization: Bearer $env:GH_TOKEN" -H 'Accept: application/vnd.github+json' https://api.github.com/repos/jsxxl2003/Musikbox/actions/artifacts/18127943416/zip -o original.zip
+          if($LASTEXITCODE){throw 'Originaldownload fehlgeschlagen.'}
+          if((Get-FileHash original.zip -Algorithm SHA256).Hash -ne 'FB55E155D4BD8F1B01F2201C9DDA94343272685C4F2ADA2F79F9EB89FFBBB7BB'){throw 'Originalhash abweichend.'}
+          $target=Join-Path $env:RUNNER_TEMP 'Musikbox Kompakt'
+          $clock=[Diagnostics.Stopwatch]::StartNew();[IO.Compression.ZipFile]::ExtractToDirectory("$env:GITHUB_WORKSPACE/original.zip",$target);$clock.Stop()
+          "Original entpackt: $($clock.Elapsed.TotalSeconds) s" | Write-Host
+          $files=@(Get-ChildItem $target -Recurse -File)
+          @{files=$files.Count;bytes=($files|Measure-Object Length -Sum).Sum;extract_seconds=$clock.Elapsed.TotalSeconds}|ConvertTo-Json|Set-Content baseline.json
+          "PACKAGE_ROOT=$target" >> $env:GITHUB_ENV
+          "DEV_ROOT=$env:RUNNER_TEMP/Musikbox Entwicklung" >> $env:GITHUB_ENV
+      - name: Hilfsprogramm mit unverändertem Diagnoseordner vorbereiten
+        shell: pwsh
+        run: |
+          dotnet publish Diagnostics/AppleFavorites/AppleFavorites.csproj -c Release -r win-x64 --self-contained true -p:NuGetAudit=false -o "$env:RUNNER_TEMP/Apple-neu" -clp:ErrorsOnly
+          if($LASTEXITCODE){throw 'Helper-Build fehlgeschlagen.'}
+          $dest=Join-Path $env:PACKAGE_ROOT 'Werkzeuge/Apple-Favoriten'
+          Remove-Item $dest -Recurse -Force
+          New-Item $dest -ItemType Directory -Force|Out-Null
+          Copy-Item "$env:RUNNER_TEMP/Apple-neu/*" $dest -Recurse -Force
+          Get-ChildItem $dest -File -Filter *.exe | Where-Object Name -ne 'Apple-Favoriten-Test.exe' | Remove-Item
+          Copy-Item Diagnostics/AppleFavorites/*LICENSE.txt,Diagnostics/AppleFavorites/LGPL-2.1.txt,Diagnostics/AppleFavorites/DRITTKOMPONENTEN.txt $dest
+      - name: Begründete Paketbereinigung und gemeinsame Laufzeit
+        shell: pwsh
+        run: |
+          python Packaging/compact.py "$env:PACKAGE_ROOT" "$env:DEV_ROOT" baseline.json
+          if($LASTEXITCODE){throw 'Paketbereinigung fehlgeschlagen.'}
+          $runtime=Get-Content "$env:PACKAGE_ROOT/Programm/Apple-Favoriten-Test.runtimeconfig.json" -Raw|ConvertFrom-Json
+          $v=($runtime.runtimeOptions.includedFrameworks|Where-Object name -eq 'Microsoft.NETCore.App').version
+          $template=Join-Path $env:USERPROFILE ".nuget/packages/microsoft.netcore.app.host.win-x64/$v/runtimes/win-x64/native/apphost.exe"
+          dotnet msbuild Packaging/SharedHost.proj -t:PatchHost "-p:Template=$template" "-p:Exe=$env:PACKAGE_ROOT/Werkzeuge/Apple-Favoriten/Apple-Favoriten-Test.exe" "-p:Dll=$env:PACKAGE_ROOT/Programm/Apple-Favoriten-Test.dll" -nologo -v:minimal
+          if($LASTEXITCODE){throw 'Gemeinsamer Helper-Apphost fehlgeschlagen.'}
+          foreach($file in @(git ls-files)){
+            $dest=Join-Path "$env:DEV_ROOT/Quelltexte/Quellcode" $file
+            New-Item (Split-Path $dest) -ItemType Directory -Force|Out-Null
+            Copy-Item $file $dest -Force
+          }
+      - name: Echte Prüfung der veröffentlichten Werkzeuge und Spracherkennung
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop';New-Item qs-output -ItemType Directory -Force|Out-Null
+          $helper="$env:PACKAGE_ROOT/Werkzeuge/Apple-Favoriten/Apple-Favoriten-Test.exe"
+          $info=[Diagnostics.ProcessStartInfo]::new($helper);$info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.WorkingDirectory=$env:RUNNER_TEMP
+          $info.ArgumentList.Add('--selftest');$info.ArgumentList.Add("$env:GITHUB_WORKSPACE/qs-output/Apple.txt")
+          $info.Environment['DOTNET_ROOT']="$env:RUNNER_TEMP/Kein-dotnet";$info.Environment['DOTNET_ROOT_X64']="$env:RUNNER_TEMP/Kein-dotnet";$info.Environment['DOTNET_MULTILEVEL_LOOKUP']='0'
+          $p=[Diagnostics.Process]::Start($info)
+          if(-not $p.WaitForExit(90000)){$p.Kill($true);throw 'Helper-Test hängt.'}
+          if($p.ExitCode){throw 'Helper-Selbsttest fehlgeschlagen.'}
+          Get-Content qs-output/Apple.txt|Select-Object -Last 3
+          & "$env:PACKAGE_ROOT/Werkzeuge/ffmpeg/ffmpeg.exe" -hide_banner -nostdin -v error -f lavfi -i sine=frequency=523:sample_rate=16000:duration=12 -c:a pcm_s16le "$env:RUNNER_TEMP/Paketprobe.wav"
+          if($LASTEXITCODE){throw 'FFmpeg fehlgeschlagen.'}
+          & "$env:PACKAGE_ROOT/Werkzeuge/ffmpeg/ffprobe.exe" -v error -show_entries format=duration "$env:RUNNER_TEMP/Paketprobe.wav"
+          if($LASTEXITCODE){throw 'FFprobe fehlgeschlagen.'}
+          & "$env:PACKAGE_ROOT/Werkzeuge/freac/freaccmd.exe" --encoder=lame -o "$env:RUNNER_TEMP/Paketprobe.mp3" -- -m CBR -b 192 "$env:RUNNER_TEMP/Paketprobe.wav"
+          if($LASTEXITCODE){throw 'fre:ac fehlgeschlagen.'}
+          & "$env:PACKAGE_ROOT/Werkzeuge/mp3gain/mp3gain.exe" -s s "$env:RUNNER_TEMP/Paketprobe.mp3"
+          if($LASTEXITCODE -gt 1){throw 'MP3Gain fehlgeschlagen.'}
+          & "$env:PACKAGE_ROOT/Werkzeuge/fpcalc/fpcalc.exe" "$env:RUNNER_TEMP/Paketprobe.mp3"
+          if($LASTEXITCODE){throw 'Fingerabdruckwerkzeug fehlgeschlagen.'}
+          & "$env:PACKAGE_ROOT/Werkzeuge/yt-dlp/yt-dlp.exe" --version
+          if($LASTEXITCODE){throw 'yt-dlp fehlgeschlagen.'}
+          & "$env:PACKAGE_ROOT/Werkzeuge/yt-dlp/deno.exe" --version
+          if($LASTEXITCODE){throw 'Deno fehlgeschlagen.'}
+          dotnet build Packaging/PaketProbe.csproj -c Release "-p:PackageRoot=$env:PACKAGE_ROOT" -p:NuGetAudit=false -clp:ErrorsOnly
+          if($LASTEXITCODE){throw 'Paketprobe-Build fehlgeschlagen.'}
+          Copy-Item Packaging/bin/Release/net8.0-windows/PaketProbe.dll "$env:PACKAGE_ROOT/Programm/"
+          dotnet exec --depsfile "$env:PACKAGE_ROOT/Programm/Musikbox-Werkstatt-Studio.deps.json" --runtimeconfig "$env:PACKAGE_ROOT/Programm/Musikbox-Werkstatt-Studio.runtimeconfig.json" "$env:PACKAGE_ROOT/Programm/PaketProbe.dll" "$env:PACKAGE_ROOT" "$env:RUNNER_TEMP/Paketprobe.wav" 2>&1 | Tee-Object qs-output/Native-Paketprobe.txt
+          if($LASTEXITCODE){throw 'Native Paketprobe fehlgeschlagen.'}
+          Remove-Item "$env:PACKAGE_ROOT/Programm/PaketProbe.dll"
+          if(Test-Path "$env:PACKAGE_ROOT/Daten/test-WebView"){Remove-Item "$env:PACKAGE_ROOT/Daten/test-WebView" -Recurse -Force}
+      - name: Ein normales ZIP, entpacken und wirkliche EXE starten
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $logs=Join-Path $env:DEV_ROOT 'Aktuelle-Pruefungen';New-Item $logs -ItemType Directory -Force|Out-Null;Copy-Item qs-output/* $logs
+          $lines=Get-ChildItem $env:PACKAGE_ROOT -Recurse -File|Where-Object Name -ne 'SHA256SUMS.txt'|Sort-Object FullName|ForEach-Object {"$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $([IO.Path]::GetRelativePath($env:PACKAGE_ROOT,$_.FullName).Replace('\','/'))"}
+          $lines|Set-Content "$env:PACKAGE_ROOT/SHA256SUMS.txt" -Encoding utf8
+          New-Item delivery -ItemType Directory -Force|Out-Null
+          & "$env:ProgramFiles/7-Zip/7z.exe" a -tzip -mx=9 -mm=Deflate "$env:GITHUB_WORKSPACE/delivery/MW-065-75-Kompakt.zip" "$env:PACKAGE_ROOT/*" | Out-Null
+          if($LASTEXITCODE){throw 'ZIP-Erstellung fehlgeschlagen.'}
+          & "$env:ProgramFiles/7-Zip/7z.exe" a -tzip -mx=9 -mm=Deflate "$env:GITHUB_WORKSPACE/delivery/MW-065-75-Entwicklung.zip" "$env:DEV_ROOT/*" | Out-Null
+          if($LASTEXITCODE){throw 'Entwicklungs-ZIP fehlgeschlagen.'}
+          $check=Join-Path $env:RUNNER_TEMP 'Entpackt zur Startpruefung'
+          $clock=[Diagnostics.Stopwatch]::StartNew();[IO.Compression.ZipFile]::ExtractToDirectory("$env:GITHUB_WORKSPACE/delivery/MW-065-75-Kompakt.zip",$check);$clock.Stop()
+          "Kompakt entpackt: $($clock.Elapsed.TotalSeconds) s"|Tee-Object qs-output/Entpackzeit.txt
+          $app=Start-Process "$check/Musikbox-Werkstatt-Studio.exe" -WorkingDirectory $env:RUNNER_TEMP -PassThru
+          try{
+            $ready=$false
+            for($i=0;$i -lt 100;$i++){Start-Sleep -Milliseconds 200;$app.Refresh();if($app.HasExited){break};if($app.MainWindowHandle -ne 0 -and $app.MainWindowTitle.StartsWith('Musikbox-Werkstatt') -and $app.MainWindowTitle.Contains('v0.65.75')){$ready=$true;break}}
+            if(-not $ready){throw 'Tatsächlicher EXE-Start fehlgeschlagen.'}
+            Start-Sleep -Seconds 3;$app.Refresh();if($app.HasExited -or -not $app.Responding){throw 'Programm antwortet nach Start nicht.'}
+            "BESTANDEN: $($app.MainWindowTitle); normale ZIP vollständig entpackt; Prozess antwortet."|Tee-Object qs-output/Starttest.txt
+          }finally{if(-not $app.HasExited){$null=$app.CloseMainWindow();if(-not $app.WaitForExit(5000)){$app.Kill()}}}
+          Get-ChildItem delivery -File|ForEach-Object {"$($_.Name): $($_.Length) Bytes, SHA256 $((Get-FileHash $_.FullName -Algorithm SHA256).Hash)"}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MW-065-75-Kompakt-Transport
+          path: delivery/MW-065-75-Kompakt.zip
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MW-065-75-Entwicklung-Transport
+          path: delivery/MW-065-75-Entwicklung.zip
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MW-Kompakt-Pruefung
+          path: qs-output/
+          if-no-files-found: warn

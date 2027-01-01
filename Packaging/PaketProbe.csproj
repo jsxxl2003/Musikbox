@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><TargetFramework>net8.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms><OutputType>Exe</OutputType><UseAppHost>false</UseAppHost><EnableDefaultCompileItems>false</EnableDefaultCompileItems><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+ <ItemGroup><Compile Include="PaketProbe.cs"/><Reference Include="LibVLCSharp"><HintPath>$(PackageRoot)/Programm/LibVLCSharp.dll</HintPath><Private>false</Private></Reference><Reference Include="Microsoft.Web.WebView2.Core"><HintPath>$(PackageRoot)/Programm/Microsoft.Web.WebView2.Core.dll</HintPath><Private>false</Private></Reference><Reference Include="Microsoft.Web.WebView2.WinForms"><HintPath>$(PackageRoot)/Programm/Microsoft.Web.WebView2.WinForms.dll</HintPath><Private>false</Private></Reference></ItemGroup>
+</Project>
