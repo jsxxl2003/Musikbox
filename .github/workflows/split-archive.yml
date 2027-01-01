@@ -1,0 +1,102 @@
+name: Musikbox 75 Split-Archiv und Starttest
+on:
+  push:
+    branches: [codex/split-archive-75]
+  workflow_dispatch:
+permissions:
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Geprüftes vollständiges Original abrufen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/jsxxl2003/Musikbox/actions/artifacts/18127943416/zip -o original.zip
+          echo 'fb55e155d4bd8f1b01f2201c9dda94343272685c4f2ada2f79f9eb89ffbbb7bb  original.zip' | sha256sum --check
+      - name: Zusammenhängendes ZIP-Split-Archiv erzeugen und prüfen
+        run: |
+          mkdir split
+          zip -q -s 350m original.zip --out split/MW-065-75.zip
+          zip -q -s 0 split/MW-065-75.zip --out wiederhergestellt.zip
+          python - <<'PY'
+          import zipfile,hashlib,pathlib
+          with zipfile.ZipFile('original.zip') as original,zipfile.ZipFile('wiederhergestellt.zip') as restored:
+              assert restored.testzip() is None
+              expected={i.filename:i for i in original.infolist() if not i.is_dir()}
+              actual={i.filename:i for i in restored.infolist() if not i.is_dir()}
+              assert expected.keys()==actual.keys()
+              for name in expected:
+                  assert hashlib.sha256(original.read(name)).digest()==hashlib.sha256(restored.read(name)).digest(),name
+              print('BESTANDEN:',len(expected),'Dateien nach Zusammenfügen byteidentisch.')
+          for file in sorted(pathlib.Path('split').iterdir()):
+              assert file.stat().st_size<480_000_000
+              print(file.name,file.stat().st_size,hashlib.sha256(file.read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MW-065-75-Split-z01
+          path: split/MW-065-75.z01
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MW-065-75-Split-zip
+          path: split/MW-065-75.zip
+          compression-level: 0
+          if-no-files-found: error
+  windows-start:
+    needs: archive
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MW-065-75-Split-*
+          path: split
+          merge-multiple: true
+      - name: Split-Archiv mit 7-Zip entpacken und echte EXE starten
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $seven=Join-Path $env:ProgramFiles '7-Zip/7z.exe'
+          & $seven t "$env:GITHUB_WORKSPACE/split/MW-065-75.zip"
+          if($LASTEXITCODE){throw 'Split-Archiv unvollstaendig.'}
+          $target=Join-Path $env:RUNNER_TEMP 'Musikbox Startpruefung mit Leerzeichen'
+          & $seven x "$env:GITHUB_WORKSPACE/split/MW-065-75.zip" "-o$target" -y | Out-Null
+          if($LASTEXITCODE){throw 'Entpacken fehlgeschlagen.'}
+          $exe=Join-Path $target 'Musikbox-Werkstatt-Studio.exe'
+          if(-not(Test-Path $exe)){throw 'Startdatei fehlt.'}
+          $log=Join-Path $env:GITHUB_WORKSPACE 'Starttest';New-Item $log -ItemType Directory -Force | Out-Null
+          $app=Start-Process $exe -WorkingDirectory $env:RUNNER_TEMP -RedirectStandardOutput "$log/stdout.txt" -RedirectStandardError "$log/stderr.txt" -PassThru
+          try {
+            $ready=$false
+            for($i=0;$i -lt 100;$i++){
+              Start-Sleep -Milliseconds 200
+              $app.Refresh()
+              if($app.HasExited){break}
+              if($app.MainWindowHandle -ne 0 -and $app.MainWindowTitle.StartsWith('Musikbox-Werkstatt') -and $app.MainWindowTitle.Contains('v0.65.75')){$ready=$true;break}
+            }
+            if(-not $ready){
+              Get-Content "$log/stderr.txt" -ErrorAction SilentlyContinue
+              if(Test-Path "$target/Daten/Programmfehler.log"){Get-Content "$target/Daten/Programmfehler.log"}
+              throw "EXE-Start fehlgeschlagen. Fenster: $($app.MainWindowTitle); beendet: $($app.HasExited)"
+            }
+            Start-Sleep -Seconds 3;$app.Refresh()
+            if($app.HasExited){throw 'Programm nach Fensteraufbau beendet.'}
+            if(Test-Path "$target/Daten/Programmfehler.log"){
+              Copy-Item "$target/Daten/Programmfehler.log" "$log/Programmfehler.log"
+              if((Get-Item "$log/Programmfehler.log").Length -gt 0){throw 'Programmfehler beim Start protokolliert.'}
+            }
+            "BESTANDEN: $($app.MainWindowTitle) aus dem vollstaendig entpackten Split-Archiv gestartet; abweichendes Arbeitsverzeichnis; Prozess antwortet: $($app.Responding)" | Tee-Object "$log/Ergebnis.txt"
+          } finally {
+            if(-not $app.HasExited){$null=$app.CloseMainWindow();if(-not $app.WaitForExit(5000)){$app.Kill()}}
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MW-065-75-Starttest
+          path: Starttest/
+          if-no-files-found: warn
